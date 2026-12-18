@@ -1,6 +1,6 @@
 ¿Cómo trabajar desde ambas computadoras?
 Antes de comenzar a trabajar:
-git pull
+git pull o git pull --ff-only
 Al terminar tus avances:
 git add .
 git commit -m "Avances del proyecto"
