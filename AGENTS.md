@@ -2,11 +2,19 @@
 
 ## Cómo retomar el trabajo
 
-Responde en español. Lee este archivo y [README.md](README.md) antes de modificar el proyecto. Revisa el estado de Git y el código actual. Si la documentación quedó desactualizada, corrígela junto con el cambio. Este resumen describe la base `ed0941d` del 18 de diciembre de 2026. No presupongas acceso a conversaciones previas, a la PC original ni a cuentas reales.
+Responde en español. Lee este archivo y [README.md](README.md) antes de modificar el proyecto. Revisa el estado de Git y el código actual. Si la documentación quedó desactualizada, corrígela junto con el cambio. No presupongas acceso a conversaciones previas, a la PC original ni a cuentas reales.
 
 El objetivo es centralizar los buzones de varios contribuyentes peruanos en MySQL/MariaDB para integrarlos con Laravel. Hoy existe un panel local para SUNAT y un worker por CLI. La integración web con el ERP, el VPS y la validación real de SUNAFIL siguen pendientes.
 
-**Primera tarea recomendada** — reproducir con datos ficticios el caso de paginación parcial descrito abajo. Mantener los registros existentes y distinguir una importación parcial de una bandeja realmente vacía. No hace falta iniciar sesión en SUNAT para comenzar.
+**Primera tarea recomendada** — confirmar con pruebas simuladas la carpeta inicial y los cambios de frame. El caso de paginación parcial ya está reproducido en `tests/test_paginacion.py`. Al avanzar se reevalúa la lista hasta TIMEOUT_MS sin otro clic. Si sigue vacía o repetida, conservar los registros y reportar revisión parcial. No hace falta iniciar sesión en SUNAT para comenzar.
+
+## Último avance y decisiones del usuario
+
+- El usuario aprobó el diseño tipo correo. Conservar la barra lateral, los contadores por bandeja, los dos buscadores y los filtros Todos, Sin leer y Con adjunto. La vista adaptable de escritorio y celular se probó en Chromium con datos ficticios. Los estilos y scripts son locales y se sirven con la sesión del panel.
+- La búsqueda y la paginación de 25 filas se ejecutan en el navegador sobre toda la carpeta importada. No confundirlas con la navegación remota de SOL. Al marcar leído, la respuesta JSON del servidor actualiza el contador sin perder el filtro. Verificar también el envío tradicional del formulario. Para historiales grandes queda pendiente evaluar paginación desde la BD.
+- En el worker, una página posterior vacía genera `pagina_sol_vacia` y una repetida, `paginacion_repetida`. Se usan los identificadores de fila para distinguir páginas con texto similar. La corrección se probó con simulaciones. No se ha recuperado la información que SUNAT omitió en el caso B.
+- El usuario acepta la vista previa automática de SOL. La app móvil y las notificaciones push son una etapa futura. El estado interno y el indicador de aviso enviado son independientes. No dar por enviado un aviso al importar una fila.
+- Decisión de despliegue vigente: preparar el intervalo de 15 minutos exclusivamente para el VPS sin instalar tareas en Windows. No activar el Cron ni conectar cuentas reales por el mero hecho de clonar este repositorio.
 
 ## Otra PC
 
@@ -37,6 +45,8 @@ Git solo transporta código y documentación. Un clon nuevo empieza sin clientes
 | --- | --- |
 | `main.py` | CLI, selección de RUC activos, límite, trabajadores, lock por entidad y RUC, resultado y auditoría. |
 | `panel.py`, `templates/panel.html` | Flask y Waitress en loopback con puerto dinámico, ventana Chromium propia, sesión de arranque y CSRF. Registro de clientes SUNAT, sincronización normal o asistida, bandejas y lectura interna. |
+| `static/panel.css`, `static/panel.js` | Panel tipo correo con búsqueda local, filtros, lectura sin recarga y páginas de 25 filas. Pruebas de interfaz en `tests/test_inbox_ui.py`. |
+| `deploy/sunat.crontab` | Plantilla sin instalar para el VPS Linux. Solo SUNAT cada 15 minutos con bloqueo de lote. No activar en la PC local. |
 | `src/config.py`, `src/security/crypto.py` | Entorno, dominios permitidos y AES-256-GCM con RUC autenticado. Formato v1 y ejemplo PHP en README. |
 | `src/database/db.py`, `sql/schema.sql` | PyMySQL, contribuyentes, notificaciones y ejecuciones_bot. Transacción al terminar cada entidad y RUC. |
 | `src/scraper/base_provider.py` | Playwright síncrono, login SOL, frames, extracción, controles opcionales, descargas y cierre de recursos. |
@@ -66,12 +76,14 @@ Git solo transporta código y documentación. Un clon nuevo empieza sin clientes
 
 ## Pruebas y pendientes priorizados
 
-Se probaron siete casos locales con la prueba de MariaDB habilitada. Para repetirla usar una BD **de prueba** inicializada, definir `TEST_LOCAL_DB=1` en el proceso y ejecutar unittest. La prueba usa datos ficticios y rollback. Para cambios de autenticación, validar primero las rutas simuladas. No sincronizar cuentas reales sin autorización.
+La suite de referencia tiene 13 pruebas con MariaDB, o 12 ejecutadas y una omitida sin BD. `tests/test_inbox_ui.py` cubre la interfaz con datos ficticios. `tests/test_paginacion.py` cubre cinco escenarios, incluidos la recuperación tras una espera, el exceso de códigos y la página repetida. La aplicación de escritorio y el worker son procesos distintos. Para ver cambios del panel, cerrar y volver a abrir la ventana desde el lanzador.
 
-1. Cubrir los dos casos de paginación anteriores con pruebas de regresión, incluidas páginas intermedias cortas, última página vacía, reintentos acotados y páginas repetidas. Conservar el estado parcial y distinguir la carpeta afectada. Validar buzones completamente vacíos y clientes con solo Mensajes.
+Para la prueba de MariaDB usar una BD **de prueba** inicializada, definir `TEST_LOCAL_DB=1` en el proceso y ejecutar unittest. La prueba usa datos ficticios y rollback. Para cambios de autenticación, validar primero las rutas simuladas. No sincronizar cuentas reales sin autorización.
+
+1. Validar en pruebas autorizadas buzones completamente vacíos y clientes con solo Mensajes. El manejo de páginas parciales se verificó con datos simulados. No se ha confirmado por qué el portal omite filas en el caso B.
 2. Robustecer la detección de carpeta inicial, cambio de frame y códigos estables. Verificar el flujo asistido real cuando se requiera código. Evitar reintentos automáticos de credenciales fallidas.
 3. Validar adjuntos de SUNAT con autorización, luego SUNAFIL en modo resumen. Verificar compatibilidad en las versiones objetivo de MySQL/MariaDB y la migración sobre una copia.
-4. Integrar Laravel y alertas idempotentes, definir política de avisos sobre el historial inicial y añadir gestión de clientes, búsqueda, paginación local y progreso de sincronización. El panel actual es de escritorio, sin control multiusuario. No exponerlo a Internet.
+4. Integrar Laravel y ampliar gestión de clientes. A futuro, app móvil con avisos de mensajes nuevos sin duplicados. Definir política de avisos del historial inicial. Recibir una alerta no cambia visto_por_humano. La lectura interna es la referencia para el usuario. El panel actual es de escritorio, sin control multiusuario. No exponerlo a Internet.
 5. Preparar despliegue VPS con usuario dedicado, protección de secretos, copias de seguridad probadas, monitoreo y Cron. `MAX_WORKERS=1` es el valor inicial. FileLock solo coordina procesos con almacenamiento compartido. No se configuraron tareas de producción.
 
 ## Seguridad y cierre de cada avance

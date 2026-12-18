@@ -168,6 +168,7 @@ class BaseProvider:
         deadline = time.monotonic() + self.timeout / 1000
         opened = False
         chosen = False
+        pending_error = "listado_no_confirmado"
         while time.monotonic() < deadline:
             # Inspeccionar también ventanas nuevas y frames anidados del portal.
             for tab in reversed(page.context.pages):
@@ -221,6 +222,18 @@ class BaseProvider:
                         if close:
                             close.click(timeout=1000)
                         if self.inbox:
+                            if previous is not None:
+                                # Tras avanzar, SOL vacía temporalmente el listado. Esperar
+                                # sin otro clic, sin reabrir el menú ni leer tablas del detalle.
+                                listing = frame.locator(self.inbox).first
+                                if listing.count():
+                                    if not listing.locator(":scope > li:visible a.linkMensaje").count():
+                                        pending_error = "pagina_sol_vacia"
+                                    elif self.list_signature(listing) == previous:
+                                        pending_error = "paginacion_repetida"
+                                    else:
+                                        return frame, listing
+                                continue
                             listing = visible(frame, self.inbox)
                             if listing:
                                 content = listing.inner_text().strip()
@@ -249,7 +262,13 @@ class BaseProvider:
                     except Error:
                         continue  # El portal puede reemplazar el frame durante la carga.
             time.sleep(.25)
-        raise PortalError("login_no_encontrado" if login else "listado_no_confirmado")
+        raise PortalError("login_no_encontrado" if login else pending_error)
+
+    @staticmethod
+    def list_signature(listing: Locator) -> str:
+        # Distintas páginas pueden mostrar el mismo asunto y fecha.
+        return listing.evaluate("""ul => JSON.stringify(Array.from(ul.children,
+            li => li.id || li.innerText.trim()))""")
 
     def scan_all(self, page: Page, user: Row, options: Options) -> None:
         self.scan(page, user, options)
@@ -266,7 +285,7 @@ class BaseProvider:
             if table is None:
                 break
             is_list = table.evaluate("el => el.tagName === 'UL'")
-            previous = (table.inner_text().strip() if is_list else
+            previous = (self.list_signature(table) if is_list else
                         table.locator("tbody").first.inner_text())
             if previous in seen:
                 raise PortalError("paginacion_repetida")

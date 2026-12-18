@@ -1,5 +1,32 @@
 # Worker de buzones SOL y SUNAFIL
 
+El sistema reúne notificaciones y mensajes de SUNAT de varios clientes en una base MySQL o MariaDB. El panel permite revisar los asuntos, las fechas y los indicadores de adjuntos. El worker también puede ejecutarse desde la línea de comandos sin abrir el panel.
+
+| Componente | Estado |
+| --- | --- |
+| SUNAT | Ambas bandejas probadas con cuentas autorizadas. Hay casos de paginación incompleta en el portal. |
+| Panel local | Registro de clientes, sincronización normal o asistida, búsqueda, filtros y lectura independiente por registro. |
+| SUNAFIL | Conector preliminar por CLI. Falta validación real. Deshabilitado de forma predeterminada. |
+| VPS | Plantilla de Cron cada 15 minutos preparada, sin instalar ni activar. |
+| Próximas etapas | Integración Laravel, aplicación móvil y avisos de ingresos nuevos sin duplicados. |
+
+## Continuar desde otra PC con Windows
+
+Si el proyecto ya está clonado, revisar `git status -sb` y actualizar con `git pull --ff-only` en main con el árbol limpio. En una PC nueva con Git y Python 3.14, ejecutar en PowerShell:
+
+```powershell
+git clone https://github.com/rafaelatilano02-boop/correo_sunat.git
+Set-Location correo_sunat
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m playwright install chromium
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Para crear la instancia local, comprobar que XAMPP incluya `mysqld.exe` y `mysql_install_db.exe` en `C:\xampp\mysql\bin`. Ejecutar `.\iniciar_panel.cmd` desde el clon limpio **antes de crear un archivo .env**. Si ya se dispone de una base propia, seguir la configuración de BD de la sección de Linux y abrir el panel con `.\.venv\Scripts\python.exe panel.py`.
+
+El clon contiene código y documentación. Para transferir clientes se necesitan un respaldo privado de la base y la clave maestra original. No subir estos archivos a GitHub. [AGENTS.md](AGENTS.md) reúne el contexto técnico y los pendientes para continuar en Codex.
+
 ## Panel local de prueba
 
 En este equipo, abrir `iniciar_panel.cmd` para usar la instancia local aislada de MariaDB de XAMPP (127.0.0.1, puerto 33971). No modifica las bases de XAMPP. El lanzador arranca la instancia si está detenida y deja el motor en ejecución al salir. Para otra instalación con .env y BD ya preparados, ejecutar `python panel.py`. Requiere Chromium de escritorio. La sesión se autoriza al iniciar la ventana de Playwright, dura hasta cuatro horas y se cierra al cerrar el panel. Cualquier persona que pueda ejecutar el proyecto con esa cuenta de Windows puede entrar. No publicar este panel en Internet. Proteger .env, storage/mysql-local (incluye la credencial de administración en .panel-local) y el directorio de trabajo. Respaldar BD y clave maestra por separado.
@@ -15,9 +42,21 @@ En bases del esquema anterior respaldar primero y ejecutar una vez `sql/migrate_
 ├── .env.example
 ├── .gitignore
 ├── README.md
+├── AGENTS.md
+├── deploy/sunat.crontab
+├── iniciar_panel.cmd
+├── local_db.py
+├── panel.py
+├── static/
+│   ├── panel.css
+│   └── panel.js
+├── templates/panel.html
+├── sunat_visual.py
 ├── main.py
 ├── requirements.txt
-├── sql/schema.sql
+├── sql/
+│   ├── schema.sql
+│   └── migrate_bandejas.sql
 ├── src/
 │   ├── config.py
 │   ├── database/db.py
@@ -30,6 +69,9 @@ En bases del esquema anterior respaldar primero y ejecutar una vez `sql/migrate_
 │   └── utils/logger.py
 └── tests/
     ├── test_cli.py
+    ├── test_inbox_ui.py
+    ├── test_paginacion.py
+    ├── test_panel.py
     └── test_worker.py
 ```
 
@@ -68,7 +110,7 @@ PY
 
 Conservar una copia segura. Cambiarla exige volver a cifrar los registros. Usar la misma clave en el backend, separada de APP_KEY.
 
-3. Revisar sql/schema.sql y ejecutar `python main.py --init-db` con permisos CREATE. No migra tablas previas. En producción bastan SELECT y UPDATE sobre contribuyentes, SELECT, INSERT y UPDATE sobre notificaciones e INSERT sobre ejecuciones_bot. Los tiempos de revisión usan UTC-5.
+3. Revisar sql/schema.sql y ejecutar `python main.py --init-db` con permisos CREATE. No migra tablas previas. El worker usa SELECT y UPDATE sobre contribuyentes, SELECT, INSERT y UPDATE sobre notificaciones e INSERT sobre ejecuciones_bot. El panel también necesita INSERT sobre contribuyentes y SELECT sobre ejecuciones_bot. Los tiempos de revisión usan UTC-5.
 
 4. Registrar cada RUC de 11 dígitos con usuario_sol y clave_sol_enc desde el backend. Para el piloto establecer ambas banderas descargar_pdf en cero explícitamente. El esquema habilita SUNAT y sus descargas por defecto. SUNAFIL requiere habilitado_sunafil=1 y mantiene descargar_pdf_sunafil=0.
 
@@ -106,20 +148,48 @@ python main.py --all --entidad all
 
 El RUC es ilustrativo. El límite cuenta RUC distintos en orden de id antes de distribuirlos por entidad. Dry-run inicia sesión y navega por el listado, genera logs y locks, sin escribir en BD ni solicitar PDF. No garantiza que el portal no registre la visita. El bot no entra al detalle. Solo pulsa descargas directas cuando hay autorización por entidad, falta la ruta y no se usa dry-run. Un adjunto sin control compatible produce estado parcial. Validar el efecto del acceso y de los controles antes de habilitarlos.
 
-Los selectores autenticados son hipótesis pendientes de validar. Comparar cantidades, fechas y paginación con la interfaz. Para inspeccionar usar `python -m playwright codegen` sin grabar credenciales reales. Revisar menu y tables en cada proveedor, luego login, find, extract, PDF y NEXT en base_provider.py. La URL empresarial procede del [aviso de SUNAFIL](https://www.gob.pe/institucion/sunafil/noticias/1317003-sunafil-restablece-plataformas-virtuales-de-atencion-a-la-ciudadania). Solo se procesan frames HTTPS de SUNAT y SUNAFIL. Ante una validación adicional detener la automatización de esa cuenta y revisar manualmente.
+Los selectores principales de SUNAT se comprobaron en el portal. Siguen pendientes la validación de SUNAFIL y las descargas reales de adjuntos. La URL empresarial procede del [aviso de SUNAFIL](https://www.gob.pe/institucion/sunafil/noticias/1317003-sunafil-restablece-plataformas-virtuales-de-atencion-a-la-ciudadania). Solo se procesan frames HTTPS de SUNAT y SUNAFIL.
+
+En el panel, **Sincronizar** usa el navegador oculto con HEADLESS=True. Si SUNAT ofrece continuar sin código o posponer la confirmación de contacto, el worker puede seleccionar esas opciones. Si requiere intervención, elegir **Con verificación** y completar el acceso directamente en la ventana de SUNAT en un plazo de tres minutos. No compartir códigos ni enlaces de sesión.
 
 Si falta código, dos filas con igual asunto normalizado y fecha pueden coincidir. Para nombres de archivo inseguros se usa SHA-256. El worker conserva los indicadores de revisión humana y marca las altas SUNAFIL para revisión legal. No calcula vencimientos. Si falla una página, guarda el avance como parcial. Si falla la BD, revisar el log y posibles PDF sin registro. La transacción se confirma por entidad y RUC al terminar.
 
 DEBUG_CAPTURE=True habilita PNG y HTML estructural en errores del navegador sin formulario de contraseña visible en el DOM. Pueden contener datos personales. Restringir permisos y eliminar después de diagnosticar. MAX_WORKERS=1 por defecto. Los locks requieren que los procesos compartan directorio local. Salidas 0 éxito, 1 error, parcial, bloqueo o RUC solicitado no disponible, 2 configuración o inicio fallido.
 
-## Cron
+## Panel tipo correo
 
-Restablecer HEADLESS=True. Editar con `crontab -e` bajo el usuario del worker. Ejemplo con dos horarios independientes en hora del servidor
+Buscar por razón social o RUC en la barra lateral. La búsqueda de la bandeja filtra por asunto o fecha, sin distinguir acentos ni mayúsculas. Los filtros Todos, Sin leer y Con adjunto se aplican a todos los registros locales de la carpeta elegida. La interfaz presenta 25 por página. Marcar leído actualiza el contador conservando la búsqueda. Cerrar y volver a abrir el panel tras actualizar el código.
 
-```cron
-15 8,14 * * 1-5 cd /opt/correo_sunat && .venv/bin/python main.py --all --entidad sunat
-45 9 * * 1-5 cd /opt/correo_sunat && .venv/bin/python main.py --all --entidad sunafil
+Si SOL muestra una página vacía después de avanzar, el worker vuelve a comprobar el listado durante TIMEOUT_MS sin volver a pulsar la flecha. Si sigue vacío o repite las filas, guarda el avance como parcial. Una bandeja inicial con aviso explícito de ausencia de registros sí puede estar vacía.
+
+Si el contador del portal es menor que la cantidad de códigos distintos recuperados, se conservan los registros y se muestra un aviso. Si faltan filas al finalizar, volver a sincronizar más tarde. El historial permanece en la base y los registros existentes conservan su lectura interna. Aunque SOL marque un documento como leído, cualquier alta local queda pendiente hasta que se pulse **Marcar leído**.
+
+## Verificación local
+
+La suite incluye 13 pruebas. Sin habilitar la base se ejecutan 12 y se omite la de integración. Para incluirla, configurar una BD de prueba inicializada y ejecutar desde PowerShell:
+
+```powershell
+$env:TEST_LOCAL_DB = '1'
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+Remove-Item Env:TEST_LOCAL_DB
 ```
 
-Revisar logs/bot.log y ejecuciones_bot después del primer ciclo. Los logs rotan a 5 MB con cinco copias.
+La prueba de BD usa registros ficticios y revierte la transacción al finalizar. Las pruebas de Chromium usan páginas simuladas y cubren los filtros, el diseño móvil, la actualización de lectura y la paginación del portal. No se necesita una cuenta SOL real.
+
+## Cron de SUNAT en el VPS Linux
+
+[deploy/sunat.crontab](deploy/sunat.crontab) es una plantilla inactiva para el crontab del usuario del worker. Ejecuta SUNAT para todos los RUC activos y habilitados a los minutos 00, 15, 30 y 45 de cada hora. No incluye SUNAFIL. No hace falta abrir el panel. La BD del VPS debe tener sus propios clientes registrados o una restauración con su clave original.
+
+1. Completar la instalación en el VPS y configurar HEADLESS=True, MAX_WORKERS=1 y DEBUG_CAPTURE=False. Revisar la autorización de vistas previas y descargas de cada cliente. Confirmar que la ruta de instalación sea /opt/correo_sunat o ajustar la plantilla.
+2. Ejecutar desde la carpeta del proyecto como usuario del worker:
+
+```bash
+umask 077
+mkdir -p storage/locks logs
+test -x /usr/bin/flock && test -x .venv/bin/python
+cat deploy/sunat.crontab
+```
+
+3. Cuando se autorice la activación, añadir la línea de la plantilla una sola vez mediante `crontab -e`, preservando las otras tareas. Verificar con `crontab -l`. Si el lote anterior sigue activo, flock omite el nuevo turno. No instalar el mismo Cron en dos equipos.
+4. Revisar logs/bot.log y ejecuciones_bot tras el primer ciclo. Los logs rotan a 5 MB con cinco copias. Para pausar, comentar la línea en el crontab. El proceso actual seguirá hasta terminar. La programación no envía avisos móviles.
 

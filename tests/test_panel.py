@@ -82,6 +82,9 @@ class PanelTest(TestCase):
                 self.assertEqual(a["visto_por_humano"]+b["visto_por_humano"]+a["notificado_usuario"],0)
                 resp = client.post("/leido/"+str(a["id"]),data=dict(csrf="test",ruc=ruc,bandeja="notificaciones"))
                 self.assertEqual(resp.status_code,302)
+                result = client.post("/leido/"+str(a["id"]),data=dict(csrf="test",ruc=ruc,bandeja="notificaciones"),
+                                     headers={"Accept":"application/json"})
+                self.assertEqual(result.get_json(), {"pending":0})
                 rows[0]["status"]="no_leido"
                 self.assertEqual(save(),0)
                 cur.execute("SELECT visto_por_humano FROM notificaciones WHERE ruc=%s ORDER BY id",(ruc,))

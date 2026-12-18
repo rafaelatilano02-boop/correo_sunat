@@ -36,7 +36,10 @@ def protect():
 @app.after_request
 def headers(response):
     response.headers["Cache-Control"] = "no-store"
-    response.headers["Content-Security-Policy"] = "default-src 'none'; style-src 'self' 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; "
+        "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    )
     response.headers["Referrer-Policy"] = "no-referrer"
     return response
 
@@ -103,7 +106,8 @@ def register():
 
 @app.post("/sincronizar/<ruc>")
 def sync(ruc: str):
-    if not re.fullmatch("[0-9]{11}", ruc):
+    folder = request.form.get("bandeja", folders[0])
+    if not re.fullmatch("[0-9]{11}", ruc) or folder not in folders:
         abort(400)
     with lock:
         if busy:
@@ -115,7 +119,7 @@ def sync(ruc: str):
     finally:
         with lock:
             busy.discard(ruc)
-    return redirect(url_for("home", ruc=ruc))
+    return redirect(url_for("home", ruc=ruc, bandeja=folder))
 
 @app.post("/leido/<int:item>")
 def read(item: int):
@@ -127,6 +131,11 @@ def read(item: int):
         cur.execute("""UPDATE notificaciones SET visto_por_humano=1
                     WHERE id=%s AND entidad='SUNAT' AND ruc=%s AND tipo_bandeja=%s""",
                     (item,ruc,folder))
+        if request.accept_mimetypes.best == "application/json":
+            cur.execute("""SELECT COUNT(*) AS pending FROM notificaciones
+                        WHERE entidad='SUNAT' AND ruc=%s AND tipo_bandeja=%s
+                        AND visto_por_humano=0""", (ruc,folder))
+            return cur.fetchone()
     return redirect(url_for("home", ruc=ruc, bandeja=folder))
 
 def desktop() -> None:

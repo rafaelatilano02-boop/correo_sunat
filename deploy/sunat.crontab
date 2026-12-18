@@ -1,0 +1,3 @@
+# VPS Linux · crontab del usuario del worker. Ajustar la ruta antes de instalar.
+# El lock de lote evita solapamientos incluso si la sincronización supera 15 minutos.
+*/15 * * * * cd /opt/correo_sunat && /usr/bin/flock -n storage/locks/sunat-lote.lock .venv/bin/python main.py --entidad sunat --all
