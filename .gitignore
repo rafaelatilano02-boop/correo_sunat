@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+*.log
+*.bak
+*.pem
+*.key
+*.pdf
+*.zip
+*.sql
+!sql/schema.sql
+!sql/migrate_bandejas.sql
+.venv/
+storage/
+logs/
+__pycache__/

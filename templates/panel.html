@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buzón SOL · Clientes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#172c44;font:15px/1.5 "Segoe UI",sans-serif}
+header{background:#102941;color:white;padding:19px 5%;display:flex;align-items:center;gap:14px}
+.logo{background:#75e6cb;color:#103e43;border-radius:10px;padding:6px 11px;font-size:20px;font-weight:800}
+header strong{font-size:19px}header small{margin-left:auto;color:#c3e9e5}main{width:min(92%,1220px);margin:38px auto;display:grid;grid-template-columns:265px 1fr;gap:32px}
+section,aside{min-width:0}aside{border-right:1px solid #d6dee7;padding-right:24px}
+a{color:#125796;text-decoration:none}h1,h2,p{margin:0 0 13px}h1{font-size:28px;letter-spacing:-.7px}h2{font-size:17px}
+small,.muted{color:#586c81;font-size:14px}.client{border-radius:9px;padding:12px;display:block;margin:6px 0;overflow-wrap:anywhere}
+.client.active,.client:hover{background:#e1ebf7}button,.btn{display:inline-block;border:0;background:#105ba6;color:white;padding:11px 18px;border-radius:8px;cursor:pointer;font:600 14px "Segoe UI"}
+button:hover,.btn:hover{background:#0c4783}button:disabled{opacity:.5}.add{display:block;text-align:center;margin:12px 0 22px;background:white;border:1px solid #ccdae8;color:#145491}.add:hover{background:#eaf2fe}
+.card{background:white;border:1px solid #dce3ec;border-radius:15px;padding:27px;box-shadow:0 3px 6px #1231}
+label{display:block;font-weight:600;margin:18px 0}input{display:block;width:100%;padding:12px;border:1px solid #bccdde;border-radius:7px;margin-top:7px;font-size:16px}
+.split{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.split label{flex:1;min-width:180px;margin:0}
+.note{padding:13px 16px;background:#e3f4ef;color:#155543;margin:14px 0;border-radius:9px}.warn{background:#fff2d8;color:#704913}
+nav{display:flex;gap:28px;margin:24px 0 16px;border-bottom:1px solid #d5deea}nav a{padding:10px 0;color:#526378}
+nav .active{border-bottom:3px solid #1467b5;font-weight:700;color:#124c88}b{border-radius:20px;background:#dbeafa;padding:2px 8px}
+article{display:flex;align-items:center;gap:16px;padding:16px 4px;border-top:1px solid #e6ecf0}
+article div{flex:1;overflow-wrap:anywhere}article button{background:#edf4fb;color:#135798}article button:hover{background:#d9eaff}
+.dot{width:9px;height:9px;border-radius:50%;background:#1674cd}.read{background:#d3dbe4}summary{cursor:pointer}
+@media(max-width:760px){main{display:block}aside{border:0;padding:0;margin-bottom:22px}.card{padding:16px}nav{gap:12px}}
+</style>
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{session.csrf}}">{% endmacro %}
+<header><span class="logo">✉</span><strong>Buzón SOL</strong><small>● &nbsp; Sesión local · SUNAT</small></header>
+<main><aside><h2>Clientes ({{clients|length}})</h2>
+<a class="btn add" href="/?alta=1">+ Registrar cliente</a>
+{% for c in clients %}<a class="client {{'active' if not add and client.ruc==c.ruc}}" href="/?ruc={{c.ruc}}"><strong>{{c.razon_social or 'Sin razón social'}}</strong><br><small>{{c.ruc}}</small></a>
+{% else %}<p class="muted">Aquí aparecerán los clientes registrados en este equipo.</p>{% endfor %}</aside>
+<section>
+{% for msg in get_flashed_messages() %}<p class="note">{{msg}}</p>{% endfor %}
+{% if add %}
+<h1>Registrar cliente</h1><p class="muted">Agrega una cuenta autorizada para consultar su buzón electrónico.</p>
+<form class="card" method="post" action="/clientes" autocomplete="off">{{csrf()}}
+<div class="split"><label>RUC<input name="ruc" required pattern="[0-9]{11}" maxlength="11" inputmode="numeric" placeholder="11 dígitos"></label>
+<label>Razón social (opcional)<input name="nombre" maxlength="200"></label></div>
+<label>Usuario SOL<input name="usuario" required maxlength="60" autocomplete="off"></label>
+<label>Clave SOL<input name="clave" type="password" required autocomplete="new-password"></label>
+<p class="muted">La clave se guarda cifrada en este equipo. Registrar el cliente no inicia sesión en SUNAT.</p>
+<button>Guardar cliente</button> {% if clients %}<a href="/">Cancelar</a>{% endif %}</form>
+{% else %}
+<div class="split"><div><h1>{{client.razon_social or client.ruc}}</h1><p class="muted">RUC {{client.ruc}} · Última revisión {{client.ultima_revision_sunat or 'pendiente'}}</p></div>
+<form method="post" action="/sincronizar/{{client.ruc}}">{{csrf()}}<button {{'disabled' if busy}}>Sincronizar</button>
+<button name="asistida" value="1" {{'disabled' if busy}}>Sincronizar con verificación</button></form></div>
+<p class="note warn">SUNAT puede abrir y marcar como leído el primer documento de cada página. Aquí todo ingreso nuevo queda sin leer.</p>
+{% if client.ultimo_error_sunat in ('elegir_autenticacion_sol','validacion_adicional','verificacion_pendiente','listado_no_confirmado') %}
+<p class="note warn">No se pudo acceder al buzón. Pulsa «Sincronizar con verificación» y completa el acceso en la ventana de SUNAT. Tienes tres minutos. El panel se actualizará al terminar.</p>
+{% elif client.ultimo_error_sunat and 'mensajes:listado_no_confirmado' in client.ultimo_error_sunat %}
+<p class="note warn">Mensajes pendiente de completar. SUNAT no mostró el listado esperado. Se conservaron los registros importados. Vuelve a sincronizar más tarde.</p>
+{% elif client.ultimo_error_sunat %}<p class="note warn">Revisión incompleta · {{client.ultimo_error_sunat}}</p>
+{% elif client.aviso %}<p class="note warn">{{client.aviso}}</p>{% endif %}
+<nav>{% for f in folders %}<a class="{{'active' if f==folder}}" href="/?ruc={{client.ruc}}&amp;bandeja={{f}}">{{f|capitalize}} <b>{{counts.get(f,{}).get('pendientes',0)}}</b></a>{% endfor %}</nav>
+<div class="card"><h2>{{rows|length}} {{folder}} · {{counts.get(folder,{}).get('pendientes',0)}} sin leer</h2>
+{% for r in rows %}<article><span class="dot {{'read' if r.visto_por_humano}}"></span><div>
+{% if not r.visto_por_humano %}<strong>{{r.asunto}}</strong>{% else %}{{r.asunto}}{% endif %}<br>
+<small>{{r.fecha_texto or 'Sin fecha'}} {{' · Con adjunto' if r.tiene_adjunto}}</small></div>
+{% if not r.visto_por_humano %}<form action="/leido/{{r.id}}" method="post">{{csrf()}}<input type="hidden" name="ruc" value="{{client.ruc}}"><input type="hidden" name="bandeja" value="{{folder}}"><button>Marcar leído</button></form>{% else %}<small>Leído</small>{% endif %}</article>
+{% else %}<p class="muted">Todavía no hay registros importados en esta bandeja.</p>{% endfor %}</div>
+{% endif %}</section></main></html>

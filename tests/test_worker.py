@@ -1,0 +1,134 @@
+import os
+import unittest
+from tempfile import TemporaryDirectory
+from pathlib import Path
+from unittest.mock import patch
+from playwright.sync_api import sync_playwright
+from src.security.crypto import encrypt, decrypt
+from src.scraper.base_provider import Options, PortalError
+from src.scraper.providers.sunafil_casilla import Sunafil
+from src.scraper.providers.sunat_buzon import Sunat
+
+RUC = "20123456789"
+
+class TestWorker(unittest.TestCase):
+    def test_sol_list(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            page = browser.new_page()
+            rows = "".join(f"""
+                <li id="msg{i}" class="list-group-item">
+                <input type="hidden" id="idLeido" value="{i % 2}">
+                <a class="linkMensaje" onclick="window.clicked=true"> Aviso {i}
+                <div><small class="fecPublica">18/12/2026 10:15</small>
+                {'<i class="fa fa-paperclip"></i>' if i else ''}</div></a></li>"""
+                for i in range(25))
+            html = (f'<ul id="listaMensajes">{rows}</ul>'
+                    '<button class="nextCorreo" onclick="window.clicked=true">></button>')
+            page.route("**/*", lambda route: route.fulfill(content_type="text/html", body=(
+                '<iframe id="iframeApplication" src="/lista"></iframe>'
+                if route.request.url.endswith("/") else html)))
+            page.goto("https://e-menu.sunat.gob.pe/")
+            provider = Sunat()
+            provider.timeout = 3000
+            opts = Options(True, {})
+            with self.assertRaisesRegex(PortalError, "paginacion_sol_sin_verificar"):
+                provider.scan(page, dict(ruc=RUC, pdf=1), opts)
+            self.assertEqual(len(opts.rows), 25)
+            self.assertEqual(opts.rows[1]["subject"], "Aviso 1")
+            self.assertEqual(opts.rows[1]["code"], "msg1")
+            self.assertEqual(opts.rows[1]["date"].hour, 10)
+            self.assertEqual(opts.rows[1]["status"], "leido")
+            self.assertEqual(opts.rows[0]["status"], "no_leido")
+            self.assertFalse(opts.rows[0]["attached"])
+            self.assertTrue(opts.rows[1]["attached"])
+            self.assertFalse(page.frames[1].evaluate("window.clicked"))
+            page.frames[1].evaluate("""() => {
+                const list = document.querySelector('#listaMensajes');
+                const template = list.firstElementChild.cloneNode(true);
+                const bar = document.createElement('div');
+                const range = document.createElement('span');
+                const next = document.querySelector('.nextCorreo');
+                document.body.prepend(bar);
+                bar.append(range, next);
+                let start = 1;
+                function render() {
+                    const end = Math.min(start + 24, 79);
+                    range.textContent = start + '-' + end + ' de 79';
+                    list.replaceChildren();
+                    for (let i = start; i <= end; i++) {
+                        const li = template.cloneNode(true);
+                        li.id = 'msg' + i;
+                        li.querySelector('a').firstChild.textContent = 'Aviso ' + i;
+                        list.append(li);
+                    }
+                }
+                next.onclick = () => { start += 25; render(); };
+                render();
+            }""")
+            opts = Options(True, {})
+            with patch.dict(os.environ, SUNAT_ALLOW_AUTO_PREVIEW="False"):
+                limited = Options(True, {})
+                with self.assertRaisesRegex(PortalError, "paginacion_sol_pausada"):
+                    provider.scan(page, dict(ruc=RUC, pdf=1), limited)
+                self.assertEqual(len(limited.rows), 25)
+                self.assertEqual(page.frames[1].locator("span").inner_text(), "1-25 de 79")
+            with patch("src.scraper.base_provider.pause"), patch.dict(os.environ, SUNAT_ALLOW_AUTO_PREVIEW="True"):
+                provider.scan(page, dict(ruc=RUC, pdf=1), opts)
+            self.assertEqual([r["code"] for r in opts.rows], [f"msg{i}" for i in range(1, 80)])
+            frame = page.frames[1]
+            self.assertEqual(frame.locator("li").count(), 4)
+            self.assertTrue(frame.locator(".nextCorreo").is_enabled())
+            self.assertIsNone(provider.list_next(frame, 79))
+            surplus = Options(True, {})
+            self.assertIsNone(provider.list_next(frame, 80, surplus, "mensajes"))
+            self.assertIn("80 códigos", surplus.warnings[0])
+            frame.locator(".nextCorreo").evaluate("button => button.disabled = true")
+            self.assertIsNone(provider.list_next(frame, 79))
+            with self.assertRaisesRegex(PortalError, "rango_sol_incompleto"):
+                provider.list_next(frame, 4)
+            frame.evaluate("""() => {
+                const list = document.querySelector('#listaMensajes');
+                const first = list.firstElementChild;
+                first.classList.add('selected');
+                list.append(first.cloneNode(true));
+                document.querySelector('span').textContent = '1-4 de 4';
+            }""")
+            opts = Options(True, {})
+            provider.scan(page, dict(ruc=RUC, pdf=1), opts)
+            self.assertEqual(len(opts.rows), 4)
+            self.assertIsNone(opts.rows[0]["status"])
+            self.assertFalse(page.frames[1].evaluate("window.clicked"))
+            browser.close()
+
+    @patch.dict(os.environ, MASTER_KEY="A"*43+"=")
+    def test_crypto(self):
+        token = encrypt("Prueba ñ", RUC)
+        self.assertEqual(decrypt(token, RUC), "Prueba ñ")
+        with self.assertRaises(Exception):
+            decrypt(token, "20123456780")
+
+    @patch("src.scraper.base_provider.pause")
+    def test_inbox(self, pause):
+        with sync_playwright() as pw, TemporaryDirectory() as folder, patch(
+                "src.scraper.base_provider.ROOT", Path(folder)):
+            browser = pw.chromium.launch()
+            page = browser.new_page()
+            page.route("**/*", lambda route: route.fulfill(content_type="text/html", body=(
+                '<iframe src="/lista"></iframe>' if route.request.url.endswith("/") else
+                """<table><thead><tr><th>Asunto</th><th>Fecha</th></tr></thead>
+                <tbody><tr data-id="123" onclick="window.clicked=true">
+                <td>Mensaje</td><td>01/02/2026</td>
+                <td><a download="a.pdf" href="data:application/pdf,%25PDF-1.4">PDF</a></td>
+                </tr></tbody></table>""")))
+            page.goto("https://casillaelectronica.sunafil.gob.pe/")
+            for provider, dry, enabled, expected in [
+                    (Sunafil(), False, 0, False), (Sunafil(), True, 1, False),
+                    (Sunafil(), False, 1, True), (Sunat(), False, 1, True)]:
+                provider.timeout = 3000
+                opts = Options(dry, {})
+                provider.scan(page, dict(ruc=RUC, pdf=enabled), opts)
+                self.assertEqual(opts.rows[0]["date"].month, 2)
+                self.assertEqual("sha" in opts.rows[0], expected)
+                self.assertEqual(bool(page.frames[1].evaluate("window.clicked")), expected)
+            browser.close()

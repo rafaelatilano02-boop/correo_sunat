@@ -1,0 +1,96 @@
+from contextlib import nullcontext
+from datetime import datetime
+import os
+from unittest import TestCase, skipUnless
+from unittest.mock import patch
+from playwright.sync_api import sync_playwright
+from src.database import db
+from src.scraper.base_provider import Options
+from src.scraper.providers.sunat_buzon import Sunat
+from src.security.crypto import decrypt
+import panel
+
+class PanelTest(TestCase):
+    @patch("src.scraper.base_provider.pause")
+    def test_optional_sunat_prompts(self, pause):
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page()
+            steps = {
+                "/oauth2/proceso-seguridad": """<button onclick="location.href='/contacto'">Continuar sin código</button>""",
+                "/contacto": """<h1>VALIDA TUS DATOS DE CONTACTO</h1>
+                    <div><h2>Informativo</h2><button onclick="this.parentNode.remove();
+                    document.querySelector('#skip').disabled=false">Finalizar</button></div>
+                    <button id="skip" disabled onclick="location.href='/inbox'">Continuar sin confirmar</button>""",
+                "/inbox": '<ul id="listaMensajes"><li>Listado</li></ul>',
+            }
+            from urllib.parse import urlsplit
+            page.route("**/*", lambda r:r.fulfill(content_type="text/html; charset=utf-8",
+                                                  body=steps.get(urlsplit(r.request.url).path,"")))
+            page.goto("https://api-seguridad.sunat.gob.pe/oauth2/proceso-seguridad")
+            sol = Sunat()
+            sol.timeout = 7000
+            self.assertEqual(sol.find(page)[1].inner_text(), "Listado")
+            browser.close()
+
+    def test_folders(self):
+        with sync_playwright() as p, patch("src.scraper.providers.sunat_buzon.pause"):
+            b = p.chromium.launch()
+            page = b.new_page()
+            html = """<a id="aListMen" class="link-carpeta" onclick="this.classList.add('selectedFolder');
+            document.querySelector('.linkMensaje').innerText='Mensaje'"> Buzón Mensajes ( 1 ) </a>
+            <div>1-1 de 1<button class="nextCorreo" hidden>></button></div>
+            <ul id="listaMensajes"><li id="m1"><input type="hidden" id="idLeido" value="1">
+            <a class="linkMensaje">Notificación</a><small class="fecPublica">01/01/2026</small></li></ul>"""
+            page.route("**/*", lambda r:r.fulfill(content_type="text/html; charset=utf-8",body=html))
+            page.goto("https://e-menu.sunat.gob.pe/")
+            sol = Sunat()
+            sol.timeout = 3000
+            opts = Options(True, {})
+            with patch.dict(os.environ, SUNAT_ALLOW_AUTO_PREVIEW="True"):
+                sol.scan_all(page, {"pdf":0}, opts)
+            self.assertEqual([(r["tipo_bandeja"],r["code"],r["subject"]) for r in opts.rows],
+                             [("notificaciones","m1","Notificación"),("mensajes","m1","Mensaje")])
+            b.close()
+
+    @skipUnless(os.getenv("TEST_LOCAL_DB")=="1", "requiere MariaDB local de prueba")
+    def test_database(self):
+        import secrets
+        ruc = "00" + str(secrets.randbelow(10**9)).zfill(9)
+        with db.cursor() as cur, patch.object(db,"cursor",side_effect=lambda:nullcontext(cur)), patch.dict(
+                panel.app.config, SERVER_NAME="127.0.0.1"):
+            try:
+                self.assertFalse(db.account("sunat",ruc))
+                client = panel.app.test_client()
+                self.assertEqual(client.get("/").status_code,403)
+                with client.session_transaction() as session:
+                    session["csrf"]="test"
+                self.assertEqual(client.post("/clientes",data={}).status_code,403)
+                data = dict(csrf="test",ruc=ruc,nombre="Demo",usuario="SOL",clave="Prueba123")
+                self.assertEqual(client.post("/clientes",data=data).status_code,302)
+                account = db.account("sunat",ruc)
+                self.assertEqual(decrypt(account["clave_sol_enc"],ruc),data["clave"])
+                self.assertEqual(account["pdf"],0)
+                rows = [dict(tipo_bandeja=f,code="42",subject="Aviso",date=None,raw=None,
+                             status="leido",attached=False) for f in panel.folders]
+                def save():
+                    return db.finish("sunat",ruc,datetime.now(),"ok",None,rows)
+                self.assertEqual(save(),2)
+                self.assertEqual(len(db.known("sunat",ruc)),2)
+                cur.execute("SELECT id,visto_por_humano,notificado_usuario FROM notificaciones WHERE ruc=%s ORDER BY id",(ruc,))
+                a,b = cur.fetchall()
+                self.assertEqual(a["visto_por_humano"]+b["visto_por_humano"]+a["notificado_usuario"],0)
+                resp = client.post("/leido/"+str(a["id"]),data=dict(csrf="test",ruc=ruc,bandeja="notificaciones"))
+                self.assertEqual(resp.status_code,302)
+                rows[0]["status"]="no_leido"
+                self.assertEqual(save(),0)
+                cur.execute("SELECT visto_por_humano FROM notificaciones WHERE ruc=%s ORDER BY id",(ruc,))
+                self.assertEqual([r["visto_por_humano"] for r in cur.fetchall()],[1,0])
+                rows[1]["code"]="43"
+                self.assertEqual(save(),1)
+                resp = client.get("/?ruc="+ruc+"&bandeja=mensajes")
+                self.assertEqual(resp.status_code,200)
+                self.assertIn(b"2 sin leer",resp.data)
+                self.assertNotIn(b"Prueba123",resp.data)
+            finally:
+                cur.connection.rollback()

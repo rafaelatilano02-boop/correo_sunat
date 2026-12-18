@@ -1,0 +1,330 @@
+import hashlib
+import os
+import random
+import re
+import time
+from contextlib import suppress
+from urllib.parse import urlsplit
+from dataclasses import dataclass, field
+from datetime import datetime
+from playwright.sync_api import Page, Frame, Locator, Error, sync_playwright
+from src.config import ROOT, flag, number, trusted, login_url
+from src.database.db import Row
+from src.security.crypto import decrypt
+
+class PortalError(Exception):
+    """Solo códigos constantes aptos para auditoría."""
+
+@dataclass
+class Options:
+    dry_run: bool
+    known: dict[tuple[str, str], str | None]
+    rows: list[Row] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    assisted: bool = False
+
+def pause() -> None:
+    time.sleep(random.uniform(0.8, 2.2))
+
+def parse_date(raw: str) -> datetime | None:
+    for date in ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y"):
+        for hour in (" %H:%M:%S", " %H:%M", ""):
+            with suppress(ValueError):
+                return datetime.strptime(raw, date + hour)
+    return None
+
+def visible(frame: Frame, css: str) -> Locator | None:
+    loc = frame.locator(css).first
+    return loc if loc.is_visible() else None
+
+# Columnas por atributo, clase o cabecera, sin depender del orden.
+def extract(row: Locator, headers: list[str], *, sol_list: bool = False) -> Row:
+    def cell(names: str, pattern: str) -> str:
+        loc = row.locator(names).first
+        if not loc.count():
+            for i, title in enumerate(headers):
+                if re.search(pattern, title, re.I):
+                    loc = row.locator("td").nth(i)
+                    break
+        return " ".join(loc.inner_text().split()) if loc.count() else ""
+
+    if sol_list:
+        # El enlace puede contener también la fecha y etiquetas anidadas.
+        link = row.locator("a.linkMensaje").first
+        if not link.count():
+            raise PortalError("fila_sol_desconocida")
+        text = link.evaluate("""a => Array.from(a.childNodes)
+            .filter(n => n.nodeType === 3).map(n => n.textContent).join(' ')""")
+        subject = " ".join(text.split())
+        raw = cell("small.fecPublica", "fecha")
+        code = (row.get_attribute("id") or "").strip()
+        # SUNAT repite el id en cada fila. Solo interpretar valores verificados.
+        read = row.locator('input[id="idLeido"]').first
+        flag_value = read.input_value().strip() if read.count() else ""
+        status = {"1": "leido", "0": "no_leido"}.get(flag_value, "")
+        if flag_value == "0" and row.evaluate("li => li.classList.contains('selected')") and not link.evaluate(
+            "a => Number(getComputedStyle(a).fontWeight) >= 600"
+        ):
+            # Al cambiar de página SOL puede seleccionar la primera fila con el indicador antiguo.
+            status = ""
+    else:
+        subject = cell(".asunto,[data-field=asunto]", "asunto|materia|descripci")
+        raw = cell(".fecha,[data-field=fecha]", "fecha")
+        code = row.get_attribute("data-id") or cell(".codigo,[data-field=codigo]",
+                                                    r"c[oó]digo|número|^id$|^n[°º]")
+        status = cell(".estado,[data-field=estado]", "estado|lectura")
+    if not subject or not (code or raw):
+        raise PortalError("columnas_desconocidas")
+    if not code or len(code) > 120:
+        code = hashlib.sha256((code + "|" + subject.casefold() + "|" + raw).encode()).hexdigest()
+    return dict(code=code, subject=subject, raw=raw[:80] or None, date=parse_date(raw),
+                status=status[:30] or None,
+                attached=bool(row.locator(PDF + ", .fa-paperclip, [title*=adjunto i]").count())
+                or cell(".adjunto", "adjunto").lower() in ("sí", "si", "pdf", "1"))
+
+# Solo controles de descarga explícitos dentro de la fila.
+PDF = 'a[download],a[href$=".pdf" i],.descargar-pdf,[title*="descargar" i]'
+NEXT = '.pagination .next:not(.disabled) a,button[aria-label="Siguiente"]:enabled,a.paginate_button.next:not(.disabled)'
+EMPTY = r"no hay (mensajes|notificaciones|registros)|sin registros|ningún dato disponible"
+
+class BaseProvider:
+    inbox: str | None = None
+    entity: str
+    menu: str
+    tables: str
+
+    def list_next(self, frame: Frame, processed: int, options: Options | None = None,
+                  folder: str = "notificaciones") -> Locator | None:
+        raise PortalError("paginacion_desconocida")
+
+    def fetch_notifications(self, contribuyente: Row, options: Options) -> list[Row]:
+        self.timeout = number("TIMEOUT_MS", 30000)
+        with sync_playwright() as pw:
+            headless = not options.assisted and flag("HEADLESS", True)
+            browser = pw.chromium.launch(headless=headless, channel="chromium" if headless else None)
+            try:
+                ctx = browser.new_context(accept_downloads=True, viewport={"width":1366,"height":820},
+                    user_agent=f"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{browser.version} Safari/537.36")
+                try:
+                    ctx.set_default_timeout(self.timeout)
+                    page = ctx.new_page()
+                    try:
+                        self.login(page, contribuyente)
+                        if options.assisted:
+                            # El usuario elige el método y completa la verificación en SOL.
+                            try:
+                                page.locator(self.menu).first.wait_for(state="visible", timeout=180000)
+                            except TimeoutError:
+                                raise PortalError("verificacion_pendiente") from None
+                        self.scan_all(page, contribuyente, options)
+                    except Exception:
+                        if not options.assisted and flag("DEBUG_CAPTURE", False):
+                            with suppress(Exception):
+                                self.capture(ctx.pages[-1], contribuyente["ruc"])
+                        raise
+                finally:
+                    ctx.close()
+            finally:
+                browser.close()
+        return options.rows
+
+    def capture(self, page: Page, ruc: str) -> None:
+        # Omitir formularios y conservar únicamente la estructura del HTML.
+        if "proceso-seguridad" in page.url or any(f.locator("input[type=password]").count() for f in page.frames):
+            return
+        folder = ROOT / "storage/debug" / self.entity
+        folder.mkdir(parents=True, exist_ok=True)
+        base = folder / f"{ruc}_{time.time_ns()}"
+        page.screenshot(path=base.with_suffix(".png"),
+                        mask=[f.locator("input,textarea") for f in page.frames], timeout=3000)
+        structure = page.evaluate("""() => {
+            const root = document.body.cloneNode(true);
+            root.querySelectorAll('script,style,template,svg').forEach(n => n.remove());
+            for (const n of [root, ...root.querySelectorAll('*')]) {
+                for (const a of [...n.attributes]) n.removeAttribute(a.name);
+                for (const c of [...n.childNodes]) if (c.nodeType !== 1) c.remove();
+            }
+            return root.outerHTML;
+        }""")
+        base.with_suffix(".html").write_text(structure, encoding="utf8")
+
+    def login(self, page: Page, user: Row) -> None:
+        page.goto(login_url(self.entity), wait_until="domcontentloaded")
+        # Formulario SOL, incluso si el proveedor delega el acceso en un iframe.
+        frame, _ = self.find(page, login=True)
+        try:
+            password = decrypt(user["clave_sol_enc"], user["ruc"])
+        except Exception:
+            raise PortalError("cifrado_invalido") from None
+        for selector, value in (("#txtRuc", user["ruc"]), ("#txtUsuario", user["usuario_sol"]),
+                                ("#txtContrasena", password)):
+            if not trusted(frame.url):
+                raise PortalError("origen_invalido")
+            frame.locator(selector).fill(value)
+        pause()
+        frame.locator("#btnAceptar").click()
+
+    def find(self, page: Page, login: bool = False, previous: str | None = None) -> tuple[Frame, Locator | None]:
+        deadline = time.monotonic() + self.timeout / 1000
+        opened = False
+        chosen = False
+        while time.monotonic() < deadline:
+            # Inspeccionar también ventanas nuevas y frames anidados del portal.
+            for tab in reversed(page.context.pages):
+                for frame in tab.frames:
+                    if not trusted(frame.url):
+                        continue
+                    try:
+                        if login and visible(frame, "#txtRuc"):
+                            return frame, None
+                        location = urlsplit(frame.url)
+                        if (self.entity == "sunat" and not login
+                                and location.hostname == "api-seguridad.sunat.gob.pe"
+                                and location.path.rstrip("/").endswith("/oauth2/proceso-seguridad")):
+                            if not chosen:
+                                choice = frame.get_by_text("Continuar sin código", exact=True)
+                                try:
+                                    choice.wait_for(state="visible", timeout=5000)
+                                    choice.click(timeout=4000)
+                                except Error:
+                                    raise PortalError("elegir_autenticacion_sol") from None
+                                chosen = True
+                            if visible(frame, 'input[autocomplete="one-time-code"],input[name*=otp i]'):
+                                raise PortalError("validacion_adicional")
+                            continue
+                        if (self.entity == "sunat" and not login and previous is None
+                                and location.hostname and location.hostname.endswith(".sunat.gob.pe")
+                                and frame.get_by_text(re.compile(r"^\s*valida tus datos de contacto\s*$", re.I)).first.is_visible()):
+                            finish = frame.get_by_text("Finalizar", exact=True).first
+                            skip = frame.get_by_text("Continuar sin confirmar", exact=True).first
+                            if finish.is_visible() and frame.get_by_text("Informativo", exact=True).first.is_visible():
+                                finish.click(timeout=2500)
+                            if skip.is_visible():
+                                skip.click(timeout=3500)
+                                pause()
+                            continue
+                        if visible(frame, 'iframe[src*="captcha" i],input[name*=otp i],#captcha'):
+                            raise PortalError("validacion_adicional")
+                        alert = visible(frame, '.alert-danger:visible,#divMensajeError:visible,[role=alert]:visible,.mensajeError:visible')
+                        if alert:
+                            msg = alert.inner_text().lower()
+                            if "bloque" in msg:
+                                raise PortalError("usuario_bloqueado")
+                            if re.search("captcha|verificación|validación", msg):
+                                raise PortalError("validacion_adicional")
+                            if re.search("incorrect|inválid|no es válid|clave|contraseña|credencial", msg):
+                                raise PortalError("credenciales_invalidas")
+                        if login:
+                            continue
+                        # Solo cerrar avisos informativos, nunca aceptar acuses.
+                        close = visible(frame, '.modal.informativo button.close,.modal-info [aria-label=Cerrar]')
+                        if close:
+                            close.click(timeout=1000)
+                        if self.inbox:
+                            listing = visible(frame, self.inbox)
+                            if listing:
+                                content = listing.inner_text().strip()
+                                if content and content != previous:
+                                    if re.fullmatch(EMPTY, content, re.I):
+                                        return frame, None
+                                    if listing.locator(":scope > li:visible").count():
+                                        return frame, listing
+                        table = visible(frame, self.tables)
+                        if table:
+                            body = table.locator("tbody").first
+                            if body.count():
+                                content = body.inner_text()
+                                if content and content != previous:
+                                    if re.search(EMPTY, content, re.I) and body.locator("tr").count() == 1 and body.locator("td").count() == 1:
+                                        return frame, None
+                                    if body.locator("tr:has(td:nth-child(2))").count():
+                                        return frame, table
+                        if not opened and previous is None:
+                            link = visible(frame, self.menu)
+                            if link:
+                                link.click(timeout=3000)
+                                opened = True
+                                pause()
+                                break
+                    except Error:
+                        continue  # El portal puede reemplazar el frame durante la carga.
+            time.sleep(.25)
+        raise PortalError("login_no_encontrado" if login else "listado_no_confirmado")
+
+    def scan_all(self, page: Page, user: Row, options: Options) -> None:
+        self.scan(page, user, options)
+
+    def scan(self, page: Page, user: Row, options: Options, folder: str = "notificaciones",
+             initial: tuple[Frame, Locator | None] | None = None) -> None:
+        previous = None
+        seen: set[str] = set()
+        list_codes: dict[str, Row] = {}
+        failed = False
+        while True:
+            frame, table = initial or self.find(page, previous=previous)
+            initial = None
+            if table is None:
+                break
+            is_list = table.evaluate("el => el.tagName === 'UL'")
+            previous = (table.inner_text().strip() if is_list else
+                        table.locator("tbody").first.inner_text())
+            if previous in seen:
+                raise PortalError("paginacion_repetida")
+            seen.add(previous)
+            headers = table.locator("thead th").all_inner_texts()
+            selector = ":scope > li:visible" if is_list else "tbody tr:visible:has(td)"
+            for row in table.locator(selector).all():
+                item = extract(row, headers, sol_list=is_list)
+                if is_list:
+                    prior = list_codes.get(item["code"])
+                    if prior is not None:
+                        if (prior["subject"], prior["raw"]) != (item["subject"], item["raw"]):
+                            raise PortalError("codigo_sol_inconsistente")
+                        continue
+                    list_codes[item["code"]] = item
+                item["tipo_bandeja"] = folder
+                key = (folder, item["code"])
+                options.rows.append(item)
+                if (not options.dry_run and user["pdf"] == 1 and item["attached"]
+                        and not options.known.get(key)):
+                    try:
+                        self.download(frame.page, row, user["ruc"], item)
+                        options.known[key] = item["path"]
+                    except (Error, OSError, PortalError):
+                        failed = True
+            nxt = self.list_next(frame, len(list_codes), options, folder) if is_list else visible(frame, NEXT)
+            if not nxt or nxt.get_attribute("aria-disabled") == "true":
+                break
+            nxt.click()
+            pause()
+        if failed:
+            raise PortalError("descarga_fallida")
+
+    def download(self, page: Page, row: Locator, ruc: str, item: Row) -> None:
+        button = row.locator(PDF).first
+        if not button.is_visible():
+            raise PortalError("sin_enlace_pdf")
+        code = item["code"]
+        name = code if re.fullmatch(r"[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,119}", code) else hashlib.sha256(code.encode()).hexdigest()
+        folder = ROOT / "storage/pdf" / self.entity / ruc
+        if item["tipo_bandeja"] == "mensajes":
+            folder /= "mensajes"
+        target = folder / (name + ".pdf")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temp = target.with_suffix(".part")
+        pause()
+        with page.expect_download() as result:
+            button.click()
+        try:
+            result.value.save_as(temp)
+            digest = hashlib.sha256()
+            with temp.open("rb") as stream:
+                if stream.read(5) != b"%PDF-":
+                    raise PortalError("pdf_invalido")
+                stream.seek(0)
+                for chunk in iter(lambda: stream.read(65536), b""):
+                    digest.update(chunk)
+            os.replace(temp, target)
+            item.update(path=target.relative_to(ROOT).as_posix(), sha=digest.hexdigest())
+        finally:
+            temp.unlink(missing_ok=True)
