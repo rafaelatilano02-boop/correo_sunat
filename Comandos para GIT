@@ -1,0 +1,7 @@
+¿Cómo trabajar desde ambas computadoras?
+Antes de comenzar a trabajar:
+git pull
+Al terminar tus avances:
+git add .
+git commit -m "Avances del proyecto"
+git push
