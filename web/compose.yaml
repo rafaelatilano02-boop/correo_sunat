@@ -1,0 +1,19 @@
+name: signum-web-local
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8182:8181"
+    environment:
+      APP_NAME: SignumSOL
+      APP_ENV: local
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?Genera APP_KEY en web/.env}
+      APP_URL: http://127.0.0.1:8182
+      DB_CONNECTION: sqlite
+      DB_DATABASE: /app/database/data/demo.sqlite
+      SESSION_DRIVER: database
+    volumes:
+      - demo:/app/database/data
+volumes:
+  demo:

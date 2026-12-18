@@ -1,0 +1,116 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Validation\Rule;
+
+class BuzonController extends Controller
+{
+    private function clientes(Request $request): Builder
+    {
+        $user = $request->user();
+        return DB::table('clientes')->whereNull('archivado_at')->when(!$user->admin, fn ($q) =>
+            $q->whereIn('id', DB::table('asignaciones')->select('cliente_id')->where('user_id', $user->id))
+        );
+    }
+
+    public function index(Request $request)
+    {
+        $alta = $request->routeIs('clientes.nuevo');
+        $config = $request->routeIs('configuracion');
+        abort_if(($config || $alta) && !$request->user()->admin, 403);
+        $archivados = $config ? DB::table('clientes')->whereNotNull('archivado_at')
+            ->orderByDesc('archivado_at')->get() : [];
+        $trabajadores = $alta ? DB::table('users')->where('admin', 0)->orderBy('name')->get(['id','name']) : [];
+        $request->validate(['q'=>'nullable|string|max:150', 'filtro'=>'nullable|in:todos,pendientes,adjuntos']);
+        $sunat = SunatController::habilitado();
+        $clientes = $this->clientes($request)->select('clientes.id','clientes.ruc','clientes.nombre')->selectSub(
+            DB::table('documentos')->selectRaw('count(*)')->whereColumn('cliente_id', 'clientes.id')
+                ->whereNull('leido_at'), 'pendientes'
+        )->orderBy('nombre')->get();
+        $cliente = $request->has('cliente') ? $clientes->firstWhere('id', $request->integer('cliente')) : $clientes->first();
+        abort_if(!$cliente && $request->has('cliente'), 404);
+        $bandeja = $request->query('bandeja', 'notificaciones');
+        abort_unless(in_array($bandeja, ['notificaciones', 'mensajes'], true), 404);
+        $base = DB::table('documentos')->where('cliente_id', $cliente?->id);
+        $revision = $sunat && $cliente ? DB::table('revisiones')->where('cliente_id', $cliente->id)->latest('id')->first() : null;
+        $totales = (clone $base)->whereNull('leido_at')->groupBy('bandeja')
+            ->selectRaw('bandeja, count(*) as n')->pluck('n', 'bandeja');
+        $filas = $base->leftJoin('users', 'lector_id', '=', 'users.id')
+            ->select('documentos.*', 'users.name as lector')->where('bandeja', $bandeja)
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $term = $request->query('q');
+                $query->where(function ($q) use ($term) {
+                    $q->where('asunto', 'like', '%'.$term.'%');
+                    if (preg_match('~^(\d{2})/(\d{2})/(\d{4})$~', $term, $m)) {
+                        $q->orWhereDate('fecha', "$m[3]-$m[2]-$m[1]");
+                    }
+                });
+            })
+            ->when($request->filtro === 'pendientes', fn ($q) => $q->whereNull('leido_at'))
+            ->when($request->filtro === 'adjuntos', fn ($q) => $q->where('adjunto', true))
+            ->orderByDesc('fecha')->orderByDesc('documentos.id')->paginate(25)->withQueryString();
+        return view('buzon', compact('clientes', 'cliente', 'bandeja', 'totales', 'filas', 'alta', 'trabajadores', 'config', 'archivados', 'sunat', 'revision'));
+    }
+
+    public function archivar(Request $request, int $id)
+    {
+        abort_unless($request->user()->admin, 403);
+        abort_unless(DB::table('clientes')->where('id', $id)->whereNull('archivado_at')->update([
+            'archivado_at'=>now(), 'archivado_por'=>$request->user()->id,
+        ]), 404);
+        return redirect('/configuracion')->with('estado', 'Cliente eliminado de la lista activa. Puedes restaurarlo aquí.');
+    }
+
+    public function restaurar(Request $request, int $id)
+    {
+        abort_unless($request->user()->admin, 403);
+        abort_unless(DB::table('clientes')->where('id', $id)->whereNotNull('archivado_at')->update([
+            'archivado_at'=>null, 'archivado_por'=>null,
+        ]), 404);
+        return redirect('/?cliente='.$id)->with('estado', 'Cliente restaurado con sus asignaciones anteriores.');
+    }
+
+    public function guardar(Request $request)
+    {
+        abort_unless($request->user()->admin, 403);
+        $real = SunatController::habilitado();
+        $datos = $request->validate([
+            'usuario'=> $real ? 'required|string|max:60' : 'prohibited',
+            'password'=> $real ? 'required|string|max:256' : 'prohibited',
+            'ruc'=>['required','string','regex:/^[0-9]{11}$/','unique:clientes,ruc'],
+            'nombre'=>'nullable|string|max:200',
+            'trabajador'=>['nullable','integer', Rule::exists('users','id')->where('admin', 0)],
+        ], [
+            'ruc.unique'=>'Ya registraste este RUC. Si lo eliminaste, restáuralo en Configuración.',
+            'ruc'=>'El RUC debe tener 11 dígitos.',
+            'nombre'=>'La razón social admite hasta 200 caracteres.',
+            'trabajador'=>'Selecciona un trabajador válido.',
+        ]);
+        $id = DB::transaction(function () use ($datos, $real) {
+            $id = DB::table('clientes')->insertGetId([
+                'ruc'=>$datos['ruc'], 'nombre'=>$datos['nombre'] ?? 'Sin razón social',
+                'usuario_sol'=>$datos['usuario'] ?? null,
+                'clave_sol_enc'=>$real ? SunatController::cifrar($datos['password'], $datos['ruc']) : null,
+            ]);
+            if (isset($datos['trabajador'])) {
+                DB::table('asignaciones')->insert(['cliente_id'=>$id, 'user_id'=>$datos['trabajador']]);
+            }
+            return $id;
+        });
+        return redirect('/?cliente='.$id)->with('estado', 'Cliente registrado.');
+    }
+
+    public function leer(Request $request, int $id)
+    {
+        $doc = DB::table('documentos')->where('id', $id)
+            ->whereIn('cliente_id', $this->clientes($request)->select('id'));
+        abort_unless($doc->exists(), 404);
+        // Solo la primera lectura registrada puede cambiar el documento.
+        $doc->whereNull('leido_at')->update(['lector_id'=>$request->user()->id, 'leido_at'=>now()]);
+        return back();
+    }
+}

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es" data-theme="Azul">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signum SOL · {{ $alta?'Registro':ucfirst($bandeja) }}</title>
+<link rel="stylesheet" href="/panel.css">
+<script src="/panel.js" defer></script>
+</head>
+<body>
+@include('simbolos')
+<aside>
+<div class="brand"><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mail"/></svg></span>Signum SOL</div>
+@if($cliente)
+<div class="section-title">Bandejas</div>
+<nav>
+@foreach(['notificaciones','mensajes'] as $tipo)
+<a class="{{ !$config && !$alta && $tipo===$bandeja?'active':'' }}" href="/?cliente={{ $cliente->id }}&bandeja={{ $tipo }}">
+@if($loop->first) <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inbox"/></svg> @else <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mail"/></svg> @endif
+{{ ucfirst($tipo) }}<b>{{ $totales[$tipo]??0 }}</b></a>
+@endforeach
+</nav>
+@endif
+<div class="section-title">Clientes · {{ count($clientes) }}</div>
+<label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#search"/></svg><input type="search" placeholder="Nombre o RUC" aria-label="Buscar cliente" id="clients"></label>
+<div class="clients">
+@foreach($clientes as $c)
+<a class="client {{ !$config && !$alta && $cliente->id===$c->id?'chosen':'' }}" href="/?cliente={{ $c->id }}&bandeja={{ $bandeja }}">
+<span class="avatar">{{ mb_strtoupper(mb_substr($c->nombre,0,2)) }}</span>
+<span class="client-info"><strong>{{ $c->nombre }}</strong><small>{{ $c->ruc }}</small></span>
+@if($c->pendientes)<b class="client-pending" title="Sin leer en ambas bandejas">{{ $c->pendientes }}</b>@endif
+</a>
+@endforeach
+<small id="no-client" hidden>Sin clientes coincidentes</small>
+</div>
+@if(auth()->user()->admin)
+<a class="add" href="{{ route('clientes.nuevo', ['cliente'=>$cliente?->id,'bandeja'=>$bandeja]) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plus"/></svg> Registrar cliente</a>
+<a class="add settings" href="/configuracion">Configuración</a>
+@endif
+<div id="theme"><label for="palette">Tema</label>
+<select id="palette">@foreach(['Azul','Esmeralda','Violeta','Terracota','Nocturno'] as $tema)<option>{{ $tema }}</option>@endforeach</select></div>
+<footer><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#shield"/></svg> {{ auth()->user()->name }} <form action="/salir" method="post">@csrf<button>Salir</button></form></footer>
+</aside>
+<main>
+@if($config)
+<section class="workspace">
+<h1>Configuración</h1>
+<p>Administración del estudio · {{ auth()->user()->name }}</p>
+@if(session('estado'))<p class="note" role="status">{{ session('estado') }}</p>@endif
+<h2>Clientes archivados</h2>
+<p>Al restaurar un cliente, sus trabajadores asignados recuperan el acceso.</p>
+<div class="card">
+@forelse($archivados as $c)
+<div class="archived"><div><strong>{{ $c->nombre }}</strong><small>RUC {{ $c->ruc }}</small></div>
+<form method="post" action="/clientes/{{ $c->id }}/restaurar">@csrf<button class="primary">Restaurar</button></form></div>
+@empty<div class="empty">No hay clientes archivados.</div>@endforelse
+</div><p><a href="/">Volver al buzón</a></p>
+</section>
+@elseif($alta)
+<section class="registration">
+<div class="eyebrow">Clientes / Alta</div>
+<h1>Registrar cliente</h1><p>Registra el cliente en el buzón del estudio.</p>
+<form class="card" method="post" action="/clientes" autocomplete="off">@csrf
+@if($errors->any())<p role="alert" class="note warn">{{ $errors->first() }}</p>@endif
+<label>RUC<input name="ruc" required pattern="[0-9]{11}" maxlength="11" inputmode="numeric" placeholder="11 dígitos" value="{{ old('ruc') }}"></label>
+<label>Razón social (opcional)<input name="nombre" maxlength="200" value="{{ old('nombre') }}"></label>
+<label>Asignar a un trabajador (opcional)
+<select name="trabajador"><option value="">Solo administradores</option>
+@foreach($trabajadores as $t)
+<option value="{{ $t->id }}" @selected(old('trabajador')==$t->id)>{{ $t->name }}</option>
+@endforeach
+</select></label>
+@if($sunat)
+<label>Usuario SOL<input name="usuario" required maxlength="60" autocomplete="off"></label>
+<label>Clave SOL<input name="password" type="password" required maxlength="256" autocomplete="new-password"></label>
+<p>La clave se guarda cifrada. Guardar el cliente no inicia sesión en SUNAT.</p>
+@else
+<p>Entorno de prueba sin conexión a SUNAT. Usa datos ficticios.</p>
+@endif
+<div class="actions"><button class="primary">Guardar cliente</button><a href="{{ $cliente?'/?cliente='.$cliente->id.'&bandeja='.$bandeja:'/' }}">Cancelar</a></div>
+</form></section>
+@elseif($cliente)
+<header><div class="account"><span class="avatar">{{ mb_strtoupper(mb_substr($cliente->nombre,0,2)) }}</span>
+<div><strong>{{ $cliente->nombre }}</strong><small>RUC {{ $cliente->ruc }}</small></div></div>
+@if(auth()->user()->admin)
+<div class="actions">
+@if($sunat)
+<form class="actions" id="sync" method="post" action="/clientes/{{ $cliente->id }}/sincronizar">@csrf
+<button class="assisted" name="asistida" value="1">Con verificación</button>
+<button class="primary">Sincronizar</button>
+</form>
+@endif
+<button class="danger" id="remove" type="button">Eliminar cliente</button>
+</div>
+<dialog id="confirm" aria-labelledby="confirm-title">
+<h2 id="confirm-title">¿Eliminar cliente?</h2>
+<strong>{{ $cliente->nombre }} · {{ $cliente->ruc }}</strong>
+<p>Se quitará de las bandejas de todo el equipo. Los documentos y lecturas se conservarán. Puedes restaurarlo en Configuración.</p>
+<form class="actions" method="post" action="/clientes/{{ $cliente->id }}">@csrf @method('DELETE')
+<button type="button" id="cancel" autofocus>Cancelar</button><button class="danger">Confirmar eliminación</button></form>
+</dialog>
+@endif
+</header>
+<div class="workspace">
+@if(session('estado'))<p class="note" role="status">{{ session('estado') }}</p>@endif
+@if(session('aviso'))<p class="note warn" role="alert">{{ session('aviso') }}</p>@endif
+@if($sunat)
+<p class="status">SUNAT puede marcar como leído el primer documento de cada página. La lectura del estudio es independiente.</p>
+@if($revision)
+<p class="note {{ $revision->estado==='ok'?'':'warn' }}">Última revisión · {{ \Carbon\Carbon::parse($revision->fecha)->timezone('America/Lima')->format('d/m/Y H:i') }} · {{ $revision->estado }} · {{ $revision->nuevas }} nuevos · {{ $revision->motivo }}</p>
+@else<p class="status">Sin revisiones todavía</p>@endif
+@endif
+<div class="title"><h1>{{ ucfirst($bandeja) }}</h1><span class="pill">{{ $totales[$bandeja]??0 }} sin leer</span></div>
+<p class="status">Lectura compartida con el equipo asignado</p>
+<section class="card mailbox">
+<form class="toolbar" action="/">
+<input type="hidden" name="cliente" value="{{ $cliente->id }}">
+<input type="hidden" name="bandeja" value="{{ $bandeja }}">
+<input type="hidden" name="filtro" value="{{ request('filtro','todos') }}">
+<label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#search"/></svg><input type="search" id="query" name="q" maxlength="150" aria-label="Buscar en la bandeja" placeholder="Buscar por asunto o fecha" value="{{ request('q') }}"></label>
+<div class="filters">
+@foreach(['todos'=>'Todos','pendientes'=>'Sin leer','adjuntos'=>'Con adjunto'] as $k=>$v)
+<button type="button" data-filter="{{ $k }}" aria-pressed="{{ request('filtro','todos')===$k?'true':'false' }}">@if($k==='adjuntos') <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#clip"/></svg> @endif {{ $v }}</button>
+@endforeach
+</div></form>
+<div class="head"><span>Asunto</span><span>Fecha</span><span>Lectura</span></div>
+@forelse($filas as $fila)
+<article class="{{ $fila->leido_at?'':'unread' }}">
+<div class="subject"><i></i><span>{{ $fila->asunto }}</span>@if($fila->adjunto)<span title="Con adjunto"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#clip"/></svg></span>@endif</div>
+<time>{{ $fila->fecha_texto ?: ($fila->fecha ? date('d/m/Y',strtotime($fila->fecha)) : 'Sin fecha') }}</time>
+@if($fila->leido_at)
+<span class="read"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#check"/></svg> <span>Leído por {{ $fila->lector }}<small>{{ \Carbon\Carbon::parse($fila->leido_at)->timezone('America/Lima')->format('d/m/Y H:i') }}</small></span></span>
+@else
+<form class="read-form" method="post" action="/leer/{{ $fila->id }}">@csrf<button><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#check"/></svg> Marcar leído</button></form>
+@endif
+</article>
+@empty
+<div class="empty"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inbox"/></svg>
+@if(request('q') || request('filtro','todos')!=='todos')
+<strong>Sin coincidencias</strong><a href="/?cliente={{ $cliente->id }}&bandeja={{ $bandeja }}">Limpiar filtros</a>
+@else<strong>Sin registros importados</strong>@endif
+</div>
+@endforelse
+<div class="pager"><span>{{ $filas->firstItem()??0 }}–{{ $filas->lastItem()??0 }} de {{ $filas->total() }}</span>
+<a id="prev" aria-label="Página anterior" @if($filas->previousPageUrl()) href="{{ $filas->previousPageUrl() }}" @endif><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#next"/></svg></a>
+<a aria-label="Página siguiente" @if($filas->nextPageUrl()) href="{{ $filas->nextPageUrl() }}" @endif><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#next"/></svg></a></div>
+</section></div>
+@else
+<div class="empty">Sin clientes asignados</div>
+@endif
+</main></body></html>

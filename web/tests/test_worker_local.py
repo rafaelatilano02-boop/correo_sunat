@@ -1,0 +1,105 @@
+"""Prueba de integración en SQLite temporal, sin acceso a SOL."""
+import base64
+import os
+import secrets
+import sqlite3
+import subprocess
+import tempfile
+import unittest
+import socket
+import time
+import urllib.request
+from pathlib import Path
+from unittest.mock import patch
+
+from web import sunat_local
+from src.scraper.providers.sunat_buzon import Sunat
+from src.scraper.base_provider import PortalError
+from src.security.crypto import decrypt, encrypt
+
+
+class Integracion(unittest.TestCase):
+    @unittest.skipUnless(os.name == 'nt', 'Entorno de PHP -S en Windows')
+    def test_playwright_desde_servidor_php(self):
+        # PHP CLI por sí solo no reproduce el error WinError 10106 del servidor.
+        web = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as tmp, socket.socket() as sock:
+            sock.bind(('127.0.0.1', 0))
+            address = f'127.0.0.1:{sock.getsockname()[1]}'
+            sock.close()
+            Path(tmp, 'index.php').write_text(r"""<?php
+require getenv('TEST_WEB').'/vendor/autoload.php';
+$root = dirname(getenv('TEST_WEB'));
+$code = <<<'PY'
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(channel='chromium')
+    browser.close()
+PY;
+$worker = new Symfony\Component\Process\Process(
+    [$root.'/.venv/Scripts/python.exe', '-c', $code],
+    $root, App\Http\Controllers\SunatController::entornoWorker()
+);
+$worker->disableOutput();
+echo $worker->run();
+""", encoding='utf8')
+            with subprocess.Popen(['php','-S',address,'-t',tmp], env=dict(os.environ, TEST_WEB=str(web)),
+                                  stderr=subprocess.DEVNULL) as server:
+                try:
+                    for attempt in range(10):
+                        try:
+                            with urllib.request.urlopen('http://'+address+'/', timeout=25) as response:
+                                self.assertEqual(response.read(), b'0')
+                            break
+                        except ConnectionError:
+                            time.sleep(.2)
+                        except urllib.error.URLError as exc:
+                            if not isinstance(exc.reason, ConnectionRefusedError):
+                                raise
+                            time.sleep(.2)
+                    else:
+                        self.fail('No arrancó PHP')
+                finally:
+                    server.terminate()
+
+    @patch.dict(os.environ, {})
+    def test_importacion_parcial_repetida(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            db = root / "signum.sqlite"
+            db.touch()
+            key = base64.b64encode(secrets.token_bytes(32)).decode()
+            env = dict(os.environ, APP_ENV="testing", DB_CONNECTION="sqlite", DB_DATABASE=str(db), DB_URL="")
+            subprocess.run(["php", "-d", "extension=pdo_sqlite", "-d", "extension=sqlite3",
+                            "artisan", "migrate", "--force"], cwd=Path(__file__).resolve().parents[1],
+                           env=env, check=True, stdout=subprocess.DEVNULL)
+            os.environ["MASTER_KEY"] = key
+            ruc = "00000000099"
+            with sqlite3.connect(db) as conn:
+                conn.execute("INSERT INTO users(id,name,email,password,admin) VALUES(1,'A','a@test.invalid','-',1)")
+                conn.execute("INSERT INTO clientes(id,ruc,nombre,usuario_sol,clave_sol_enc) VALUES(1,?,'A','demo',?)",
+                             (ruc, encrypt("ficticia", ruc)))
+            conn.close()
+
+            def fake(user, opts):
+                self.assertEqual(decrypt(user['clave_sol_enc'], user['ruc']), 'ficticia')
+                self.assertFalse(user['pdf'])
+                for folder in ('mensajes','notificaciones'):
+                    opts.rows.append(dict(tipo_bandeja=folder, code="1", subject='Aviso', date=None,
+                                          raw=None, attached=True, status='leido'))
+                raise PortalError('pagina_sol_vacia')
+
+            payload = dict(key=key, id=1, admin=1, assisted=False)
+            with patch.object(sunat_local, 'ROOT', root), patch.object(sunat_local, 'DB', db), \
+                 patch.object(Sunat, 'fetch_notifications', side_effect=fake):
+                self.assertEqual(sunat_local.ejecutar(payload), 4)
+                conn = sqlite3.connect(db)
+                self.addCleanup(conn.close)
+                self.assertEqual(conn.execute("SELECT count(*) FROM documentos WHERE leido_at IS NULL AND notificado_usuario=0").fetchone()[0], 2)
+                conn.execute("UPDATE documentos SET lector_id=1, leido_at=CURRENT_TIMESTAMP WHERE bandeja='mensajes'")
+                conn.commit()
+                self.assertEqual(sunat_local.ejecutar(payload), 4)
+                self.assertEqual(conn.execute("SELECT estado,nuevas FROM revisiones ORDER BY id").fetchall(),
+                                 [('parcial',2),('parcial',0)])
+                self.assertEqual(conn.execute("SELECT count(*),count(lector_id) FROM documentos").fetchone(), (2,1))
+                conn.close()

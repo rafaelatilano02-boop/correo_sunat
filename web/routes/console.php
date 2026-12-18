@@ -1,0 +1,57 @@
+<?php
+
+use App\Models\User;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+
+Artisan::command('signum:admin', function () {
+    if (User::exists()) {
+        return 0;
+    }
+    $email = trim((string) $this->ask('Correo del administrador'));
+    $password = (string) $this->secret('Contraseña (mínimo 12 caracteres)');
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 12 ||
+        !hash_equals($password, (string) $this->secret('Repite la contraseña'))) {
+        $this->error('Revisa el correo, la longitud y la confirmación de la contraseña.');
+        return 1;
+    }
+    $user = new User(['name'=>'Administrador', 'email'=>$email, 'password'=>$password]);
+    $user->admin = true;
+    $user->save();
+    $this->info('Administrador creado.');
+});
+
+if (!app()->environment('testing')) {
+    return;
+}
+
+Artisan::command('signum:demo', function () {
+    if (User::exists()) { return 0; }
+    if (!app()->environment('local', 'testing') || DB::table('clientes')->exists()) {
+        $this->error('La demo requiere una base local vacía.');
+        return 1;
+    }
+    $password = $this->secret('Elige una contraseña local para la demo (mínimo 12 caracteres)');
+    if (strlen((string) $password) < 12) {
+        $this->error('La contraseña es demasiado corta.');
+        return 1;
+    }
+    DB::transaction(function () use ($password) {
+        foreach (['admin', 'equipo'] as $role) {
+            $user = new User(['name'=>ucfirst($role), 'email'=>$role.'@signum.test', 'password'=>$password]);
+            $user->admin = $role === 'admin';
+            $user->save();
+        }
+        foreach (['Comercial Andina', 'Grupo Pacífico', 'Servicios del Sur'] as $i=>$nombre) {
+            $id = DB::table('clientes')->insertGetId(['nombre'=>$nombre, 'ruc'=>sprintf('%011d', $i+1)]);
+            if ($i === 0) {
+                DB::table('asignaciones')->insert(['cliente_id'=>$id, 'user_id'=>$user->id]);
+            }
+            foreach (['Aviso de vencimiento', 'Constancia de recepción', 'Resolución de intendencia', 'Recordatorio de declaración', 'Comunicación informativa'] as $j=>$asunto) {
+                DB::table('documentos')->insert(['cliente_id'=>$id, 'codigo'=>"demo-$j", 'asunto'=>$asunto,
+                    'fecha'=>now()->subDays($i+$j), 'adjunto'=>$j%2===0, 'bandeja'=>$j<3?'notificaciones':'mensajes']);
+            }
+        }
+    });
+    $this->info('Demo creada. Usa admin@signum.test o equipo@signum.test.');
+});

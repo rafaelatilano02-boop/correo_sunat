@@ -1,0 +1,104 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class ExampleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_configuracion_local_de_sunat(): void
+    {
+        $admin = User::factory()->create(['admin'=>true]);
+        $this->actingAs($admin)->post('/clientes/1/sincronizar')->assertForbidden();
+        $dir = sys_get_temp_dir().'/signum-'.bin2hex(random_bytes(8));
+        mkdir($dir);
+        $file = $dir.'/signum.sqlite';
+        touch($file);
+        try {
+            // Solo se cambia la ruta declarada. La conexión de prueba sigue en memoria.
+            $this->app->useDatabasePath($dir);
+            DB::connection()->setDatabaseName($file);
+            $this->app['env'] = 'production';
+            config(['signum.sunat'=>true]);
+            $this->get('/clientes/nuevo')->assertSee('Clave SOL');
+            $ruc = '00000000099';
+            $this->post('/clientes', ['_token'=>session()->token(),'ruc'=>$ruc,'usuario'=>'demo','password'=>'ficticia'])->assertRedirect();
+            $token = DB::table('clientes')->value('clave_sol_enc');
+            $this->assertStringStartsWith('v1:', $token);
+            $raw = base64_decode(substr($token,3));
+            $key = hash_hkdf('sha256', app('encrypter')->getKey(), 32, 'signum-web-sol-v1');
+            $this->assertSame('ficticia', openssl_decrypt(substr($raw,12,-16),'aes-256-gcm',$key,
+                OPENSSL_RAW_DATA,substr($raw,0,12),substr($raw,-16),$ruc));
+            $this->get('/')->assertSee('Sincronizar')->assertSee('Con verificación')->assertDontSee($token);
+        } finally {
+            unlink($file);
+            rmdir($dir);
+        }
+    }
+
+    public function test_archivo_reversible_conserva_documentos_y_restringe_acceso(): void
+    {
+        $this->artisan('signum:demo')->expectsQuestion('Elige una contraseña local para la demo (mínimo 12 caracteres)', 'clave-ficticia')->assertSuccessful();
+        $admin = User::where('admin', true)->first();
+        $equipo = User::where('admin', false)->first();
+        $this->actingAs($equipo)->get('/')->assertDontSee('Eliminar cliente');
+        $this->delete('/clientes/1')->assertForbidden();
+        $this->get('/configuracion')->assertForbidden();
+        $this->post('/leer/1');
+        $doc = DB::table('documentos')->find(1);
+        $this->actingAs($admin)->get('/')->assertSee('Eliminar cliente');
+        $this->delete('/clientes/1')->assertRedirect('/configuracion');
+        $this->get('/configuracion')->assertSee('Comercial Andina')->assertSee('Restaurar');
+        $this->get('/')->assertDontSee('Comercial Andina');
+        $this->actingAs($equipo)->get('/?cliente=1')->assertNotFound();
+        $this->post('/leer/2')->assertNotFound();
+        $this->post('/clientes/1/restaurar')->assertForbidden();
+        $this->actingAs($admin)->post('/clientes/1/restaurar')->assertRedirect();
+        $this->actingAs($equipo)->get('/')->assertSee('Comercial Andina');
+        $this->assertEquals($doc, DB::table('documentos')->find(1));
+    }
+
+    public function test_alta_de_cliente_y_asignacion(): void
+    {
+        $admin = User::factory()->create(['admin'=>true]);
+        $equipo = User::factory()->create();
+        $datos = ['ruc'=>'00000000099','nombre'=>'Cliente ficticio','trabajador'=>$equipo->id];
+        $this->actingAs($equipo)->get('/')->assertDontSee('Registrar cliente');
+        $this->get('/clientes/nuevo')->assertForbidden();
+        $this->post('/clientes', $datos)->assertForbidden();
+        $this->actingAs($admin)->get('/')->assertSee('Registrar cliente');
+        $this->get('/clientes/nuevo')->assertOk()->assertSee('Guardar cliente');
+        $this->post('/clientes', ['ruc'=>'123'])->assertSessionHasErrors('ruc');
+        $this->post('/clientes', $datos)->assertRedirect('/?cliente=1');
+        $this->get('/?cliente=1')->assertSee('Cliente ficticio')->assertSee('Sin registros importados');
+        $this->post('/clientes', $datos)->assertSessionHasErrors('ruc');
+        $this->post('/clientes', ['ruc'=>'00000000098'])->assertRedirect();
+        $this->actingAs($equipo)->get('/')->assertSee('Cliente ficticio')->assertDontSee('00000000098');
+    }
+
+    public function test_lectura_compartida_y_asignaciones(): void
+    {
+        $this->get('/')->assertRedirect('/ingresar');
+        $this->get('/ingresar')->assertOk();
+        $this->artisan('signum:demo')->expectsQuestion('Elige una contraseña local para la demo (mínimo 12 caracteres)', 'clave-ficticia')->assertSuccessful();
+        $this->post('/ingresar', ['email'=>'equipo@signum.test', 'password'=>'clave-ficticia'])->assertRedirect('/');
+        $this->get('/')->assertOk()->assertSee('Comercial Andina')->assertDontSee('Grupo Pacífico');
+        $this->get('/?cliente=2')->assertNotFound();
+        $this->post('/leer/6')->assertNotFound();
+        $this->post('/leer/1')->assertRedirect();
+        $first = DB::table('documentos')->find(1);
+        $this->assertSame(auth()->id(), $first->lector_id);
+        $this->travel(5)->minutes();
+        $this->actingAs(User::where('admin', true)->first())->post('/leer/1')->assertRedirect();
+        $this->get('/')->assertOk()->assertSee('Grupo Pacífico')->assertSee('Leído por Equipo')->assertSee('2 sin leer');
+        $this->assertEquals($first, DB::table('documentos')->find(1));
+        $this->get('/?filtro=pendientes')->assertDontSee('Aviso de vencimiento');
+        $this->get('/?bandeja=mensajes')->assertSee('Comunicación informativa');
+        $this->post('/salir')->assertRedirect('/ingresar');
+    }
+}

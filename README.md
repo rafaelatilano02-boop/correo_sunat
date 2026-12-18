@@ -1,4 +1,31 @@
-# Signum SOL — Worker de buzones SOL y SUNAFIL
+# Signum SOL · Web, escritorio y worker
+
+## Elegir cómo iniciar
+
+| Modalidad | Inicio en Windows | Datos |
+| --- | --- | --- |
+| [Web local Laravel 12](web/README.md) | `web\iniciar_web.cmd` y [abrir el buzón](http://127.0.0.1:8183) | SQLite en `web/database/signum.sqlite`, clave en `web/.env` |
+| Escritorio | `iniciar_panel.cmd` | MariaDB y `.env` de la raíz |
+| Docker Compose | Entorno experimental de desarrollo en 8182 | Volumen aparte, sin conexión SUNAT |
+
+La web permite registrar y archivar clientes, restaurarlos desde Configuración, asignarlos a trabajadores existentes y consultar las dos bandejas. El administrador puede sincronizar manualmente o con verificación. La primera lectura se comparte con el equipo y conserva el autor y la hora. Está pendiente confirmar el resultado de una sincronización real desde la web tras corregir el error de Windows 10106.
+
+### Retomar la web en otra PC
+
+En un clon existente, cierra el servidor local y revisa `git status -sb`. Con `main` limpio ejecuta `git pull --ff-only`. Si el clon es nuevo, sigue los pasos de Python y Chromium de la sección de Windows de abajo. Para la web no hace falta crear la base de escritorio ni instalar XAMPP.
+
+Con PHP 8.3 y Composer disponibles en PowerShell, desde la raíz ejecuta
+
+```powershell
+composer install --working-dir=web
+.\web\iniciar_web.cmd
+```
+
+El primer arranque solicita un administrador propio. No hay cuentas precargadas. Para recuperar una instalación web existente, conserva por separado una copia coherente de SQLite y el `APP_KEY` original. No regeneres esa clave. Los datos de escritorio requieren su propia base y `MASTER_KEY`. Git no transporta estas bases ni secretos.
+
+Consulta [la guía web](web/README.md) antes de sincronizar. El servidor PHP es solo local. El despliegue en Contabo y la integración con el ERP siguen pendientes.
+
+## Programa de escritorio y worker
 
 El sistema reúne notificaciones y mensajes de SUNAT de varios clientes en una base MySQL o MariaDB. El panel permite revisar los asuntos, las fechas y los indicadores de adjuntos. El worker también puede ejecutarse desde la línea de comandos sin abrir el panel.
 
@@ -8,7 +35,7 @@ El sistema reúne notificaciones y mensajes de SUNAT de varios clientes en una b
 | Panel local | Registro de clientes, sincronización normal o asistida, búsqueda, filtros y lectura independiente por registro. |
 | SUNAFIL | Conector preliminar por CLI. Falta validación real. Deshabilitado de forma predeterminada. |
 | VPS | Plantilla de Cron cada 15 minutos preparada, sin instalar ni activar. |
-| Próximas etapas | Integración Laravel, aplicación móvil y avisos de ingresos nuevos sin duplicados. |
+| Próximas etapas | Web en el VPS, aplicación móvil y avisos de ingresos nuevos sin duplicados. |
 
 ## Continuar desde otra PC con Windows
 
@@ -55,6 +82,7 @@ En bases del esquema anterior respaldar primero y ejecutar una vez `sql/migrate_
 ├── .gitignore
 ├── README.md
 ├── AGENTS.md
+├── web/                    (Laravel y worker local SQLite)
 ├── deploy/sunat.crontab
 ├── iniciar_panel.cmd
 ├── local_db.py
@@ -180,7 +208,7 @@ Si el contador del portal es menor que la cantidad de códigos distintos recuper
 
 ## Verificación local
 
-La suite incluye 17 pruebas. Sin habilitar la base se ejecutan 16 y se omite la de integración. Para incluirla, configurar una BD de prueba inicializada y ejecutar desde PowerShell:
+La suite de escritorio incluye 17 pruebas. Sin habilitar la base se ejecutan 16 y se omite la de integración. Para incluirla, configurar una BD de prueba inicializada y ejecutar desde PowerShell:
 
 ```powershell
 $env:TEST_LOCAL_DB = '1'

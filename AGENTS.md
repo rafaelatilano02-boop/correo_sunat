@@ -1,5 +1,16 @@
 # AGENTS.md — Signum SOL
 
+## Retomar la web Laravel
+
+Lee también [web/README.md](web/README.md). El usuario quiere usar Signum SOL localmente con cuentas autorizadas, mantener el escritorio intacto y preparar en el futuro buzon.erpfcs.com como aplicación independiente de QPOS. El VPS compartido con QPOS usa Docker y tiene 4 núcleos y 8 GB. No se han desplegado contenedores en el VPS ni modificado DNS, certificados o Cron.
+
+- Arranque de Windows en `web/iniciar_web.cmd` con PHP 8.3, Laravel 12, puerto 8183 y SQLite. El lanzador activa el perfil local con SUNAT. No publicar el servidor integrado de PHP. El puerto 8181 corresponde al entorno anterior y Compose en 8182 no incluye el worker.
+- La base `web/database/signum.sqlite` y el `APP_KEY` de `web/.env` son independientes del escritorio. El cifrado de SOL deriva su clave mediante HKDF. Nunca regenerar APP_KEY ni ejecutar migraciones destructivas sobre una instalación existente. Mantener fuera de Git bases, sesiones, credenciales y logs.
+- El administrador ve todos los clientes, registra, asigna, sincroniza, archiva y restaura. El trabajador solo ve sus asignaciones activas. La lectura compartida conserva el primer lector y la hora. El archivo reversible mantiene documentos, credenciales cifradas y asignaciones. Falta una interfaz de gestión de usuarios y de renovación de credenciales.
+- `web/app/Http/Controllers/SunatController.php` invoca `web/sunat_local.py` mediante Symfony Process. Conserva el paso explícito de las rutas de Windows desde PHP -S. La omisión de SystemRoot reprodujo WinError 10106 al importar asyncio. Se verificaron Chromium oculto y visible en páginas simuladas. No dar por confirmada la recuperación de datos reales.
+- Próxima comprobación con autorización del usuario: revisar el resultado de una sincronización web y comparar ambas bandejas sin exponer datos fiscales. No repetir automáticamente las credenciales. Una vista previa puede cambiar el estado remoto. La sincronización web es manual, sin PDF, SUNAFIL ni Cron. Para el VPS quedan MariaDB, colas y pruebas de capacidad para 50 a 100 contribuyentes.
+- Ejecutar PHPUnit y `web.tests.test_worker_local` según la guía web, además de las pruebas de escritorio. La prueba HTTP de Windows requiere PHP en PATH, Composer instalado en web y Chromium. No confundir la configuración de la raíz con la de web.
+
 ## Cómo retomar el trabajo
 
 Responde en español. Lee este archivo y [README.md](README.md) antes de modificar el proyecto. Revisa el estado de Git y el código actual. Si la documentación quedó desactualizada, corrígela junto con el cambio. No presupongas acceso a conversaciones previas, a la PC original ni a cuentas reales.
@@ -80,14 +91,14 @@ Git solo transporta código y documentación. Un clon nuevo empieza sin clientes
 
 ## Pruebas y pendientes priorizados
 
-La suite de referencia tiene 17 pruebas con MariaDB, o 16 ejecutadas y una omitida sin BD. `tests/test_inbox_ui.py` cubre la interfaz con datos ficticios. `tests/test_paginacion.py` cubre ocho escenarios, incluidos la recuperación tras una espera, el exceso de códigos y la página repetida. La aplicación de escritorio y el worker son procesos distintos. Para ver cambios del panel, cerrar y volver a abrir la ventana desde el lanzador.
+La suite de escritorio tiene 17 pruebas con MariaDB, o 16 ejecutadas y una omitida sin BD. `tests/test_inbox_ui.py` cubre la interfaz con datos ficticios. `tests/test_paginacion.py` cubre ocho escenarios, incluidos la recuperación tras una espera, el exceso de códigos y la página repetida. La aplicación de escritorio y el worker son procesos distintos. Para ver cambios del panel, cerrar y volver a abrir la ventana desde el lanzador.
 
 Para la prueba de MariaDB usar una BD **de prueba** inicializada, definir `TEST_LOCAL_DB=1` en el proceso y ejecutar unittest. La prueba usa datos ficticios y rollback. Para cambios de autenticación, validar primero las rutas simuladas. No sincronizar cuentas reales sin autorización.
 
 1. Validar en pruebas autorizadas buzones completamente vacíos y clientes con solo Mensajes. El manejo de páginas parciales se verificó con datos simulados. No se ha confirmado por qué el portal omite filas en el caso B.
 2. Validar en SOL la detección de carpeta inicial y cambio de frame. Revisar la estabilidad de los códigos. Verificar el flujo asistido real cuando se requiera código. Evitar reintentos automáticos de credenciales fallidas.
 3. Validar adjuntos de SUNAT con autorización, luego SUNAFIL en modo resumen. Verificar compatibilidad en las versiones objetivo de MySQL/MariaDB y la migración sobre una copia.
-4. Integrar Laravel y ampliar gestión de clientes. A futuro, app móvil con avisos de mensajes nuevos sin duplicados. Definir política de avisos del historial inicial. Recibir una alerta no cambia visto_por_humano. La lectura interna es la referencia para el usuario. El panel actual es de escritorio, sin control multiusuario. No exponerlo a Internet.
+4. Completar la gestión de usuarios y clientes en Laravel. A futuro, app móvil con avisos de mensajes nuevos sin duplicados. Definir política de avisos del historial inicial. Recibir una alerta no cambia visto_por_humano. La lectura interna es la referencia para el usuario. El panel de escritorio sigue sin control multiusuario. No exponerlo a Internet.
 5. Preparar despliegue VPS con usuario dedicado, protección de secretos, copias de seguridad probadas, monitoreo y Cron. `MAX_WORKERS=1` es el valor inicial. FileLock solo coordina procesos con almacenamiento compartido. No se configuraron tareas de producción.
 
 ## Seguridad y cierre de cada avance
