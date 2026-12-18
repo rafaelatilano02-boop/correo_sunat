@@ -1,0 +1,81 @@
+# AGENTS.md — Correo SUNAT
+
+## Cómo retomar el trabajo
+
+Responde en español. Lee este archivo y [README.md](README.md) antes de modificar el proyecto. Revisa el estado de Git y el código actual. Si la documentación quedó desactualizada, corrígela junto con el cambio. Este resumen describe la base `ed0941d` del 18 de diciembre de 2026. No presupongas acceso a conversaciones previas, a la PC original ni a cuentas reales.
+
+El objetivo es centralizar los buzones de varios contribuyentes peruanos en MySQL/MariaDB para integrarlos con Laravel. Hoy existe un panel local para SUNAT y un worker por CLI. La integración web con el ERP, el VPS y la validación real de SUNAFIL siguen pendientes.
+
+**Primera tarea recomendada** — reproducir con datos ficticios el caso de paginación parcial descrito abajo. Mantener los registros existentes y distinguir una importación parcial de una bandeja realmente vacía. No hace falta iniciar sesión en SUNAT para comenzar.
+
+## Otra PC
+
+El repositorio es [rafaelatilano02-boop/correo_sunat](https://github.com/rafaelatilano02-boop/correo_sunat). Si ya está clonado, revisar `git status -sb` y usar `git pull --ff-only` en main con el árbol limpio. Si hay cambios locales o divergencia, conservarlos y examinar las diferencias antes de integrar. Para un clon nuevo desde PowerShell:
+
+```powershell
+git clone https://github.com/rafaelatilano02-boop/correo_sunat.git
+Set-Location correo_sunat
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m playwright install chromium
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Se probó Python 3.14 en Windows. El código apunta a Python 3.10+. Instalar Chromium completo para el panel y el canal Chromium del worker oculto. Las pruebas normales usan páginas simuladas y omiten la prueba de BD. Se puede desarrollar sin clientes reales.
+
+Elegir **una** de estas configuraciones antes de crear el archivo de entorno.
+
+- **Windows con XAMPP** — En un clon limpio sin `.env`, ejecutar `.\iniciar_panel.cmd`. Requiere los binarios MariaDB en `C:\xampp\mysql\bin`, incluidos mysql_install_db.exe y mysqld.exe. `local_db.py` inicializa una instancia separada en `127.0.0.1:33971`, genera `.env` y guarda la BD en `storage/mysql-local`. No copiar antes `.env.example` en esta modalidad. Cerrar el panel deja el motor en ejecución. En el equipo original se probó MariaDB 10.4.32, únicamente para desarrollo.
+- **BD propia** — Crear una base vacía y un usuario con permisos adecuados, copiar `.env.example` a `.env` solo si aún no existe, configurar conexión y clave siguiendo README. Ejecutar `python main.py --init-db` y `python panel.py` con el entorno virtual activo. El panel requiere escritorio. En Linux seguir la instalación de README. El objetivo de producción es MariaDB 10.5/10.6 o MySQL 8.x.
+- **BD anterior a las bandejas** — Respaldar y revisar el esquema antes de aplicar una sola vez `sql/migrate_bandejas.sql`. La migración clasifica el historial como notificaciones. No aplicarla sobre el esquema nuevo. `--init-db` crea tablas faltantes y no migra tablas existentes.
+
+Git solo transporta código y documentación. Un clon nuevo empieza sin clientes. Si se necesita el historial real, restaurar por canales privados un respaldo lógico de la BD y la misma MASTER_KEY original. Ajustar los datos de conexión al destino. No generar otra clave para registros previamente cifrados. Evitar ejecutar Cron en dos equipos contra las mismas cuentas.
+
+## Mapa de implementación
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| `main.py` | CLI, selección de RUC activos, límite, trabajadores, lock por entidad y RUC, resultado y auditoría. |
+| `panel.py`, `templates/panel.html` | Flask y Waitress en loopback con puerto dinámico, ventana Chromium propia, sesión de arranque y CSRF. Registro de clientes SUNAT, sincronización normal o asistida, bandejas y lectura interna. |
+| `src/config.py`, `src/security/crypto.py` | Entorno, dominios permitidos y AES-256-GCM con RUC autenticado. Formato v1 y ejemplo PHP en README. |
+| `src/database/db.py`, `sql/schema.sql` | PyMySQL, contribuyentes, notificaciones y ejecuciones_bot. Transacción al terminar cada entidad y RUC. |
+| `src/scraper/base_provider.py` | Playwright síncrono, login SOL, frames, extracción, controles opcionales, descargas y cierre de recursos. |
+| `src/scraper/providers/sunat_buzon.py` | Cambio de carpeta SOL, contador y paginación. |
+| `src/scraper/providers/sunafil_casilla.py` | Selectores iniciales de SUNAFIL. No verificados en el portal real. |
+| `sunat_visual.py` | Diagnóstico manual independiente del panel. Solo para pruebas autorizadas. Opciones `--movil` o `--diagnostico`. |
+| `src/utils/logger.py`, `tests/` | Logs rotativos y pruebas CLI, Chromium simulado, cifrado y panel con BD opcional. |
+
+## Decisiones que hay que preservar
+
+1. La identidad es `(entidad, ruc, tipo_bandeja, codigo_notificacion)`. Los tipos son `notificaciones` y `mensajes`. El mismo código en dos carpetas puede representar dos registros. Detectar altas por identidad aun si el total no varía. No borrar filas porque dejan de aparecer.
+2. Cada alta entra con `visto_por_humano=0` y `notificado_usuario=0`, incluso si SOL indica leído. `estado_lectura` pertenece al portal. El panel marca leído solo en la BD local. Los upserts deben preservar lecturas humanas, avisos ya enviados, revisión legal y PDF previos. Los contadores del panel muestran pendientes locales.
+3. La primera sincronización importa el historial disponible. Las siguientes vuelven a recorrer las páginas y actualizan sin duplicar. En fallos parciales se guarda el avance. No convertir errores de carga en éxitos vacíos. La auditoría cuenta altas reales. No hay envío automático de avisos al usuario implementado.
+4. En SUNAT se aceptó que el portal abra y pueda marcar como leído el primer elemento al acceder o paginar. `SUNAT_ALLOW_AUTO_PREVIEW=True` permite avanzar. False detiene la revisión antes de avanzar y deja estado parcial. Incluso `--dry-run` puede cambiar el estado remoto, aunque evita escrituras de BD y descargas.
+5. SUNAFIL conserva reglas independientes. Deshabilitado de inicio, solo resumen, sin abrir detalle ni descargar salvo autorización explícita por RUC. Las altas requieren revisión legal. No trasladar automáticamente a SUNAFIL las decisiones sobre vista previa de SUNAT.
+6. El panel registra clientes con PDF desactivado. El esquema SQL tiene descarga SUNAT activa por defecto si se inserta fuera del panel. Revisar esta diferencia antes de pruebas. Solo se admiten controles directos de descarga y se calcula SHA-256. No está validada la descarga real de cada tipo de adjunto.
+
+## Evidencia de las pruebas SOL
+
+- Entrada comprobada en `https://e-menu.sunat.gob.pe/cl-ti-itmenu/MenuInternet.htm`. Abrir directamente AutenticaMenuInternet.htm produjo “Error en la invocación”. Login con `#txtRuc`, `#txtUsuario`, `#txtContrasena` y `#btnAceptar`.
+- Algunas cuentas muestran “Método de Autenticación”. Usar “Continuar sin código” solo cuando SUNAT lo ofrece en su pantalla oficial. En “Valida tus datos de contacto”, cerrar el aviso “Informativo” con “Finalizar” y usar “Continuar sin confirmar” si está disponible. No modificar datos de contacto ni intentar eludir validaciones obligatorias. El botón de verificación abre una ventana visible durante hasta tres minutos para intervención del usuario.
+- El menú `a#aOpcionBuzon` abre contenido en frames bajo `iframe#iframeApplication`. La lista real es `ul#listaMensajes > li`. Notificaciones usa `a#aListNoti` y Mensajes `a#aListMen.link-carpeta`. La carpeta seleccionada lleva `selectedFolder`. Se asume que la inicial es Notificaciones. Confirmar esa suposición antes de ampliar el flujo.
+- ID de fila, texto directo de `a.linkMensaje`, fecha `small.fecPublica`, clip `.fa-paperclip` e indicador `input#idLeido` dentro de cada fila. Valor 1 leído, 0 no leído. La negrita suele indicar pendiente. Una fila seleccionada con valor 0 y texto normal puede tener el indicador desactualizado. No sobrescribir un estado anterior con uno incierto. El hash de respaldo por asunto y fecha puede colisionar.
+- El botón `button.nextCorreo` puede ocultarse cuando hay una sola página o permanecer visible en la última. Leer el contador de su barra. La vista móvil también abre el primer documento. El diagnóstico pasivo encontró respuestas con cantidades coincidentes con el listado. No se determinó qué operación registra lectura. No reproducir sesiones, almacenar tokens ni asumir que una solicitud es inocua por ser GET.
+- **Caso A** — Notificaciones 79 en cuatro páginas. Mensajes mostró 37 en el contador pero 38 códigos distintos, con 13 filas en el último tramo. Se conservaron los 38 con aviso. La segunda sincronización oculta terminó sin altas duplicadas.
+- **Caso B** — 23 notificaciones completas, flecha oculta. Mensajes mostró 1–25 de 30 con 24 filas. Al avanzar, el rango cambió a 26–30 de 30 con cero filas. También falló en navegación manual. Se conservaron 24 mensajes con `mensajes:listado_no_confirmado`. Es posible un problema del portal, la causa sigue sin confirmar. No usar estas cantidades como constantes.
+
+## Pruebas y pendientes priorizados
+
+Se probaron siete casos locales con la prueba de MariaDB habilitada. Para repetirla usar una BD **de prueba** inicializada, definir `TEST_LOCAL_DB=1` en el proceso y ejecutar unittest. La prueba usa datos ficticios y rollback. Para cambios de autenticación, validar primero las rutas simuladas. No sincronizar cuentas reales sin autorización.
+
+1. Cubrir los dos casos de paginación anteriores con pruebas de regresión, incluidas páginas intermedias cortas, última página vacía, reintentos acotados y páginas repetidas. Conservar el estado parcial y distinguir la carpeta afectada. Validar buzones completamente vacíos y clientes con solo Mensajes.
+2. Robustecer la detección de carpeta inicial, cambio de frame y códigos estables. Verificar el flujo asistido real cuando se requiera código. Evitar reintentos automáticos de credenciales fallidas.
+3. Validar adjuntos de SUNAT con autorización, luego SUNAFIL en modo resumen. Verificar compatibilidad en las versiones objetivo de MySQL/MariaDB y la migración sobre una copia.
+4. Integrar Laravel y alertas idempotentes, definir política de avisos sobre el historial inicial y añadir gestión de clientes, búsqueda, paginación local y progreso de sincronización. El panel actual es de escritorio, sin control multiusuario. No exponerlo a Internet.
+5. Preparar despliegue VPS con usuario dedicado, protección de secretos, copias de seguridad probadas, monitoreo y Cron. `MAX_WORKERS=1` es el valor inicial. FileLock solo coordina procesos con almacenamiento compartido. No se configuraron tareas de producción.
+
+## Seguridad y cierre de cada avance
+
+Nunca incluir en Git ni en respuestas la Clave SOL, RUC reales, correos de clientes, datos de contacto, contenido tributario, enlaces de sesión, cookies, claves, volcados o capturas. Mantener `DEBUG_CAPTURE=False`. Excluir `.env`, `.venv/`, `logs/` y `storage/` (incluye BD, credenciales de administración, PDF y diagnósticos). Solo versionar `.env.example` con valores sensibles vacíos. No imprimir el entorno ni datos de solicitudes privadas.
+
+Al terminar, ejecutar pruebas relevantes, actualizar esta guía si cambian decisiones o pendientes, revisar `git status -sb` y `git diff --cached --stat`. Añadir archivos concretos. Cuando se solicite publicar, verificar el remoto y el commit tras el push. No forzar la subida ni mezclar repositorios de carpetas superiores.
