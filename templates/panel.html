@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="{{theme|default('Azul', true)}}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Buzón SOL · {{ 'Registro' if add else folder|capitalize }}</title>
+<title>Signum SOL · {{ 'Registro' if add else folder|capitalize }}</title>
 <link rel="stylesheet" href="{{url_for('static',filename='panel.css')}}">
 <script defer src="{{url_for('static',filename='panel.js')}}"></script>
 </head>
@@ -23,7 +23,7 @@
 <g id="plus"><path d="M12 4v16M4 12h16"/></g>
 </defs></svg>
 <aside>
-<div class="brand"><span>{{icon('mail')}}</span>Buzón SOL</div>
+<div class="brand"><span>{{icon('mail')}}</span>Signum SOL</div>
 {% if client %}
 <div class="section-title">Bandejas</div>
 <nav>
@@ -39,11 +39,19 @@
 {% for c in clients %}
 <a class="client {{'chosen' if client.ruc==c.ruc and not add}}" href="{{url_for('home',ruc=c.ruc,bandeja=folder)}}">
 <span class="avatar">{{(c.razon_social or c.ruc)[:2]|upper}}</span>
-<span><strong>{{c.razon_social or 'Sin razón social'}}</strong><small>{{c.ruc}}</small></span></a>
+<span class="client-info"><strong>{{c.razon_social or 'Sin razón social'}}</strong><small>{{c.ruc}}</small></span>
+<b class="client-pending" title="Sin leer en ambas bandejas" aria-live="polite" {% if not c.pendientes %}hidden{% endif %}>{{c.pendientes}}<span class="sr-only"> sin leer en ambas bandejas</span></b></a>
 {% endfor %}
 <small id="no-client" hidden>Sin clientes coincidentes</small>
 </div>
 <a class="add" href="{{url_for('home',alta=1,ruc=client.ruc if client else none)}}">{{icon('plus')}} Registrar cliente</a>
+<form id="theme" method="post" action="/tema">{{csrf()}}
+<label for="palette">Tema</label>
+<select id="palette" name="tema">
+{% for name in themes %}<option {% if name==theme %}selected{% endif %}>{{name}}</option>{% endfor %}
+</select>
+<small role="alert" hidden>No se pudo guardar el tema.</small>
+</form>
 <footer>{{icon('shield')}} Sesión local</footer>
 </aside>
 <main>

@@ -22,6 +22,25 @@ launch_key = secrets.token_urlsafe(32)
 lock = threading.Lock()
 busy: set[str] = set()
 folders = ("notificaciones", "mensajes")
+themes = ("Azul", "Esmeralda", "Violeta", "Terracota", "Nocturno")
+theme_file = ROOT / "storage/tema.txt"
+
+@app.context_processor
+def theme_settings():
+    try:
+        theme = theme_file.read_text(encoding="utf8").strip()
+    except (OSError, UnicodeError):
+        theme = None
+    return dict(themes=themes, theme=theme if theme in themes else themes[0])
+
+@app.post("/tema")
+def save_theme():
+    theme = request.form.get("tema")
+    if theme not in themes:
+        abort(400)
+    theme_file.parent.mkdir(exist_ok=True)
+    theme_file.write_text(theme, encoding="utf8")
+    return "", 204
 
 @app.before_request
 def protect():
@@ -62,7 +81,12 @@ def home():
         abort(400)
     with db.cursor() as cur:
         cur.execute("""SELECT ruc,razon_social,ultima_revision_sunat,ultimo_estado_sunat,
-                    ultimo_error_sunat FROM contribuyentes WHERE activo=1 AND habilitado_sunat=1
+                    ultimo_error_sunat, COALESCE(p.pendientes,0) AS pendientes
+                    FROM contribuyentes LEFT JOIN (
+                        SELECT ruc, COUNT(*) AS pendientes FROM notificaciones
+                        WHERE entidad='SUNAT' AND visto_por_humano=0 GROUP BY ruc
+                    ) p USING (ruc)
+                    WHERE activo=1 AND habilitado_sunat=1
                     ORDER BY razon_social,ruc""")
         clients = list(cur.fetchall())
         selected = request.args.get("ruc")
@@ -132,9 +156,9 @@ def read(item: int):
                     WHERE id=%s AND entidad='SUNAT' AND ruc=%s AND tipo_bandeja=%s""",
                     (item,ruc,folder))
         if request.accept_mimetypes.best == "application/json":
-            cur.execute("""SELECT COUNT(*) AS pending FROM notificaciones
-                        WHERE entidad='SUNAT' AND ruc=%s AND tipo_bandeja=%s
-                        AND visto_por_humano=0""", (ruc,folder))
+            cur.execute("""SELECT COUNT(CASE WHEN tipo_bandeja=%s THEN 1 END) AS pending,
+                        COUNT(*) AS client_pending FROM notificaciones
+                        WHERE entidad='SUNAT' AND ruc=%s AND visto_por_humano=0""", (folder,ruc))
             return cur.fetchone()
     return redirect(url_for("home", ruc=ruc, bandeja=folder))
 

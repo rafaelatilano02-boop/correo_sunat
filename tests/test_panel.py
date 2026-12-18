@@ -37,7 +37,7 @@ class PanelTest(TestCase):
         with sync_playwright() as p, patch("src.scraper.providers.sunat_buzon.pause"):
             b = p.chromium.launch()
             page = b.new_page()
-            html = """<a id="aListMen" class="link-carpeta" onclick="this.classList.add('selectedFolder');
+            html = """<a id="aListNoti" class="selectedFolder">Notificaciones</a><a id="aListMen" class="link-carpeta" onclick="aListNoti.className=''; this.classList.add('selectedFolder');
             document.querySelector('.linkMensaje').innerText='Mensaje'"> Buzón Mensajes ( 1 ) </a>
             <div>1-1 de 1<button class="nextCorreo" hidden>></button></div>
             <ul id="listaMensajes"><li id="m1"><input type="hidden" id="idLeido" value="1">
@@ -84,7 +84,7 @@ class PanelTest(TestCase):
                 self.assertEqual(resp.status_code,302)
                 result = client.post("/leido/"+str(a["id"]),data=dict(csrf="test",ruc=ruc,bandeja="notificaciones"),
                                      headers={"Accept":"application/json"})
-                self.assertEqual(result.get_json(), {"pending":0})
+                self.assertEqual(result.get_json(), {"pending":0, "client_pending":1})
                 rows[0]["status"]="no_leido"
                 self.assertEqual(save(),0)
                 cur.execute("SELECT visto_por_humano FROM notificaciones WHERE ruc=%s ORDER BY id",(ruc,))

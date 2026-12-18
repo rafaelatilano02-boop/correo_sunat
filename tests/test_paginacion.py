@@ -82,3 +82,33 @@ class PaginationTest(unittest.TestCase):
         self.page.goto("https://e-menu.sunat.gob.pe/")
         self.sol.scan(self.page, {"pdf":0}, self.opts)
         self.assertEqual(self.opts.rows, [])
+
+    def folders(self, first, second):
+        pages = {"/": '<iframe src="/first"></iframe>', "/first": first, "/second": second}
+        self.page.route("**/*", lambda r: r.fulfill(content_type="text/html",
+                        body=pages.get(r.request.url.split(".pe")[-1], "")))
+        self.page.goto("https://e-menu.sunat.gob.pe/")
+        with patch("src.scraper.providers.sunat_buzon.pause"):
+            self.sol.scan_all(self.page, {"pdf": 0}, self.opts)
+
+    def test_messages_first_and_replaced_frame(self):
+        first = """<a id="aListMen" class="selectedFolder">Mensajes</a>
+        <a id="aListNoti" onclick="parent.document.body.innerHTML='<iframe src=/second></iframe>'">Notificaciones</a>
+        <div>1-1 de 1<button class="nextCorreo" hidden>></button></div>
+        <ul id="listaMensajes"><li id="m1"><a class="linkMensaje">Aviso</a></li></ul>"""
+        second = """<a id="aListNoti" class="selectedFolder">Notificaciones</a>
+        <ul id="listaMensajes">Sin registros</ul>"""
+        self.folders(first, second)
+        self.assertEqual([r["tipo_bandeja"] for r in self.opts.rows], ["mensajes"])
+
+    def test_unconfirmed_folder(self):
+        with self.assertRaisesRegex(PortalError, "carpeta_no_confirmada"):
+            self.folders('<ul id="listaMensajes"><li><a class="linkMensaje">Aviso</a></li></ul>', "")
+        self.assertFalse(self.opts.rows)
+
+    def test_both_empty(self):
+        self.folders("""<a id="aListNoti" class="selectedFolder">Notificaciones</a>
+        <a id="aListMen" onclick="aListNoti.className=''; this.className='selectedFolder';
+        listaMensajes.innerHTML='Sin registros'">Mensajes</a>
+        <ul id="listaMensajes">Sin registros</ul>""", "")
+        self.assertFalse(self.opts.rows)

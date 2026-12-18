@@ -1,12 +1,26 @@
 "use strict";
 const $ = selector => document.querySelector(selector);
+$("#palette").addEventListener("change", async event => {
+  const select = event.target;
+  const data = new FormData(select.form);
+  document.documentElement.dataset.theme = select.value;
+  select.disabled = true;
+  try {
+    const response = await fetch(select.form.action, {method:"POST", body:data});
+    $("#theme small").hidden = response.ok;
+  } catch {
+    $("#theme small").hidden = false;
+  } finally {
+    select.disabled = false;
+  }
+});
 const normalize = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
 $("#clients").addEventListener("input", event => {
   const query = normalize(event.target.value);
   let found = false;
   for (const client of document.querySelectorAll(".client")) {
-    client.hidden = !normalize(client.textContent).includes(query);
+    client.hidden = !normalize(client.querySelector(".client-info").textContent).includes(query);
     found ||= !client.hidden;
   }
   $("#no-client").hidden = found || !query;
@@ -67,7 +81,10 @@ if ($("#query")) {
         const response = await fetch(form.action, {method:"POST", body:new FormData(form),
           headers:{"Accept":"application/json"}});
         if (!response.ok) throw Error();
-        const {pending} = await response.json();
+        const {pending, client_pending} = await response.json();
+        const badge = $(".chosen .client-pending");
+        badge.firstChild.textContent = client_pending;
+        badge.hidden = client_pending === 0;
         $("nav .active b").textContent = pending;
         $(".pill").textContent = pending + " sin leer";
         form.closest("article").classList.remove("unread");

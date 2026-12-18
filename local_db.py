@@ -9,7 +9,8 @@ import pymysql
 from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parent
-BIN = Path(r"C:\xampp\mysql\bin")
+PORTABLE = ROOT / "storage/mariadb-10.11.20-winx64/bin"
+BIN = PORTABLE if PORTABLE.is_dir() else Path(r"C:\xampp\mysql\bin")
 DATA = ROOT / "storage/mysql-local"
 ENV = ROOT / ".env"
 PORT = 33971
@@ -41,6 +42,9 @@ def start() -> None:
         with cursor() as cur:
             cur.execute("SELECT 1")
         return
+    for name in ("mysql_install_db.exe", "mysqld.exe"):
+        if not (BIN / name).is_file():
+            raise RuntimeError(f"Falta {BIN / name}. Instala MariaDB portátil según README.md.")
     root = secrets.token_hex(32)
     if first:
         DATA.parent.mkdir(exist_ok=True)

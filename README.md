@@ -1,4 +1,4 @@
-# Worker de buzones SOL y SUNAFIL
+# Signum SOL — Worker de buzones SOL y SUNAFIL
 
 El sistema reúne notificaciones y mensajes de SUNAT de varios clientes en una base MySQL o MariaDB. El panel permite revisar los asuntos, las fechas y los indicadores de adjuntos. El worker también puede ejecutarse desde la línea de comandos sin abrir el panel.
 
@@ -12,7 +12,11 @@ El sistema reúne notificaciones y mensajes de SUNAT de varios clientes en una b
 
 ## Continuar desde otra PC con Windows
 
-Si el proyecto ya está clonado, revisar `git status -sb` y actualizar con `git pull --ff-only` en main con el árbol limpio. En una PC nueva con Git y Python 3.14, ejecutar en PowerShell:
+**Si ya tienes el repositorio**, cierra la ventana del panel, abre PowerShell en la carpeta del proyecto y revisa `git status -sb`. En `main` sin cambios locales, ejecuta `git pull --ff-only`. Si hay cambios o divergencia, consérvalos y revisa las diferencias antes de integrar. Mantén el entorno, el motor de base de datos y la clave existentes. Si ya usabas el lanzador, vuelve a abrir `iniciar_panel.cmd`.
+
+**Si tienes una copia sin historial Git**, clona en una carpeta nueva y compara las dos copias antes de trasladar cualquier archivo local.
+
+**Para una instalación nueva**, usa Git y Python 3.14 o 3.13. Con Python 3.13 sustituye `py -3.14` por `py -3.13` en PowerShell.
 
 ```powershell
 git clone https://github.com/rafaelatilano02-boop/correo_sunat.git
@@ -23,13 +27,21 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Para crear la instancia local, comprobar que XAMPP incluya `mysqld.exe` y `mysql_install_db.exe` en `C:\xampp\mysql\bin`. Ejecutar `.\iniciar_panel.cmd` desde el clon limpio **antes de crear un archivo .env**. Si ya se dispone de una base propia, seguir la configuración de BD de la sección de Linux y abrir el panel con `.\.venv\Scripts\python.exe panel.py`.
+Para una instancia local nueva, elegir una de estas opciones antes de iniciar el panel.
+
+- **MariaDB portátil sin XAMPP**. Descargar [el ZIP winx64 de MariaDB 10.11.20](https://archive.mariadb.org/mariadb-10.11.20/winx64-packages/), comprobar el SHA-256 con sha256sums.txt y extraerlo dentro de `storage`. Debe quedar `storage/mariadb-10.11.20-winx64/bin/mysqld.exe`. No requiere instalar un servicio ni modificar Laragon.
+- **XAMPP**. Comprobar que incluya `mysqld.exe` y `mysql_install_db.exe` en `C:\xampp\mysql\bin`. Se usa si falta el directorio bin portátil.
+
+Mantener el mismo motor para una base existente. Antes de cambiar de versión, hacer un respaldo lógico y planificar la migración.
+Ejecutar `.\iniciar_panel.cmd` desde el clon limpio **antes de crear un archivo .env**. Si ya se dispone de una base propia, seguir la configuración de BD de la sección de Linux y abrir el panel con `.\.venv\Scripts\python.exe panel.py`.
 
 El clon contiene código y documentación. Para transferir clientes se necesitan un respaldo privado de la base y la clave maestra original. No subir estos archivos a GitHub. [AGENTS.md](AGENTS.md) reúne el contexto técnico y los pendientes para continuar en Codex.
 
 ## Panel local de prueba
 
-En este equipo, abrir `iniciar_panel.cmd` para usar la instancia local aislada de MariaDB de XAMPP (127.0.0.1, puerto 33971). No modifica las bases de XAMPP. El lanzador arranca la instancia si está detenida y deja el motor en ejecución al salir. Para otra instalación con .env y BD ya preparados, ejecutar `python panel.py`. Requiere Chromium de escritorio. La sesión se autoriza al iniciar la ventana de Playwright, dura hasta cuatro horas y se cierra al cerrar el panel. Cualquier persona que pueda ejecutar el proyecto con esa cuenta de Windows puede entrar. No publicar este panel en Internet. Proteger .env, storage/mysql-local (incluye la credencial de administración en .panel-local) y el directorio de trabajo. Respaldar BD y clave maestra por separado.
+Comprueba que la ventana diga **Signum SOL** y que aparezca **Tema** debajo de **Registrar cliente**. Si aún dice «Buzón SOL», cierra la ventana anterior y abre el lanzador de la carpeta actualizada. Una instalación nueva mostrará cero clientes.
+
+En este equipo, abrir `iniciar_panel.cmd` para usar la instancia local aislada de MariaDB (127.0.0.1, puerto 33971). No modifica las bases de XAMPP ni las de Laragon. El lanzador arranca la instancia si está detenida y deja el motor en ejecución al salir. Para otra instalación con .env y BD ya preparados, ejecutar `python panel.py`. Requiere Chromium de escritorio. La sesión se autoriza al iniciar la ventana de Playwright, dura hasta cuatro horas y se cierra al cerrar el panel. Cualquier persona que pueda ejecutar el proyecto con esa cuenta de Windows puede entrar. No publicar este panel en Internet. Proteger .env, storage/mysql-local (incluye la credencial de administración en .panel-local) y el directorio de trabajo. Respaldar BD y clave maestra por separado.
 
 Registrar un RUC, guardar y pulsar Sincronizar. El panel inicia con descargas desactivadas y solo sincroniza SUNAT. Cada alta entra con visto_por_humano=0 y notificado_usuario=0 aunque SOL la indique leída. Marcar leído solo modifica visto_por_humano en el ERP para ese registro. Los contadores muestran pendientes por RUC y bandeja. El panel muestra resúmenes, sin enviar alertas externas. Esperar a que termine la sincronización antes de cerrar.
 
@@ -135,7 +147,7 @@ Guardar el resultado con parámetros enlazados. No incluir la clave SOL en coman
 
 ## Prueba visual y operación
 
-Con `SUNAT_ALLOW_AUTO_PREVIEW=True` (predeterminado) SUNAT puede abrir y marcar como leído el primer documento de cada página, incluso en dry-run. El worker presupone que SOL inicia en Notificaciones y después busca la opción Mensajes. Verificar ambas bandejas en la primera ejecución. Con False se limita la consulta a la primera página y se registra revisión parcial. Esta opción es independiente de la descarga de PDF.
+Con `SUNAT_ALLOW_AUTO_PREVIEW=True` (predeterminado) SUNAT puede abrir y marcar como leído el primer documento de cada página, incluso en dry-run. El worker identifica la carpeta seleccionada por SOL y luego busca la otra, incluso si cambia el frame. Si no confirma la carpeta inicial, detiene la importación para evitar clasificar mal los registros. Verificar ambas bandejas en la primera ejecución. Con False se limita la consulta a la primera página y se registra revisión parcial. Esta opción es independiente de la descarga de PDF.
 
 En una máquina con escritorio establecer HEADLESS=False y usar una cuenta autorizada. Primero verificar las dos rutas por separado.
 
@@ -158,7 +170,9 @@ DEBUG_CAPTURE=True habilita PNG y HTML estructural en errores del navegador sin 
 
 ## Panel tipo correo
 
-Buscar por razón social o RUC en la barra lateral. La búsqueda de la bandeja filtra por asunto o fecha, sin distinguir acentos ni mayúsculas. Los filtros Todos, Sin leer y Con adjunto se aplican a todos los registros locales de la carpeta elegida. La interfaz presenta 25 por página. Marcar leído actualiza el contador conservando la búsqueda. Cerrar y volver a abrir el panel tras actualizar el código.
+En la barra lateral, elegir **Tema** para aplicar Azul, Esmeralda, Violeta, Terracota o Nocturno sin recargar. La preferencia se guarda en `storage/tema.txt` para todos los clientes de esta instalación.
+
+Buscar por razón social o RUC en la barra lateral. El número naranja junto a cada cliente suma los pendientes locales de Notificaciones y Mensajes, incluido el historial inicial. Desaparece al llegar a cero. Se actualiza al marcar leído, al regresar de sincronizar o al recargar el panel si la sincronización fue externa. La búsqueda de la bandeja filtra por asunto o fecha, sin distinguir acentos ni mayúsculas. Los filtros Todos, Sin leer y Con adjunto se aplican a todos los registros locales de la carpeta elegida. La interfaz presenta 25 por página. Marcar leído actualiza el contador conservando la búsqueda. Cerrar y volver a abrir el panel tras actualizar el código.
 
 Si SOL muestra una página vacía después de avanzar, el worker vuelve a comprobar el listado durante TIMEOUT_MS sin volver a pulsar la flecha. Si sigue vacío o repite las filas, guarda el avance como parcial. Una bandeja inicial con aviso explícito de ausencia de registros sí puede estar vacía.
 
@@ -166,7 +180,7 @@ Si el contador del portal es menor que la cantidad de códigos distintos recuper
 
 ## Verificación local
 
-La suite incluye 13 pruebas. Sin habilitar la base se ejecutan 12 y se omite la de integración. Para incluirla, configurar una BD de prueba inicializada y ejecutar desde PowerShell:
+La suite incluye 17 pruebas. Sin habilitar la base se ejecutan 16 y se omite la de integración. Para incluirla, configurar una BD de prueba inicializada y ejecutar desde PowerShell:
 
 ```powershell
 $env:TEST_LOCAL_DB = '1'

@@ -1,6 +1,7 @@
 import re
-from playwright.sync_api import Frame, Locator, Page, TimeoutError
-from src.config import flag
+import time
+from playwright.sync_api import Frame, Locator, Page, Error
+from src.config import flag, trusted
 from src.database.db import Row
 from src.scraper.base_provider import BaseProvider, Options, PortalError, pause, EMPTY
 
@@ -12,54 +13,67 @@ class Sunat(BaseProvider):
     inbox = 'ul#listaMensajes'
     tables = 'table#tblMensajes, table#tablaMensajes, table:has(th:has-text("Asunto"))'
 
+    folders = {"notificaciones": "a#aListNoti", "mensajes": "a#aListMen"}
+
+    def folder_view(self, page: Page, expected=None, previous=None):
+        deadline = time.monotonic() + self.timeout / 1000
+        while time.monotonic() < deadline:
+            for frame in page.frames:
+                if not trusted(frame.url):
+                    continue
+                try:
+                    active = [name for name, css in self.folders.items()
+                              if frame.locator(css + ".selectedFolder:visible").count()]
+                    if len(active) != 1 or (expected and active[0] != expected):
+                        continue
+                    listing = frame.locator(self.inbox).first
+                    if not listing.is_visible():
+                        continue
+                    content = listing.inner_text(timeout=500).strip()
+                    if re.fullmatch(EMPTY, content, re.I):
+                        # Un aviso vacío de la carpeta anterior puede seguir en pantalla.
+                        if previous and previous[0] == "empty":
+                            try:
+                                if previous[1].evaluate("node => node.isConnected"):
+                                    continue
+                            except Error:
+                                pass  # Se reemplazó el documento.
+                        return active[0], frame, None, ("empty", listing.evaluate_handle("ul => ul.firstChild"))
+                    if not listing.locator(":scope > li:visible a.linkMensaje").count():
+                        continue
+                    signature = (self.list_signature(listing), content)
+                    if signature != previous:
+                        return active[0], frame, listing, signature
+                except Error:
+                    continue  # SOL puede sustituir el frame mientras carga.
+            time.sleep(.1)
+        raise PortalError("cambio_no_confirmado" if expected else "carpeta_no_confirmada")
+
     def scan_all(self, page: Page, user: Row, options: Options) -> None:
-        # Al abrir el buzón SOL desde el menú, la bandeja inicial es Notificaciones.
-        frame, listing = self.find(page)
+        # find abre el menú y puede localizar el buzón en otra ventana.
+        inbox_page = self.find(page)[0].page
+        first, frame, listing, _ = self.folder_view(inbox_page)
+        second = next(name for name in self.folders if name != first)
         errors = []
-        try:
-            self.scan(page, user, options, "notificaciones", (frame, listing))
-        except PortalError as exc:
-            if str(exc) == "paginacion_sol_pausada":
-                raise
-            errors.append("notificaciones:" + str(exc))
-        if not flag("SUNAT_ALLOW_AUTO_PREVIEW", True):
-            raise PortalError("paginacion_sol_pausada")
-        try:
-            messages = self.open_messages(frame)
-            self.scan(page, user, options, "mensajes", (frame, messages))
-        except PortalError as exc:
-            errors.append("mensajes:" + str(exc))
+        for folder in (first, second):
+            try:
+                if folder == second:
+                    if not flag("SUNAT_ALLOW_AUTO_PREVIEW", True):
+                        raise PortalError("paginacion_sol_pausada")
+                    _, frame, _, previous = self.folder_view(inbox_page, first)
+                    tab = frame.locator(self.folders[second] + ":visible")
+                    if tab.count() != 1:
+                        raise PortalError("control_no_encontrado")
+                    tab.click(timeout=self.timeout)
+                    pause()
+                    _, frame, listing, _ = self.folder_view(inbox_page, second, previous)
+                self.scan(inbox_page, user, options, folder, (frame, listing))
+            except PortalError as exc:
+                if str(exc) == "paginacion_sol_pausada":
+                    raise
+                errors.append(folder + ":" + str(exc))
         if errors:
             raise PortalError(",".join(errors))
-
-    def open_messages(self, frame: Frame) -> Locator | None:
-        # El texto incluye espacios y un contador. Preferir el id de la carpeta SOL.
-        tabs = frame.locator("a#aListMen.link-carpeta:visible")
-        if not tabs.count():
-            label = re.compile(r"^\s*(?:buz[oó]n\s+(?:de\s+)?)?mensajes(?:\s*\(?\s*\d+\s*\)?)?\s*$", re.I)
-            tabs = frame.locator('a:visible:not(.linkMensaje), button:visible, [role=tab]:visible').filter(
-                has_text=label)
-        tab = tabs.first
-        if not tabs.count() or tab.evaluate("el => !!el.closest('#listaMensajes, #contenedorMensaje')"):
-            raise PortalError("control_no_encontrado")
-        listing = frame.locator(self.inbox).first
-        previous = listing.inner_text() if listing.count() else ""
-        tab.click()
-        pause()
-        # No etiquetar como mensajes las filas antiguas mientras SOL cambia de bandeja.
-        try:
-            frame.wait_for_function("""before => {
-                const list = document.querySelector('ul#listaMensajes');
-                const menu = document.querySelector('a#aListMen.link-carpeta');
-                return (!menu || menu.classList.contains('selectedFolder')) &&
-                    list && list.innerText.trim() && list.innerText !== before &&
-                    (list.querySelector('li a.linkMensaje') || /sin registros|no hay mensajes/i.test(list.innerText));
-            }""", arg=previous, timeout=self.timeout)
-        except TimeoutError:
-            raise PortalError("cambio_no_confirmado") from None
-        if re.fullmatch(EMPTY, listing.inner_text().strip(), re.I):
-            return None
-        return listing
 
     def list_next(self, frame: Frame, processed: int, options: Options | None = None,
                   folder: str = "notificaciones") -> Locator | None:
