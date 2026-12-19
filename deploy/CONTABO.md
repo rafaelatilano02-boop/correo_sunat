@@ -2,7 +2,7 @@
 
 Esta instalación usa `buzon.erpfcs.com` en el VPS que aloja QPOS. No se copia ningún dato de Windows. QPOS y su base conservan sus contenedores y volúmenes. La composición de Signum usa otra MariaDB, su propio volumen y el proxy compartido `proxynet`.
 
-Al desplegar el commit `4a0ca31`, la imagen se construyó en el VPS, se aplicaron las migraciones y arrancaron `signum-sol-db-1` y `signum-sol-web-1`. La base registró cero usuarios, clientes, documentos y archivos antes de crear el administrador. Chromium abrió una página ficticia. `https://buzon.erpfcs.com/up` y `/ingresar` respondieron HTTP 200 con certificado válido, la página mostró Signum y QPOS siguió en ejecución. El perfil de automatización permanece apagado. Falta que el propietario cree el primer administrador en su terminal.
+Al desplegar el commit `4a0ca31`, la imagen se construyó en el VPS, se aplicaron las migraciones y arrancaron `signum-sol-db-1` y `signum-sol-web-1`. La base registró cero usuarios, clientes, documentos y archivos antes de crear el administrador. Chromium abrió una página ficticia. `https://buzon.erpfcs.com/up` y `/ingresar` respondieron HTTP 200 con certificado válido, la página mostró Signum y QPOS siguió en ejecución. El commit `913a12e` incorporó el CSS del ingreso: `/signum.css` responde HTTP 200 y Chromium aplica los estilos. El propietario creó el administrador desde su terminal; se comprobaron un administrador y cero clientes, documentos, archivos, revisiones y trabajos. El perfil de automatización permanece apagado.
 
 ## Estado comprobado antes del despliegue
 
@@ -30,6 +30,28 @@ docker compose --env-file /root/signum-sol.env -f deploy/compose.prod.yaml up -d
 
 Antes de registrar clientes, verificar que `/up` responde, que el certificado del subdominio es válido, que aparece el ingreso de Signum y que QPOS sigue respondiendo. Contar `users`, `clientes`, `documentos` y `documento_archivos` en la base nueva sin mostrar filas ni secretos: debe haber un administrador y cero registros en las otras tablas. Revisar `docker compose ps` y logs limitados de Signum. Una prueba de Chromium con página ficticia permite verificar el navegador sin entrar a SUNAT.
 Comprobar también que `/signum.css`, `/panel.css` y `/panel.js` responden desde el dominio; un HTML correcto con CSS ausente deja el ingreso sin diseño.
+
+## Actualizar el código
+
+Publicar primero el commit en GitHub y verificar que `main` apunta al hash esperado. En el VPS, comprobar que `git status --short` esté vacío. La instalación actual tiene clientes y cola vacíos; cuando ya haya clientes reales, probar el respaldo cifrado y su restauración antes de aplicar cambios de esquema. Para una actualización con la cola apagada:
+
+```bash
+ssh root@89.116.28.143
+cd /opt/signum
+git status --short
+git pull --ff-only origin main
+dc() { docker compose --env-file /root/signum-sol.env -f deploy/compose.prod.yaml "$@"; }
+dc config --quiet
+dc build web
+dc exec -T --user www-data web php artisan down
+dc up -d --no-deps --force-recreate web
+dc exec -T --user www-data web php artisan migrate --force
+dc exec -T --user www-data web php artisan up
+dc ps
+curl -fsS https://buzon.erpfcs.com/up
+```
+
+Si alguna etapa falla después de `artisan down`, mantener el sitio en mantenimiento y resolver el fallo antes de `artisan up`. Con el perfil de automatización activo, detener el programador y esperar el trabajo actual de la cola antes de actualizar; recrear ambos procesos después de migrar y comprobar `schedule:list` y `queue:failed`. Nunca usar `compose down --volumes`: borraría la base y los adjuntos de Signum.
 
 ## Programación
 

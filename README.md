@@ -33,7 +33,7 @@ composer install --working-dir=web
 
 El primer arranque solicita un administrador propio. No hay cuentas precargadas. Para recuperar una instalación web existente, conserva por separado una copia coherente de SQLite y el `APP_KEY` original. No regeneres esa clave. Los datos de escritorio requieren su propia base y `MASTER_KEY`. Git no transporta estas bases ni secretos.
 
-Consulta [la guía web](web/README.md) antes de sincronizar. El servidor PHP integrado es solo local. La integración con el ERP sigue pendiente. La [instalación nueva en Contabo](deploy/CONTABO.md) ya sirve la web en `buzon.erpfcs.com` con MariaDB vacía, volumen propio y APP_KEY nueva; la programación sigue desactivada. Falta crear el administrador. No se copiaron la base, el archivo .env, los clientes, usuarios, credenciales SOL, documentos, adjuntos ni lecturas de Windows. El registro de clientes comenzará desde cero. La instalación local permanece intacta.
+Consulta [la guía web](web/README.md) antes de sincronizar. El servidor PHP integrado es solo local. La integración con el ERP sigue pendiente. La [instalación nueva en Contabo](deploy/CONTABO.md) ya sirve la web en `buzon.erpfcs.com` con MariaDB vacía, volumen propio, APP_KEY nueva y un administrador creado; la programación sigue desactivada. No se copiaron la base, el archivo .env, los clientes, usuarios, credenciales SOL, documentos, adjuntos ni lecturas de Windows. El registro de clientes comenzará desde cero. La instalación local permanece intacta.
 
 ## Programa de escritorio y worker
 
