@@ -3,6 +3,23 @@
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schedule;
+use App\Jobs\RevisarSunat;
+
+Artisan::command('signum:revisar', function () {
+    if (!RevisarSunat::habilitado()) {
+        $this->error('Revisión automática desactivada o configuración VPS incompleta.');
+        return 1;
+    }
+    foreach (RevisarSunat::candidatos()->select('id')->lazyById() as $cliente) {
+        RevisarSunat::dispatch($cliente->id);
+    }
+    return 0;
+});
+
+if (config('signum.automatico')) {
+    Schedule::command('signum:revisar')->everyFifteenMinutes()->withoutOverlapping(15);
+}
 
 Artisan::command('signum:admin', function () {
     if (User::exists()) {

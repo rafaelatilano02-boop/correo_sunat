@@ -22,9 +22,17 @@ En curso. Primer avance probado en Laravel con SQLite en memoria.
 - Mostrar las diez últimas ediciones del cliente con fecha, administrador y campos modificados. No guardar valores sensibles en el historial.
 - Pendiente gestionar altas y desactivaciones de trabajadores desde la web y ampliar la auditoría a creación, archivo y restauración de clientes.
 
+## Fase 3 · Revisiones programadas
+
+Preparada y probada con datos ficticios. Desactivada en Windows y sin despliegue real.
+
+- Cada 15 minutos Laravel encola una revisión por cliente activo con credenciales y sin error pendiente. El intervalo indica cuándo se buscan trabajos, no cuándo terminará cada revisión.
+- Mantener un solo trabajo pendiente o activo por cliente. Volver a comprobar permisos y estado antes de iniciar Python. No incluir credenciales en la cola.
+- Conservar el avance parcial. Una revisión con estado error pausa al cliente hasta una revisión manual sin error. Registrar fallos del proceso y evitar reintentos inmediatos.
+- Evidencia en web/tests/Feature/RevisionProgramadaTest.php. Pendiente probar Linux, supervisión del proceso, duración y volumen de la cola en el VPS. El worker web aún requiere SQLite.
+
 ## Etapas posteriores
 
-3. Programar revisiones cada 15 minutos en el VPS con bloqueo y seguimiento de errores. No activar tareas locales.
 4. Validar migración a MariaDB, capacidad, copias y restauración antes del despliegue.
 5. Probar SUNAFIL en modo resumen con autorización independiente.
 6. Enviar avisos móviles sin duplicados y sin modificar lecturas. Definir el tratamiento del historial inicial.

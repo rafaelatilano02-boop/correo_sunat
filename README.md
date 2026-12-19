@@ -38,7 +38,7 @@ El sistema reúne notificaciones y mensajes de SUNAT de varios clientes en una b
 | SUNAT | Ambas bandejas probadas con cuentas autorizadas. Hay casos de paginación incompleta en el portal. |
 | Panel local | Registro de clientes, sincronización normal o asistida, búsqueda, filtros y lectura independiente por registro. |
 | SUNAFIL | Conector preliminar por CLI. Falta validación real. Deshabilitado de forma predeterminada. |
-| VPS | Plantilla de Cron cada 15 minutos preparada, sin instalar ni activar. |
+| VPS | [Cola web cada 15 minutos](web/README.md#cola-web-del-vps) preparada y desactivada. La plantilla del CLI es independiente. |
 | Próximas etapas | Web en el VPS, aplicación móvil y avisos de ingresos nuevos sin duplicados. |
 
 ## Continuar desde otra PC con Windows

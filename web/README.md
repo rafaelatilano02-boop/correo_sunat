@@ -41,5 +41,14 @@ Pulsa una etiqueta bajo el asunto o elige una en «Todas las etiquetas». Se fil
 
 Desde web ejecuta `php -d extension=pdo_sqlite -d extension=sqlite3 vendor/bin/phpunit` en Laragon. Desde la raíz ejecuta `.venv\Scripts\python.exe -m unittest web.tests.test_worker_local` con PHP en PATH. Las pruebas usan datos ficticios en bases temporales.
 
-Docker Compose sigue siendo un entorno aislado de desarrollo en el puerto 8182, sin worker ni conexión SUNAT habilitada. No lo uses para clientes reales. Falta completar la gestión de usuarios y credenciales, migrar a MariaDB, separar la cola del servidor HTTP y preparar el despliegue en Contabo.
+Docker Compose sigue siendo un entorno aislado de desarrollo en el puerto 8182, sin worker ni conexión SUNAT habilitada. No lo uses para clientes reales. Falta completar la gestión de usuarios, migrar a MariaDB y preparar el despliegue en Contabo.
+
+## Cola web del VPS
+
+Preparación para Linux. No se instaló Cron ni se inició la cola. El worker actual requiere el archivo web/database/signum.sqlite compartido, las migraciones aplicadas, el entorno Python del proyecto y Chromium. Adaptar y probar el worker antes de pasar a MariaDB. No ejecutar además deploy/sunat.crontab para las mismas cuentas.
+
+1. Mantener SIGNUM_VPS_SYNC=false hasta autorizar la puesta en marcha. Configurar APP_ENV=production, APP_DEBUG=false, SIGNUM_SUNAT_LOCAL=true, SIGNUM_VPS_ADMIN_ID con el ID interno del administrador responsable, CACHE_STORE=database y DB_QUEUE_RETRY_AFTER=1000. Compartir base, clave de aplicación y directorio de bloqueos entre procesos.
+2. En el VPS autorizado, poner SIGNUM_VPS_SYNC=true, actualizar la caché de configuración y verificar con `php artisan schedule:list` desde web. Ejecutar `php artisan schedule:run` cada minuto con un solo programador. Laravel despacha cada 15 minutos. SOL puede abrir el primer documento de cada página.
+3. Supervisar un proceso separado `php artisan queue:work database --queue=sunat --tries=1 --timeout=930 --sleep=3` con PCNTL. Reiniciarlo después de cambios de código o configuración. Python tiene 900 segundos por cliente. Vigilar la antigüedad de trabajos pendientes y `php artisan queue:failed`.
+4. El estado parcial conserva filas y permite otra revisión en el siguiente ciclo. El estado error excluye al cliente hasta una revisión manual sin error. Revisar la causa antes de volver a ingresar. Los códigos worker_9 y worker_10 corresponden a tiempo agotado y Python ausente. Para detener la automatización, detener programador y consumidor, desactivar la opción y renovar la configuración.
 En Windows el controlador pasa al worker las rutas de sistema y de perfil necesarias para Winsock y Chromium. Si aparece 10106, prueba el arranque desde PHP -S con la suite del worker. La prueba de PHP por consola no reproduce este caso. Las pruebas no acceden a SUNAT.

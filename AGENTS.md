@@ -1,6 +1,6 @@
 # AGENTS.md — Signum SOL
 
-Actualizar [PRD.md](PRD.md) y crear un commit local por fase. Distinguir las pruebas simuladas de la validación real.
+Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio del usuario tras verificar el remoto. Comprobar el hash publicado. Distinguir las pruebas simuladas de la validación real.
 
 ## Retomar la web Laravel
 
@@ -15,9 +15,9 @@ Lee también [web/README.md](web/README.md). El usuario quiere usar Signum SOL l
 
 - Arranque de Windows en `web/iniciar_web.cmd` con PHP 8.3, Laravel 12, puerto 8183 y SQLite. El lanzador activa el perfil local con SUNAT. No publicar el servidor integrado de PHP. El puerto 8181 corresponde al entorno anterior y Compose en 8182 no incluye el worker.
 - La base `web/database/signum.sqlite` y el `APP_KEY` de `web/.env` son independientes del escritorio. El cifrado de SOL deriva su clave mediante HKDF. Nunca regenerar APP_KEY ni ejecutar migraciones destructivas sobre una instalación existente. Mantener fuera de Git bases, sesiones, credenciales y logs.
-- El administrador ve todos los clientes, registra, asigna, sincroniza, archiva y restaura. El trabajador solo ve sus asignaciones activas. La lectura compartida conserva el primer lector y la hora. El archivo reversible mantiene documentos, credenciales cifradas y asignaciones. Falta una interfaz de gestión de usuarios y de renovación de credenciales.
+- El administrador registra, edita, asigna, sincroniza, archiva y restaura clientes. El trabajador solo ve sus asignaciones activas. La lectura compartida conserva el primer lector y la hora. El archivo reversible mantiene documentos, credenciales cifradas y asignaciones. Falta la interfaz de gestión de usuarios.
 - `web/app/Http/Controllers/SunatController.php` invoca `web/sunat_local.py` mediante Symfony Process. Conserva el paso explícito de las rutas de Windows desde PHP -S. La omisión de SystemRoot reprodujo WinError 10106 al importar asyncio. Se verificaron Chromium oculto y visible en páginas simuladas. No dar por confirmada la recuperación de datos reales.
-- Próxima comprobación con autorización del usuario: revisar el resultado de una sincronización web y comparar ambas bandejas sin exponer datos fiscales. No repetir automáticamente las credenciales. Una vista previa puede cambiar el estado remoto. La sincronización web es manual, sin PDF, SUNAFIL ni Cron. Para el VPS quedan MariaDB, colas y pruebas de capacidad para 50 a 100 contribuyentes.
+- Pendiente comparar ambas bandejas en una revisión web autorizada sin exponer datos fiscales. Una vista previa puede cambiar el estado remoto. En Windows la sincronización sigue siendo manual, sin PDF ni SUNAFIL. Fase 3 preparada en web/routes/console.php y web/app/Jobs/RevisarSunat.php. Ver [operación de la cola](web/README.md#cola-web-del-vps). No activar en esta PC. Quedan MariaDB, despliegue y pruebas con 50 a 100 contribuyentes.
 - Ejecutar PHPUnit y `web.tests.test_worker_local` según la guía web, además de las pruebas de escritorio. La prueba HTTP de Windows requiere PHP en PATH, Composer instalado en web y Chromium. No confundir la configuración de la raíz con la de web.
 
 ## Cómo retomar el trabajo

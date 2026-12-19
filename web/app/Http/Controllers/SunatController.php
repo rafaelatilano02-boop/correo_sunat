@@ -49,25 +49,37 @@ class SunatController extends Controller
     {
         abort_unless($request->user()->admin && self::habilitado(), 403);
         abort_unless(DB::table('clientes')->where('id', $id)->whereNull('archivado_at')->whereNotNull('clave_sol_enc')->exists(), 404);
+        set_time_limit(0);
+        $code = self::ejecutar($id, $request->user()->id, $request->boolean('asistida'));
+        return back()->with($code === 0 ? 'estado' : 'aviso', self::mensaje($code));
+    }
+
+    public static function ejecutar(int $id, int $admin, bool $asistida = false): int
+    {
         $root = dirname(base_path());
         $python = $root.'/.venv/'.(PHP_OS_FAMILY === 'Windows' ? 'Scripts/python.exe' : 'bin/python');
         if (!is_file($python)) {
-            return back()->with('aviso', 'No se encontró Python en el entorno .venv del proyecto.');
+            return 10;
         }
         $process = new Process([$python, '-m', 'web.sunat_local'], $root, self::entornoWorker());
-        $process->setInput(json_encode(['id'=>$id, 'admin'=>$request->user()->id,
-            'assisted'=>$request->boolean('asistida'), 'key'=>base64_encode(self::key())], JSON_THROW_ON_ERROR));
+        $process->setInput(json_encode(['id'=>$id, 'admin'=>$admin,
+            'assisted'=>$asistida, 'key'=>base64_encode(self::key())], JSON_THROW_ON_ERROR));
         $process->setTimeout(900);
         $process->disableOutput();
-        set_time_limit(0);
         try {
-            $code = $process->run();
+            return $process->run();
         } catch (\Symfony\Component\Process\Exception\ProcessTimedOutException) {
-            return back()->with('aviso', 'La revisión superó los 15 minutos y fue interrumpida.');
+            return 9;
         } catch (\Throwable) {
-            $code = -1;
+            return -1;
         }
-        return back()->with($code === 0 ? 'estado' : 'aviso', match ($code) {
+    }
+
+    private static function mensaje(int $code): string
+    {
+        return match ($code) {
+            9 => 'La revisión superó los 15 minutos y fue interrumpida.',
+            10 => 'No se encontró Python en el entorno .venv del proyecto.',
             0 => 'Revisión finalizada.',
             1 => 'Python no pudo iniciar el módulo de sincronización.',
             2 => 'El worker no pudo preparar la revisión. Verifica que la cuenta siga activa.',
@@ -78,6 +90,6 @@ class SunatController extends Controller
             7 => 'Windows no pudo iniciar los servicios de red del worker (10106).',
             8 => 'Faltan dependencias de Python para el worker.',
             default => 'No se pudo ejecutar el proceso de sincronización.',
-        });
+        };
     }
 }
