@@ -16,7 +16,7 @@ Para [consultar el mensaje y sus adjuntos](web/README.md#mensaje-y-adjuntos), pu
 
 ### Retomar la web en otra PC
 
-La web permite filtrar las etiquetas importadas de SUNAT y marcar toda una bandeja como leída para el equipo. Consulta [etiquetas y lectura compartida](web/README.md#etiquetas-y-lectura-compartida) antes de usar la acción masiva, que también afecta a documentos fuera del filtro.
+La web permite filtrar con una fila de etiquetas de colores importadas de SUNAT y marcar toda una bandeja como leída para el equipo. Consulta [etiquetas y lectura compartida](web/README.md#etiquetas-y-lectura-compartida) antes de usar la acción masiva, que también afecta a documentos fuera del filtro.
 
 En un clon existente, cierra el servidor local y revisa `git status -sb`. Con `main` limpio ejecuta `git pull --ff-only`. Si el clon es nuevo, sigue los pasos de Python y Chromium de la sección de Windows de abajo. Para la web no hace falta crear la base de escritorio ni instalar XAMPP.
 

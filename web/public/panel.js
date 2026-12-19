@@ -22,8 +22,6 @@ for (const button of document.querySelectorAll('[data-filter]')) {
     };
 }
 const search = document.querySelector('#query');
-const tagFilter = document.querySelector('#tag-filter');
-if (tagFilter) tagFilter.onchange = () => tagFilter.form.requestSubmit();
 const readDialog = document.querySelector('#confirm-read');
 if (readDialog) {
     document.querySelector('#mark-all').onclick = () => readDialog.showModal();

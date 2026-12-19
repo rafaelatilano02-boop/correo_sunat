@@ -47,7 +47,7 @@ Sincronizar, Con verificación y la cola del VPS usan la misma sesión para trae
 
 El lanzador aplica la migración de `documento_etiquetas`. Al sincronizar, Signum importa de las filas visibles de SOL las etiquetas y su color de fondo. Los documentos anteriores reciben las etiquetas al volver a sincronizar la página correspondiente. No se infieren por asunto. Si el portal no entrega una página, se conservan las etiquetas de los documentos no revisados.
 
-Pulsa una etiqueta bajo el asunto o elige una en «Todas las etiquetas». Se filtra la bandeja actual del cliente, combinando el resultado con la búsqueda y los filtros de lectura o adjunto. Selecciona «Todas las etiquetas» para quitar esa restricción.
+Pulsa una etiqueta bajo el asunto o en la fila de colores situada bajo el buscador. La seleccionada muestra una marca y un borde. Se filtra la bandeja actual del cliente, combinando el resultado con la búsqueda y los filtros de lectura o adjunto. Selecciona «Todas las etiquetas» para quitar esa restricción.
 
 «Marcar todos como leídos» pide confirmación y afecta a todos los pendientes de la bandeja de ese cliente para el equipo, incluso fuera del filtro y en otras páginas. Conserva el primer lector y la hora de documentos ya revisados. No modifica SOL ni la otra bandeja.
 

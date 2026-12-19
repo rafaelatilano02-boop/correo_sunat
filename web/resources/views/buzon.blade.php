@@ -187,15 +187,19 @@
 <input type="hidden" name="bandeja" value="{{ $bandeja }}">
 <input type="hidden" name="filtro" value="{{ request('filtro','todos') }}">
 <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#search"/></svg><input type="search" id="query" name="q" maxlength="150" aria-label="Buscar en la bandeja" placeholder="Buscar por asunto o fecha" value="{{ request('q') }}"></label>
-<select name="etiqueta" id="tag-filter" aria-label="Filtrar por etiqueta">
-<option value="">Todas las etiquetas</option>
-@foreach($etiquetas as $nombre)
-<option value="{{ $nombre }}" @selected(request('etiqueta')===$nombre)>{{ $nombre }}</option>
-@endforeach
-</select>
+<input type="hidden" name="etiqueta" value="{{ request('etiqueta') }}">
 <div class="filters">
 @foreach(['todos'=>'Todos','pendientes'=>'Sin leer','adjuntos'=>'Con adjunto'] as $k=>$v)
 <button type="button" data-filter="{{ $k }}" aria-pressed="{{ request('filtro','todos')===$k?'true':'false' }}">@if($k==='adjuntos') <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#clip"/></svg> @endif {{ $v }}</button>
+@endforeach
+</div>
+<div class="tag-strip" role="group" aria-label="Filtrar por etiqueta">
+<a href="{{ request()->fullUrlWithQuery(['cliente'=>$cliente->id,'etiqueta'=>null,'page'=>1]) }}"
+   @if(!request()->filled('etiqueta')) aria-current="true" @endif>Todas las etiquetas</a>
+@foreach($etiquetas as $tag)
+<a href="{{ request()->fullUrlWithQuery(['cliente'=>$cliente->id,'etiqueta'=>$tag->nombre,'page'=>1]) }}"
+   style="--fondo:{{ $tag->color }};--texto:{{ $tag->texto }}"
+   @if(request('etiqueta')===$tag->nombre) aria-current="true" @endif>{{ $tag->nombre }}</a>
 @endforeach
 </div></form>
 <div class="head"><span>Asunto</span><span>Fecha</span><span>Lectura</span></div>

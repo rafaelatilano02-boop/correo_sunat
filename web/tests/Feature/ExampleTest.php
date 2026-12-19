@@ -33,11 +33,12 @@ class ExampleTest extends TestCase
     {
         $this->artisan('signum:demo')->expectsQuestion('Elige una contraseña local para la demo (mínimo 12 caracteres)', 'clave-ficticia')->assertSuccessful();
         $this->actingAs(User::where('admin', false)->first());
-        $this->get('/')->assertSee('Todas las etiquetas');
+        $this->get('/')->assertSee('Todas las etiquetas')->assertDontSee('id="tag-filter"',false);
         foreach ([1=>'COBRANZA',6=>'OTRO CLIENTE'] as $id=>$nombre) {
             DB::table('documento_etiquetas')->insert(['documento_id'=>$id,'nombre'=>$nombre,'color'=>'#ffcc00']);
         }
         $this->get('/?etiqueta=COBRANZA&filtro=pendientes')->assertOk()
+            ->assertSee('--fondo:#ffcc00;--texto:#000',false)->assertSee('aria-current="true" >COBRANZA',false)
             ->assertSee('Aviso de vencimiento')->assertSee('#ffcc00')
             ->assertSee('1–1 de 1')->assertDontSee('OTRO CLIENTE');
         $this->get('/?bandeja=mensajes')->assertDontSee('COBRANZA');

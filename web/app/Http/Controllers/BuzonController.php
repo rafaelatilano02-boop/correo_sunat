@@ -92,7 +92,18 @@ class BuzonController extends Controller
         $hasta = (clone $base)->max('id') ?? 0;
         $etiquetas = DB::table('documento_etiquetas')
             ->whereIn('documento_id', (clone $base)->select('id'))
-            ->distinct()->orderBy('nombre')->pluck('nombre');
+            ->selectRaw('nombre, MIN(color) as color')->groupBy('nombre')->orderBy('nombre')->get();
+        foreach ($etiquetas as $tag) {
+            if (!preg_match('/^#[a-f0-9]{6}$/iD', $tag->color)) {
+                $tag->color = '#64748b';
+            }
+            // Contraste del texto sobre el fondo original de SOL.
+            [$r,$g,$b] = array_map(static function ($hex) {
+                $v = hexdec($hex) / 255;
+                return $v <= 0.04045 ? $v / 12.92 : (($v + 0.055) / 1.055) ** 2.4;
+            }, str_split(substr($tag->color, 1), 2));
+            $tag->texto = 0.2126*$r + 0.7152*$g + 0.0722*$b > 0.179 ? '#000' : '#fff';
+        }
         $filas = $base->leftJoin('users', 'lector_id', '=', 'users.id')
             ->select('documentos.*', 'users.name as lector')
             ->when($request->filled('etiqueta'), fn ($q) => $q->whereIn('documentos.id',

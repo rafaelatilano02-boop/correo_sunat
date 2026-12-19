@@ -7,7 +7,7 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 Implementada. El usuario confirmó que la sincronización real funciona desde la web local.
 
 - Identificar altas por cliente, entidad, bandeja y código. Importarlas sin leer y sin aviso enviado. Repetir una revisión debe conservar lecturas y evitar duplicados.
-- Mostrar etiquetas y colores, combinar filtros y permitir marcar toda la carpeta como leída sin afectar documentos posteriores ni otras carpetas.
+- Mostrar una fila de etiquetas con sus colores de fondo a la izquierda bajo el buscador, combinar filtros y permitir marcar toda la carpeta como leída sin afectar documentos posteriores ni otras carpetas.
 - Conservar el avance parcial. Si el contador muestra documentos y aparece «Sin registros», esperar la carga y reportar el fallo si persiste.
 - Evidencia simulada en tests/test_paginacion.py, web/tests/test_worker_local.py y web/tests/Feature/ExampleTest.php. Incluye dos carpetas vacías, solo Mensajes, cambio de frame, página incompleta y carga tardía.
 - La confirmación general no documenta casos individuales de recuentos, etiquetas o colores. La validación de adjuntos sigue pendiente en SOL.
