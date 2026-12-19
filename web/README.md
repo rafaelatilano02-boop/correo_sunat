@@ -1,5 +1,9 @@
 # Signum SOL Web · uso local con SUNAT
 
+## Resumen y bandeja unificada
+
+En la barra lateral abre **Resumen** para ver los correos pendientes, tus clientes visibles y sus revisiones recientes con errores o estado parcial. **Todos los correos** combina Notificaciones y Mensajes de esos clientes. Busca por asunto, nombre o RUC, filtra por bandeja, pendientes o adjuntos y navega por páginas. La consulta respeta las asignaciones del usuario. Abrir la vista unificada no marca correos como leídos.
+
 En esta PC abre `web/iniciar_web.cmd`. El primer arranque solicita el correo del administrador y una contraseña propia de 12 caracteres como mínimo, con confirmación. Cuando la consola indique que el servidor está listo, abre http://127.0.0.1:8183. Para detenerlo usa Ctrl+C. No se necesita Docker.
 
 El lanzador configura Laravel en production, depuración desactivada y sesiones cifradas. Usa el servidor integrado de PHP solo en loopback. No lo expongas a la red ni a Internet. El usuario confirmó que la sincronización real funciona en esta instalación local. No es el servidor de producción del VPS.

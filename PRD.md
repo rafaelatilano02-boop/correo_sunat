@@ -49,3 +49,12 @@ En curso. La instalación de Windows conserva SQLite. Sin cambios en Contabo, QP
 
 5. Probar SUNAFIL en modo resumen con autorización independiente.
 6. Enviar avisos móviles sin duplicados y sin modificar lecturas. Definir el tratamiento del historial inicial.
+
+## Mejoras de administración
+
+Implementadas en Laravel:
+
+- **Resumen** con total de correos pendientes, clientes asignados y las 20 revisiones recientes que terminaron con error o quedaron parciales.
+- **Todos los correos** reúne mensajes y notificaciones de los clientes visibles para el usuario. Permite buscar por asunto, nombre o RUC, filtrar por bandeja, pendientes y adjuntos y navegar por páginas.
+- El resumen y la bandeja unificada aplican la lista de clientes autorizados del buzón individual. Visitar la bandeja no cambia la lectura compartida.
+- Verificación visual y de permisos pendiente.

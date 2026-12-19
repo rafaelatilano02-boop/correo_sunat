@@ -16,6 +16,8 @@ Para [consultar el mensaje y sus adjuntos](web/README.md#mensaje-y-adjuntos), pu
 
 En la web, [Sincronizar todos](web/README.md#sincronizar-clientes) permite elegir clientes, seguir el avance y activar avisos de finalización. Al registrar o editar un cliente se define si es manual o se programa en el VPS.
 
+El [resumen](web/README.md#resumen-y-bandeja-unificada) muestra pendientes e incidencias recientes. **Todos los correos** combina ambas bandejas de los clientes visibles para cada usuario.
+
 ### Retomar la web en otra PC
 
 La web permite filtrar con una fila de etiquetas de colores importadas de SUNAT y marcar toda una bandeja como leída para el equipo. Consulta [etiquetas y lectura compartida](web/README.md#etiquetas-y-lectura-compartida) antes de usar la acción masiva, que también afecta a documentos fuera del filtro.

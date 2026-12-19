@@ -23,6 +23,8 @@ Route::middleware(['auth', AccesoVigente::class])->group(function () {
     Route::post('/trabajadores', [EquipoController::class, 'crear']);
     Route::patch('/trabajadores/{id}', [EquipoController::class, 'estado'])->whereNumber('id');
     Route::get('/', [BuzonController::class, 'index']);
+    Route::get('/panel', [BuzonController::class, 'resumen'])->name('panel');
+    Route::get('/todos', [BuzonController::class, 'unificado'])->name('unificado');
     Route::get('/documentos/{id}', [BuzonController::class, 'detalle'])->whereNumber('id');
     Route::post('/documentos/{id}/importar', [SunatController::class, 'importar'])->whereNumber('id');
     Route::get('/documentos/{id}/archivos/{archivo}', [BuzonController::class, 'archivo'])->whereNumber(['id','archivo']);

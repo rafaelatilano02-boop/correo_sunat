@@ -9,6 +9,43 @@ use Illuminate\Validation\Rule;
 
 class BuzonController extends Controller
 {
+    public function resumen(Request $request)
+    {
+        $permitidos = $this->clientes($request)->select('clientes.id');
+        $base = DB::table('documentos')->whereIn('cliente_id', $permitidos);
+        $clientes = $this->clientes($request)->select('clientes.id','clientes.nombre','clientes.ruc')
+            ->selectSub((clone $base)->selectRaw('count(*)')->whereColumn('cliente_id','clientes.id')
+                ->whereNull('leido_at'), 'pendientes')
+            ->orderByDesc('pendientes')->orderBy('nombre')->get();
+        $pendientes = (clone $base)->whereNull('leido_at')->count();
+        $recientes = DB::table('revisiones as r')->join('clientes as c','c.id','=','r.cliente_id')
+            ->whereIn('r.cliente_id',$permitidos)->whereIn('r.estado',['error','parcial'])
+            ->orderByDesc('r.id')->limit(20)->get(['r.cliente_id','c.nombre','r.fecha','r.estado','r.motivo','r.nuevas']);
+        return view('hub', ['tipo'=>'panel','clientes'=>$clientes,'pendientes'=>$pendientes,'recientes'=>$recientes]);
+    }
+
+    public function unificado(Request $request)
+    {
+        $datos=$request->validate(['q'=>'nullable|string|max:150','filtro'=>'nullable|in:todos,pendientes,adjuntos',
+            'bandeja'=>'nullable|in:todos,mensajes,notificaciones']);
+        $permitidos=$this->clientes($request)->select('clientes.id');
+        $filas=DB::table('documentos')->join('clientes','clientes.id','=','documentos.cliente_id')
+            ->whereIn('documentos.cliente_id',$permitidos)
+            ->leftJoin('users','users.id','=','documentos.lector_id')
+            ->select('documentos.*','clientes.nombre as cliente_nombre','clientes.ruc as cliente_ruc','users.name as lector')
+            ->when($request->filled('q'),fn($q)=>$q->where(function($w)use($request){
+                $w->where('documentos.asunto','like','%'.$request->query('q').'%')
+                    ->orWhere('clientes.nombre','like','%'.$request->query('q').'%')
+                    ->orWhere('clientes.ruc','like','%'.$request->query('q').'%');
+            }))
+            ->when($request->query('filtro')==='pendientes',fn($q)=>$q->whereNull('documentos.leido_at'))
+            ->when($request->query('filtro')==='adjuntos',fn($q)=>$q->where('documentos.adjunto',true))
+            ->when(in_array($request->query('bandeja'),['mensajes','notificaciones'],true),fn($q)=>$q->where('documentos.bandeja',$request->query('bandeja')))
+            ->orderByRaw('documentos.leido_at IS NULL DESC')->orderByDesc('documentos.fecha')
+            ->orderByDesc('documentos.id')->paginate(30)->withQueryString();
+        return view('hub',['tipo'=>'todos','filas'=>$filas,'pendientes'=>(clone $filas)->total()]);
+    }
+
     private function clientes(Request $request): Builder
     {
         $user = $request->user();

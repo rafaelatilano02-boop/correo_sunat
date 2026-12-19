@@ -10,6 +10,7 @@
 @include('simbolos')
 <aside>
 <div class="brand"><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mail"/></svg></span>Signum SOL</div>
+<nav class="global-nav"><a href="/panel">Resumen</a><a href="/todos">Todos los correos</a></nav>
 @if($cliente)
 <div class="section-title">Bandejas</div>
 <nav>
