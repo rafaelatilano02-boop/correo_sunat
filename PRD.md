@@ -10,7 +10,8 @@ Implementada. El usuario confirmó que la sincronización real funciona desde la
 - Mostrar etiquetas y colores, combinar filtros y permitir marcar toda la carpeta como leída sin afectar documentos posteriores ni otras carpetas.
 - Conservar el avance parcial. Si el contador muestra documentos y aparece «Sin registros», esperar la carga y reportar el fallo si persiste.
 - Evidencia simulada en tests/test_paginacion.py, web/tests/test_worker_local.py y web/tests/Feature/ExampleTest.php. Incluye dos carpetas vacías, solo Mensajes, cambio de frame, página incompleta y carga tardía.
-- La confirmación general no documenta casos individuales de recuentos, etiquetas o colores. Validar adjuntos por separado. La web no descarga PDF.
+- La confirmación general no documenta casos individuales de recuentos, etiquetas o colores. La validación de adjuntos sigue pendiente en SOL.
+- Se añadió lectura del cuerpo en texto plano e importación individual de adjuntos directos desde el asunto. Solo un administrador consulta SOL. Los trabajadores asignados pueden ver el contenido guardado y descargar adjuntos. La lectura local es explícita. Pruebas simuladas en Chromium y Laravel, persistencia y respaldo con SQLite y MariaDB 10.6.
 
 ## Fase 2 · Administración
 

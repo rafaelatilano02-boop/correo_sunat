@@ -35,6 +35,14 @@ La base de escritorio, la antigua demo database.sqlite y la base signum.sqlite s
 3. Espera a que termine la revisión. El servidor local atiende una solicitud a la vez. El panel muestra el estado y las altas, conserva avances parciales y registra el primer lector. No repitas accesos con credenciales incorrectas.
 4. **Eliminar cliente** requiere confirmación. Quita el acceso del equipo y conserva los datos, incluidas las credenciales cifradas. **Configuración** permite restaurar el cliente con las asignaciones anteriores.
 
+## Mensaje y adjuntos
+
+Pulsa el asunto en Notificaciones o Mensajes. El lector consulta la copia local. El administrador puede pulsar **Importar mensaje y adjuntos** o **Actualizar desde SUNAT**. En Windows existe la opción **Con verificación**. La consulta puede marcar el documento y las vistas previas de otras páginas como leídas en SOL. La lectura del equipo solo se registra al marcarla expresamente.
+
+El texto y los adjuntos quedan en tablas privadas de la base. Protege también sus respaldos. Los trabajadores asignados pueden consultar el texto, abrir PDF y descargar archivos. Se prueban hasta diez controles de descarga directa por importación y se aceptan PDF, ZIP, XML y TXT de hasta 8 MiB por archivo. Un mismo contenido se guarda una vez por documento mediante SHA-256. Se conservan versiones anteriores. No se ejecuta HTML del correo ni se descomprimen archivos. La extensión y el formato no garantizan que un archivo sea seguro.
+
+La sincronización habitual sigue importando listados. Queda validar el detalle en SOL, incluidos adjuntos en ventanas emergentes o controles distintos a los simulados. Cuando falte un archivo, comprobar el original en SUNAT.
+
 ## Etiquetas y lectura compartida
 
 El lanzador aplica la migración de `documento_etiquetas`. Al sincronizar, Signum importa de las filas visibles de SOL las etiquetas y su color de fondo. Los documentos anteriores reciben las etiquetas al volver a sincronizar la página correspondiente. No se infieren por asunto. Si el portal no entrega una página, se conservan las etiquetas de los documentos no revisados.

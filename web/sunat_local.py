@@ -58,7 +58,8 @@ def guardar(conn, cliente, admin, filas, motivo):
                 altas += 1
             else:
                 doc_id = existing[0]
-                ejecutar_sql("""UPDATE documentos SET asunto=?, fecha=?, fecha_texto=?, adjunto=?,
+                ejecutar_sql("""UPDATE documentos SET asunto=?, fecha=?, fecha_texto=?,
+                    adjunto=(? OR EXISTS(SELECT 1 FROM documento_archivos WHERE documento_id=documentos.id)),
                     estado_lectura=coalesce(?,estado_lectura)
                     WHERE cliente_id=? AND entidad=? AND bandeja=? AND codigo=?""", data + identity)
             # Solo reemplazar etiquetas de filas observadas. Conservar las de páginas pendientes.
@@ -95,12 +96,31 @@ def ejecutar(payload):
         if not values:
             return 2
         row = dict(zip([col[0] for col in cur.description], values))
+        documento = payload.get('documento')
+        if documento is not None:
+            sql = "SELECT bandeja,codigo FROM documentos WHERE id=? AND cliente_id=? AND entidad='SUNAT'"
+            cur.execute(sql.replace('?', '%s') if db is not None else sql, (documento,payload['id']))
+            target = cur.fetchone()
+            if not target:
+                return 11
+            target = tuple(target)
     # No mantener una conexión abierta durante la navegación.
     if row:
         locks = ROOT / "storage/locks"
         locks.mkdir(parents=True, exist_ok=True)
         with FileLock(locks / f"sunat_{row['ruc']}.lock", timeout=0):
             opts = Options(False, {}, assisted=payload["assisted"])
+            if documento is not None:
+                from web.detalle import importar, guardar_detalle
+                try:
+                    result = importar(Sunat(), row, opts, target)
+                    with conexion(db) as destino:
+                        guardar_detalle(destino, db is not None, payload['id'], documento, target, result)
+                    return 12 if result[2] else 0
+                except (sqlite3.Error, pymysql.MySQLError):
+                    return 6
+                except Exception:
+                    return 11
             motivo = None
             try:
                 Sunat().fetch_notifications(dict(row), opts)

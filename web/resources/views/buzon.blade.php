@@ -201,7 +201,7 @@
 <div class="head"><span>Asunto</span><span>Fecha</span><span>Lectura</span></div>
 @forelse($filas as $fila)
 <article class="{{ $fila->leido_at?'':'unread' }}">
-<div class="subject"><i></i><div class="subject-body">{{ $fila->asunto }}
+<div class="subject"><i></i><div class="subject-body">@if($fila->entidad==='SUNAT')<a class="open-mail" href="/documentos/{{ $fila->id }}">{{ $fila->asunto }}</a>@else{{ $fila->asunto }}@endif
 @if(isset($porDocumento[$fila->id]))
 <div class="tags">
 @foreach($porDocumento[$fila->id] as $tag)

@@ -14,6 +14,7 @@ from unittest.mock import patch
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from web import sunat_local as worker
+from web.detalle import guardar_detalle
 from src.security.crypto import encrypt, decrypt
 from src.scraper.providers.sunat_buzon import Sunat
 
@@ -75,6 +76,9 @@ class Ensayo(unittest.TestCase):
             row = dict(tipo_bandeja='mensajes',code='A',subject='Aviso á',date=None,raw=None,
                        attached=True,status='leido',etiquetas={'COBRANZA':'#ffee00'})
             worker.guardar(con,1,1,[row],None)
+            pdf = b'%PDF-1.4\n%%EOF'
+            file = ('aviso.pdf',hashlib.sha256(pdf).hexdigest(),len(pdf),base64.b64encode(pdf).decode())
+            guardar_detalle(con,False,1,1,('mensajes','A'),('Detalle',[file],False))
             with con:
                 con.execute('UPDATE documentos SET lector_id=1, leido_at=CURRENT_TIMESTAMP, notificado_usuario=1')
             con.close()
@@ -96,6 +100,12 @@ class Ensayo(unittest.TestCase):
                     self.assertEqual(worker.ejecutar(dict(key=key,id=i,admin=1,assisted=False,mariadb=db)),0)
                 print('101 revisiones simuladas en segundos',round(time.monotonic()-inicio,2))
 
+            with worker.conexion(db) as dest, dest.cursor() as cur:
+                cur.execute('SELECT cuerpo FROM documento_detalles WHERE documento_id=1')
+                self.assertEqual(cur.fetchone()[0],'Detalle')
+                guardar_detalle(dest,True,1,1,('mensajes','A'),('Detalle actualizado',[file],False))
+                cur.execute('SELECT contenido FROM documento_archivos')
+                self.assertEqual(cur.fetchall(),((file[3],),))
             shell = ('docker','exec','-i',cid,'sh','-ec')
             auth = 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; '
             dump = run(*shell,auth+'mariadb-dump --single-transaction --skip-comments ensayo')

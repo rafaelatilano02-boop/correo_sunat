@@ -3,6 +3,7 @@ import os
 import random
 import re
 import time
+from typing import Callable
 from contextlib import suppress
 from urllib.parse import urlsplit
 from dataclasses import dataclass, field
@@ -22,6 +23,7 @@ class Options:
     rows: list[Row] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     assisted: bool = False
+    on_row: Callable[[Frame, Locator, Row], None] | None = None
 
 def pause() -> None:
     time.sleep(random.uniform(0.8, 2.2))
@@ -319,6 +321,8 @@ class BaseProvider:
                 item["tipo_bandeja"] = folder
                 key = (folder, item["code"])
                 options.rows.append(item)
+                if options.on_row and is_list and self.entity == "sunat" and not options.dry_run:
+                    options.on_row(frame, row, item)
                 if (not options.dry_run and user["pdf"] == 1 and item["attached"]
                         and not options.known.get(key)):
                     try:

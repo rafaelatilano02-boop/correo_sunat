@@ -169,3 +169,14 @@ dialog::backdrop{background:#0c203480}
 .workspace details.registration { margin:16px 0; padding:0 }
 .workspace summary { cursor:pointer; font-weight:600; color:inherit; padding:12px 0 }
 .workspace .archived small { display:block; margin-top:4px }
+.subject .open-mail { color:inherit; text-decoration:none; font:inherit }
+.subject .open-mail:hover,.subject .open-mail:focus { text-decoration:underline }
+body.reader { display:block; overflow:auto; height:auto }
+.mail-detail { max-width:900px; margin:0 auto; padding:32px 5% 64px; overflow-wrap:anywhere }
+.mail-detail .eyebrow { margin-top:32px }
+.mail-content { padding:clamp(16px,4vw,36px); margin:24px 0 }
+.mail-text { white-space:pre-wrap; line-height:1.65; margin:24px 0 }
+.mail-detail .archived { flex-wrap:wrap; padding:14px 0 }
+.mail-detail .actions { display:flex; gap:18px }
+.import-mail { margin-bottom:20px }
+.mail-detail button { margin:4px 6px 4px 0 }

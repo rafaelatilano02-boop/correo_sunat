@@ -17,6 +17,42 @@ class BuzonController extends Controller
         );
     }
 
+    private function documento(Request $request, int $id): object
+    {
+        $doc = DB::table('documentos')->where('entidad', 'SUNAT')
+            ->whereIn('cliente_id', $this->clientes($request)->select('id'))->find($id);
+        abort_unless($doc, 404);
+        return $doc;
+    }
+
+    public function detalle(Request $request, int $id)
+    {
+        $doc = $this->documento($request, $id);
+        $cliente = $this->clientes($request)->where('id', $doc->cliente_id)->value('nombre');
+        $detalle = DB::table('documento_detalles')->where('documento_id', $id)->first();
+        $archivos = DB::table('documento_archivos')->where('documento_id', $id)->get(['id','nombre','bytes']);
+        $importar = $request->user()->admin && SunatController::habilitado();
+        return response()->view('detalle', compact('doc','cliente','detalle','archivos','importar'))
+            ->header('Cache-Control','private, no-store');
+    }
+
+    public function archivo(Request $request, int $id, int $archivo)
+    {
+        $this->documento($request, $id);
+        $file = DB::table('documento_archivos')->where('documento_id', $id)->find($archivo);
+        abort_unless($file, 404);
+        $bytes = base64_decode($file->contenido, true);
+        abort_unless($bytes !== false && hash_equals($file->sha256, hash('sha256', $bytes)), 409);
+        $pdf = str_starts_with($bytes, '%PDF-') && str_ends_with(strtolower($file->nombre), '.pdf');
+        $inline = $pdf && $request->boolean('ver');
+        $response = response($bytes, 200, ['Content-Type'=>$pdf ? 'application/pdf' : 'application/octet-stream',
+            'Cache-Control'=>'private, no-store', 'X-Content-Type-Options'=>'nosniff']);
+        $fallback = preg_replace('/[^\x20-\x7e]|%/', '_', $file->nombre);
+        $response->headers->set('Content-Disposition', $response->headers->makeDisposition(
+            $inline ? 'inline' : 'attachment', $file->nombre, $fallback));
+        return $response;
+    }
+
     public function index(Request $request)
     {
         $editar = $request->routeIs('clientes.editar');

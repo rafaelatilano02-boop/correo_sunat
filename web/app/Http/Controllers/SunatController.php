@@ -61,7 +61,23 @@ class SunatController extends Controller
         return back()->with($code === 0 ? 'estado' : 'aviso', self::mensaje($code));
     }
 
-    public static function ejecutar(int $id, int $admin, bool $asistida = false): int
+    public function importar(Request $request, int $id)
+    {
+        abort_unless($request->user()->admin && self::habilitado(), 403);
+        $doc = DB::table('documentos')->where('entidad', 'SUNAT')->find($id);
+        abort_unless($doc && DB::table('clientes')->whereNull('archivado_at')->whereNotNull('clave_sol_enc')
+            ->where('id', $doc->cliente_id)->exists(), 404);
+        set_time_limit(0);
+        $code = self::ejecutar($doc->cliente_id, $request->user()->id, $request->boolean('asistida'), $id);
+        return redirect('/documentos/'.$id)->with($code === 0 ? 'estado' : 'aviso', match ($code) {
+            0 => 'Contenido importado.',
+            11 => 'No se pudo confirmar el detalle en SUNAT. Se conservó el contenido anterior.',
+            12 => 'Importación parcial. No se recuperaron todos los adjuntos.',
+            default => self::mensaje($code),
+        });
+    }
+
+    public static function ejecutar(int $id, int $admin, bool $asistida = false, ?int $documento = null): int
     {
         $root = dirname(base_path());
         $python = $root.'/.venv/'.(PHP_OS_FAMILY === 'Windows' ? 'Scripts/python.exe' : 'bin/python');
@@ -73,7 +89,7 @@ class SunatController extends Controller
             ? array_intersect_key(DB::connection()->getConfig(), array_flip(['host','port','database','username','password']))
             : null;
         $process->setInput(json_encode(['id'=>$id, 'admin'=>$admin, 'mariadb'=>$db,
-            'assisted'=>$asistida, 'key'=>base64_encode(self::key())], JSON_THROW_ON_ERROR));
+            'documento'=>$documento, 'assisted'=>$asistida, 'key'=>base64_encode(self::key())], JSON_THROW_ON_ERROR));
         $process->setTimeout(900);
         $process->disableOutput();
         try {

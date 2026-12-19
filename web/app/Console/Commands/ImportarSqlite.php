@@ -23,7 +23,8 @@ class ImportarSqlite extends Command
         }
         config(['database.connections.origen'=>['driver'=>'sqlite','database'=>$ruta,'prefix'=>'']]);
         $origen = DB::connection('origen');
-        $tablas = ['users','clientes','asignaciones','documentos','documento_etiquetas','revisiones','cambios_cliente'];
+        $tablas = ['users','clientes','asignaciones','documentos','documento_etiquetas','revisiones','cambios_cliente',
+            'documento_detalles','documento_archivos'];
         $tabla = 'origen';
         try {
             $origen->statement('PRAGMA query_only = ON');
@@ -41,7 +42,7 @@ class ImportarSqlite extends Command
             $key = hash_hkdf('sha256', app('encrypter')->getKey(), 32, 'signum-web-sol-v1');
             foreach ($tablas as $tabla) {
                 $n = 0;
-                foreach ($origen->table($tabla)->orderBy('rowid')->lazy(250) as $fila) {
+                foreach ($origen->table($tabla)->orderBy('rowid')->lazy($tabla === 'documento_archivos' ? 1 : 250) as $fila) {
                     if ($tabla === 'clientes' && $fila->clave_sol_enc !== null) {
                         $raw = base64_decode(substr($fila->clave_sol_enc, 3), true);
                         if (!str_starts_with($fila->clave_sol_enc, 'v1:') || !$raw || strlen($raw) < 29

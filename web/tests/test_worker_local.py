@@ -109,4 +109,14 @@ echo $worker->run();
                 self.assertEqual(conn.execute("SELECT estado,nuevas FROM revisiones ORDER BY id").fetchall(),
                                  [('parcial',2),('parcial',0)])
                 self.assertEqual(conn.execute("SELECT count(*),count(lector_id) FROM documentos").fetchone(), (2,1))
+                import hashlib
+                pdf = b'%PDF-1.4\n%%EOF'
+                file = ('aviso.pdf',hashlib.sha256(pdf).hexdigest(),len(pdf),base64.b64encode(pdf).decode())
+                with patch('web.detalle.importar',return_value=('Detalle',[file],False)) as importar:
+                    for _ in range(2):
+                        self.assertEqual(sunat_local.ejecutar(dict(payload,documento=1)),0)
+                    self.assertEqual(importar.call_args.args[-1],('mensajes','1'))
+                self.assertEqual(conn.execute('SELECT count(*) FROM documento_archivos').fetchone()[0],1)
+                self.assertEqual(conn.execute('SELECT cuerpo FROM documento_detalles').fetchone()[0],'Detalle')
+                self.assertEqual(conn.execute('SELECT lector_id FROM documentos WHERE id=1').fetchone()[0],1)
                 conn.close()

@@ -104,6 +104,34 @@ class ExampleTest extends TestCase
         }
     }
 
+    public function test_detalle_privado_y_archivos(): void
+    {
+        $admin = User::factory()->create(['admin'=>true]);
+        $equipo = User::factory()->create();
+        $otro = User::factory()->create();
+        $this->actingAs($admin)->post('/clientes', ['ruc'=>'00000000099','trabajador'=>$equipo->id])->assertRedirect();
+        foreach ([1,2] as $id) {
+            DB::table('documentos')->insert(['cliente_id'=>1,'bandeja'=>'notificaciones','codigo'=>'m'.$id,'asunto'=>'Prueba']);
+        }
+        $pdf = "%PDF-1.4\n%%EOF";
+        DB::table('documento_detalles')->insert(['documento_id'=>1,'cuerpo'=>'<script>prueba()</script>',
+            'importado_at'=>now(),'incompleto'=>false]);
+        DB::table('documento_archivos')->insert(['documento_id'=>1,'nombre'=>'aviso.pdf',
+            'sha256'=>hash('sha256',$pdf),'bytes'=>strlen($pdf),'contenido'=>base64_encode($pdf)]);
+        $url = '/documentos/1/archivos/1';
+        $this->actingAs($equipo)->get('/')->assertSee('/documentos/1');
+        $this->get('/documentos/1')->assertOk()->assertSee('&lt;script&gt;',false)->assertSee('Ver PDF');
+        $this->get($url)->assertDownload('aviso.pdf')->assertContent($pdf);
+        $this->get($url.'?ver=1')->assertHeader('Content-Type','application/pdf');
+        $this->get('/documentos/2/archivos/1')->assertNotFound();
+        $this->assertDatabaseHas('documentos',['id'=>1,'leido_at'=>null]);
+        $this->post('/documentos/1/importar')->assertForbidden();
+        $this->actingAs($otro)->get($url)->assertNotFound();
+        $this->get('/documentos/1')->assertNotFound();
+        $this->actingAs($admin)->delete('/clientes/1')->assertRedirect();
+        $this->get($url)->assertNotFound();
+    }
+
     public function test_equipo_y_auditoria(): void
     {
         $admin = User::factory()->create(['admin'=>true]);
