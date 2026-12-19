@@ -1,0 +1,17 @@
+**
+!requirements.txt
+!src/**/*.py
+!web/sunat_local.py
+!web/app/**/*.php
+!web/artisan
+!web/bootstrap/*.php
+!web/composer.json
+!web/composer.lock
+!web/config/*.php
+!web/database/migrations/*.php
+!web/public/*.php
+!web/public/.htaccess
+!web/public/panel.css
+!web/public/panel.js
+!web/resources/views/*.blade.php
+!web/routes/*.php

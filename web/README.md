@@ -2,7 +2,7 @@
 
 En esta PC abre `web/iniciar_web.cmd`. El primer arranque solicita el correo del administrador y una contraseña propia de 12 caracteres como mínimo, con confirmación. Cuando la consola indique que el servidor está listo, abre http://127.0.0.1:8183. Para detenerlo usa Ctrl+C. No se necesita Docker.
 
-El lanzador configura Laravel en production, depuración desactivada y sesiones cifradas. Usa el servidor integrado de PHP solo en loopback. No lo expongas a la red ni a Internet. Es una instalación de uso local, pendiente de validación en SOL. No es el servidor de producción del VPS.
+El lanzador configura Laravel en production, depuración desactivada y sesiones cifradas. Usa el servidor integrado de PHP solo en loopback. No lo expongas a la red ni a Internet. El usuario confirmó que la sincronización real funciona en esta instalación local. No es el servidor de producción del VPS.
 
 ## Trabajadores y actividad
 
@@ -47,11 +47,11 @@ Pulsa una etiqueta bajo el asunto o elige una en «Todas las etiquetas». Se fil
 
 Desde web ejecuta `php -d extension=pdo_sqlite -d extension=sqlite3 vendor/bin/phpunit` en Laragon. Desde la raíz ejecuta `.venv\Scripts\python.exe -m unittest web.tests.test_worker_local` con PHP en PATH. Las pruebas usan datos ficticios en bases temporales.
 
-Docker Compose sigue siendo un entorno aislado de desarrollo en el puerto 8182, sin worker ni conexión SUNAT habilitada. No lo uses para clientes reales. Falta migrar a MariaDB y preparar el despliegue en Contabo.
+Docker Compose sigue siendo un entorno aislado de desarrollo en el puerto 8182, sin worker ni conexión SUNAT habilitada. No lo uses para clientes reales. La [guía de MariaDB](../deploy/ENSAYO.md) describe el ensayo independiente en el puerto 8184. Sigue pendiente desplegar en Contabo.
 
 ## Cola web del VPS
 
-Preparación para Linux. No se instaló Cron ni se inició la cola. El worker actual requiere el archivo web/database/signum.sqlite compartido, las migraciones aplicadas, el entorno Python del proyecto y Chromium. Adaptar y probar el worker antes de pasar a MariaDB. No ejecutar además deploy/sunat.crontab para las mismas cuentas.
+Preparación para Linux. No se instaló Cron ni se inició la cola. El worker admite SQLite local o MariaDB por TCP con DB_CONNECTION=mariadb, DB_COLLATION=utf8mb4_bin y SIGNUM_WEB_MARIADB=true. Requiere migraciones, entorno Python y Chromium. No ejecutar además deploy/sunat.crontab para las mismas cuentas.
 
 1. Mantener SIGNUM_VPS_SYNC=false hasta autorizar la puesta en marcha. Configurar APP_ENV=production, APP_DEBUG=false, SIGNUM_SUNAT_LOCAL=true, SIGNUM_VPS_ADMIN_ID con el ID interno del administrador responsable, CACHE_STORE=database y DB_QUEUE_RETRY_AFTER=1000. Compartir base, clave de aplicación y directorio de bloqueos entre procesos.
 2. En el VPS autorizado, poner SIGNUM_VPS_SYNC=true, actualizar la caché de configuración y verificar con `php artisan schedule:list` desde web. Ejecutar `php artisan schedule:run` cada minuto con un solo programador. Laravel despacha cada 15 minutos. SOL puede abrir el primer documento de cada página.

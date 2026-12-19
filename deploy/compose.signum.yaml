@@ -1,0 +1,62 @@
+name: signum-ensayo
+x-app: &app
+  image: signum-ensayo:local
+  environment:
+    HOME: /opt/signum/web/storage
+    XDG_CONFIG_HOME: /opt/signum/web/storage/.config
+    XDG_CACHE_HOME: /opt/signum/web/storage/.cache
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_KEY: ${SIGNUM_APP_KEY:?Falta la clave del entorno de ensayo}
+    APP_URL: http://127.0.0.1:8184
+    DB_CONNECTION: mariadb
+    DB_HOST: db
+    DB_PORT: 3306
+    DB_DATABASE: signum
+    DB_USERNAME: signum
+    DB_PASSWORD: ${SIGNUM_DB_PASSWORD:?Falta la contraseña de ensayo}
+    DB_COLLATION: utf8mb4_bin
+    SESSION_DRIVER: database
+    SESSION_ENCRYPT: "true"
+    CACHE_STORE: database
+    DB_QUEUE_RETRY_AFTER: 1000
+    SIGNUM_WEB_MARIADB: "true"
+    SIGNUM_SUNAT_LOCAL: "false"
+    SIGNUM_VPS_SYNC: "false"
+    LOG_CHANNEL: stderr
+  volumes:
+    - locks:/opt/signum/storage/locks
+  depends_on:
+    db:
+      condition: service_healthy
+services:
+  db:
+    image: mariadb:10.6
+    environment:
+      MARIADB_DATABASE: signum
+      MARIADB_USER: signum
+      MARIADB_PASSWORD: ${SIGNUM_DB_PASSWORD:?Falta la contraseña de ensayo}
+      MARIADB_ROOT_PASSWORD: ${SIGNUM_ROOT_PASSWORD:?Falta la contraseña administrativa de ensayo}
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MARIADB_PASSWORD mariadb -u signum signum -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  web:
+    <<: *app
+    build:
+      context: ..
+      dockerfile: deploy/signum.Dockerfile
+    ports:
+      - "127.0.0.1:8184:80"
+  cola:
+    <<: *app
+    profiles: ["cola"]
+    user: www-data
+    command: ["php","artisan","queue:work","database","--queue=sunat","--tries=1","--timeout=930","--sleep=3"]
+    stop_grace_period: 16m
+volumes:
+  database:
+  locks:

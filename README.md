@@ -10,7 +10,7 @@ Consulta el [PRD y avance por fases](PRD.md).
 | Escritorio | `iniciar_panel.cmd` | MariaDB y `.env` de la raíz |
 | Docker Compose | Entorno experimental de desarrollo en 8182 | Volumen aparte, sin conexión SUNAT |
 
-La web permite registrar y archivar clientes, restaurarlos desde Configuración, gestionar trabajadores desde Configuración, asignarles clientes y consultar las dos bandejas. El administrador puede sincronizar manualmente o con verificación. La primera lectura se comparte con el equipo y conserva el autor y la hora. Está pendiente confirmar el resultado de una sincronización real desde la web tras corregir el error de Windows 10106.
+La web permite registrar y archivar clientes, restaurarlos desde Configuración, gestionar trabajadores desde Configuración, asignarles clientes y consultar las dos bandejas. El administrador puede sincronizar manualmente o con verificación. La primera lectura se comparte con el equipo y conserva el autor y la hora. El usuario confirmó la sincronización real desde la web local. La [fase 4](deploy/ENSAYO.md) se prueba por separado con MariaDB y datos ficticios.
 
 ### Retomar la web en otra PC
 

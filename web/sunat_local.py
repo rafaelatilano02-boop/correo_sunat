@@ -1,4 +1,4 @@
-"""Sincronización exclusiva de la BD de Signum Web local."""
+"""Sincronización de Signum Web en SQLite o MariaDB."""
 import json
 import os
 import sqlite3
@@ -7,44 +7,76 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from filelock import FileLock, Timeout
+import pymysql
+from contextlib import contextmanager
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "web/database/signum.sqlite"
 
 
+@contextmanager
+def conexion(db):
+    if db is None:
+        conn = sqlite3.connect(DB.as_uri()+"?mode=rw", uri=True, timeout=10)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys=ON")
+    else:
+        conn = pymysql.connect(host=db["host"], port=int(db["port"]), user=db["username"],
+            password=db["password"], database=db["database"], charset="utf8mb4", autocommit=True,
+            sql_mode="STRICT_ALL_TABLES", connect_timeout=10, read_timeout=30, write_timeout=30)
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
 def guardar(conn, cliente, admin, filas, motivo):
+    maria = isinstance(conn, pymysql.connections.Connection)
+    cur = conn.cursor()
+
+    def ejecutar_sql(sql, args):
+        cur.execute(sql.replace("?", "%s") if maria else sql, args)
+        return cur
+
     altas = 0
-    with conn:
-        conn.execute("BEGIN IMMEDIATE")
-        if not conn.execute("SELECT 1 FROM clientes WHERE id=? AND archivado_at IS NULL", (cliente,)).fetchone():
+    try:
+        cur.execute("START TRANSACTION" if maria else "BEGIN IMMEDIATE")
+        lock = " FOR UPDATE" if maria else ""
+        if not ejecutar_sql("SELECT 1 FROM clientes WHERE id=? AND archivado_at IS NULL"+lock, (cliente,)).fetchone():
             raise ValueError("cliente_inactivo")
         for row in filas:
             identity = (cliente, "SUNAT", row["tipo_bandeja"], row["code"])
             data = (row["subject"], row["date"].isoformat(" ") if row["date"] else None,
                     row["raw"], int(row["attached"]), row["status"])
-            cur = conn.execute("""INSERT INTO documentos
-                (cliente_id, entidad, bandeja, codigo, asunto, fecha, fecha_texto, adjunto, estado_lectura)
-                VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(cliente_id,entidad,bandeja,codigo) DO NOTHING""",
-                identity + data)
-            if cur.rowcount:
+            existing = ejecutar_sql("""SELECT id FROM documentos WHERE cliente_id=? AND entidad=?
+                       AND bandeja=? AND codigo=?""", identity).fetchone()
+            if not existing:
+                ejecutar_sql("""INSERT INTO documentos
+                    (cliente_id, entidad, bandeja, codigo, asunto, fecha, fecha_texto, adjunto, estado_lectura)
+                    VALUES (?,?,?,?,?,?,?,?,?)""", identity + data)
+                doc_id = cur.lastrowid
                 altas += 1
             else:
-                conn.execute("""UPDATE documentos SET asunto=?, fecha=?, fecha_texto=?, adjunto=?,
+                doc_id = existing[0]
+                ejecutar_sql("""UPDATE documentos SET asunto=?, fecha=?, fecha_texto=?, adjunto=?,
                     estado_lectura=coalesce(?,estado_lectura)
                     WHERE cliente_id=? AND entidad=? AND bandeja=? AND codigo=?""", data + identity)
             # Solo reemplazar etiquetas de filas observadas. Conservar las de páginas pendientes.
             if row.get("etiquetas") is not None:
-                doc_id = cur.lastrowid if cur.rowcount else conn.execute(
-                    """SELECT id FROM documentos WHERE cliente_id=? AND entidad=?
-                       AND bandeja=? AND codigo=?""", identity).fetchone()[0]
-                conn.execute("DELETE FROM documento_etiquetas WHERE documento_id=?", (doc_id,))
-                conn.executemany(
-                    "INSERT INTO documento_etiquetas(documento_id,nombre,color) VALUES (?,?,?)",
-                    [(doc_id, name, color) for name, color in row["etiquetas"].items()])
+                ejecutar_sql("DELETE FROM documento_etiquetas WHERE documento_id=?", (doc_id,))
+                for name, color in row["etiquetas"].items():
+                    ejecutar_sql("INSERT INTO documento_etiquetas(documento_id,nombre,color) VALUES (?,?,?)",
+                                 (doc_id, name, color))
         estado = ("parcial" if filas else "error") if motivo else "ok"
-        conn.execute("""INSERT INTO revisiones (cliente_id,user_id,fecha,estado,motivo,nuevas)
+        ejecutar_sql("""INSERT INTO revisiones (cliente_id,user_id,fecha,estado,motivo,nuevas)
             VALUES (?,?,?,?,?,?)""", (cliente, admin, datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
                                      estado, motivo, altas))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cur.close()
 
 
 def ejecutar(payload):
@@ -52,17 +84,19 @@ def ejecutar(payload):
                       PYTHON_DOTENV_DISABLED="1", SUNAT_LOGIN_URL="", SUNAT_ALLOW_AUTO_PREVIEW="True")
     from src.scraper.base_provider import Options, PortalError
     from src.scraper.providers.sunat_buzon import Sunat
-    from contextlib import closing
-
-    with closing(sqlite3.connect(DB.as_uri()+"?mode=rw", uri=True, timeout=10)) as conn:
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys=ON")
-        row = conn.execute("""SELECT ruc, usuario_sol, clave_sol_enc, 0 AS pdf FROM clientes
+    db = payload.get("mariadb")
+    with conexion(db) as conn:
+        sql = """SELECT ruc, usuario_sol, clave_sol_enc, 0 AS pdf FROM clientes
             WHERE id=? AND archivado_at IS NULL AND clave_sol_enc IS NOT NULL
-            AND EXISTS(SELECT 1 FROM users WHERE id=? AND admin=1)""",
-            (payload["id"], payload["admin"])).fetchone()
-        if not row:
+            AND EXISTS(SELECT 1 FROM users WHERE id=? AND admin=1 AND activo=1)"""
+        cur = conn.cursor()
+        cur.execute(sql.replace("?", "%s") if db is not None else sql, (payload["id"], payload["admin"]))
+        values = cur.fetchone()
+        if not values:
             return 2
+        row = dict(zip([col[0] for col in cur.description], values))
+    # No mantener una conexión abierta durante la navegación.
+    if row:
         locks = ROOT / "storage/locks"
         locks.mkdir(parents=True, exist_ok=True)
         with FileLock(locks / f"sunat_{row['ruc']}.lock", timeout=0):
@@ -77,8 +111,9 @@ def ejecutar(payload):
             if opts.warnings and not motivo:
                 motivo = "contador_sol_inconsistente"
             try:
-                guardar(conn, payload["id"], payload["admin"], opts.rows, motivo)
-            except sqlite3.Error:
+                with conexion(db) as destino:
+                    guardar(destino, payload["id"], payload["admin"], opts.rows, motivo)
+            except (sqlite3.Error, pymysql.MySQLError):
                 return 6
             return 4 if motivo else 0
 
@@ -88,7 +123,7 @@ if __name__ == "__main__":
         sys.exit(ejecutar(json.load(sys.stdin)))
     except Timeout:
         sys.exit(3)
-    except sqlite3.Error:
+    except (sqlite3.Error, pymysql.MySQLError):
         sys.exit(5)
     except ImportError:
         sys.exit(8)

@@ -10,8 +10,15 @@ class SunatController extends Controller
 {
     public static function habilitado(): bool
     {
-        return config('signum.sunat') && app()->environment('production')
-            && config('database.default') === 'sqlite'
+        if (!config('signum.sunat') || !app()->environment('production')) {
+            return false;
+        }
+        if (config('database.default') === 'mariadb') {
+            $db = DB::connection()->getConfig();
+            return config('signum.mariadb') && empty($db['unix_socket']) && empty($db['prefix'])
+                && is_string($db['host']) && $db['collation'] === 'utf8mb4_bin';
+        }
+        return config('database.default') === 'sqlite'
             && realpath(DB::connection()->getDatabaseName()) === realpath(database_path('signum.sqlite'))
             && is_file(database_path('signum.sqlite'));
     }
@@ -62,7 +69,10 @@ class SunatController extends Controller
             return 10;
         }
         $process = new Process([$python, '-m', 'web.sunat_local'], $root, self::entornoWorker());
-        $process->setInput(json_encode(['id'=>$id, 'admin'=>$admin,
+        $db = config('database.default') === 'mariadb'
+            ? array_intersect_key(DB::connection()->getConfig(), array_flip(['host','port','database','username','password']))
+            : null;
+        $process->setInput(json_encode(['id'=>$id, 'admin'=>$admin, 'mariadb'=>$db,
             'assisted'=>$asistida, 'key'=>base64_encode(self::key())], JSON_THROW_ON_ERROR));
         $process->setTimeout(900);
         $process->disableOutput();

@@ -4,13 +4,13 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
-Implementada con pruebas locales. Falta validación real autorizada desde Laravel.
+Implementada. El usuario confirmó que la sincronización real funciona desde la web local.
 
 - Identificar altas por cliente, entidad, bandeja y código. Importarlas sin leer y sin aviso enviado. Repetir una revisión debe conservar lecturas y evitar duplicados.
 - Mostrar etiquetas y colores, combinar filtros y permitir marcar toda la carpeta como leída sin afectar documentos posteriores ni otras carpetas.
 - Conservar el avance parcial. Si el contador muestra documentos y aparece «Sin registros», esperar la carga y reportar el fallo si persiste.
 - Evidencia simulada en tests/test_paginacion.py, web/tests/test_worker_local.py y web/tests/Feature/ExampleTest.php. Incluye dos carpetas vacías, solo Mensajes, cambio de frame, página incompleta y carga tardía.
-- Pendiente contrastar recuentos, etiquetas, colores y segunda sincronización en SOL. Validar adjuntos por separado. La web no descarga PDF.
+- La confirmación general no documenta casos individuales de recuentos, etiquetas o colores. Validar adjuntos por separado. La web no descarga PDF.
 
 ## Fase 2 · Administración
 
@@ -30,10 +30,19 @@ Preparada y probada con datos ficticios. Desactivada en Windows y sin despliegue
 - Cada 15 minutos Laravel encola una revisión por cliente activo con credenciales y sin error pendiente. El intervalo indica cuándo se buscan trabajos, no cuándo terminará cada revisión.
 - Mantener un solo trabajo pendiente o activo por cliente. Volver a comprobar permisos y estado antes de iniciar Python. No incluir credenciales en la cola.
 - Conservar el avance parcial. Una revisión con estado error pausa al cliente hasta una revisión manual sin error. Registrar fallos del proceso y evitar reintentos inmediatos.
-- Evidencia en web/tests/Feature/RevisionProgramadaTest.php. Pendiente probar Linux, supervisión del proceso, duración y volumen de la cola en el VPS. El worker web aún requiere SQLite.
+- Evidencia en web/tests/Feature/RevisionProgramadaTest.php. Pendiente probar Linux, supervisión del proceso, duración y volumen de la cola en el VPS.
+
+## Fase 4 · MariaDB y preparación del VPS
+
+En curso. La instalación de Windows conserva SQLite. Sin cambios en Contabo, QPOS, DNS ni Cron.
+
+- Imagen Docker construida y comprobada con web/tests/ensayo_compose.py. Se validaron las migraciones de Laravel, la pantalla de ingreso, Chromium con una página ficticia y la ausencia de programación automática.
+
+- Importar una copia SQLite en MariaDB vacía, preservar identificadores, credenciales cifradas, asignaciones y lecturas. Comprobar la clave y ensayar antes de confirmar. Excluir sesiones y trabajos pendientes.
+- Ensayo local en Docker con MariaDB 10.5 y 10.6 superado. Por versión se migraron 100 clientes ficticios y se hicieron 101 revisiones simuladas. Se verificaron 300 documentos, 300 etiquetas, cero altas al repetir y restauración del respaldo en otra base.
+- Falta validar la cola y los tiempos reales del navegador en Linux, la capacidad compartida del VPS, HTTPS, monitoreo, respaldos externos cifrados y recuperación antes de migrar clientes reales. Ver [guía de ensayo](deploy/ENSAYO.md).
 
 ## Etapas posteriores
 
-4. Validar migración a MariaDB, capacidad, copias y restauración antes del despliegue.
 5. Probar SUNAFIL en modo resumen con autorización independiente.
 6. Enviar avisos móviles sin duplicados y sin modificar lecturas. Definir el tratamiento del historial inicial.
