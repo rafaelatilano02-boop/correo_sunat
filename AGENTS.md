@@ -4,6 +4,8 @@ Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio d
 
 ## Retomar la web Laravel
 
+- Decisión de despliegue vigente. Contabo será una instalación nueva con MariaDB vacía, volumen propio, APP_KEY nueva y un administrador creado en el VPS. No copiar la base, el archivo .env, los clientes, usuarios, credenciales SOL, documentos, adjuntos ni lecturas de Windows. El registro de clientes comenzará desde cero. Conservar intacta la instalación local. No ejecutar signum:importar-sqlite ni cargar la demo en producción.
+
 - El administrador sincroniza clientes individuales o seleccionados desde el panel. Mantener la transmisión de progreso limitada a etapas y recuentos. Para probar usar web.tests.test_lote con servidor, base y entorno Python temporales. No sustituir el worker mediante PYTHONPATH. El proceso debe comprobar que la ruta SQLite que le pasa Laravel coincide con su base antes de acceder a ella. Nunca usar credenciales reales en pruebas.
 
 - Fase 2 implementada y probada en SQLite. Al iniciar cada avance, leer README.md, AGENTS.md, web/README.md y PRD.md y revisar los pendientes anteriores. La edición administrativa de clientes activos conserva el RUC y las lecturas. La migración de `cambios_cliente` registra solo administrador, cliente, fecha y campos editados. Consulta [PRD.md](PRD.md) para los pendientes.

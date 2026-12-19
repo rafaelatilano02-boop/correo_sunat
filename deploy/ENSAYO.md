@@ -33,9 +33,11 @@ curl -fsS http://127.0.0.1:8184/up
 compose exec --user www-data web php artisan schedule:list
 ```
 
-Crear el administrador solo si el ensayo empieza sin importación. Para detener, usar `compose down` conservando los volúmenes. El perfil cola queda apagado. La imagen contiene PHP, Python y Chromium. El entorno de ensayo no se expone a Internet.
+Crear el administrador del ensayo en la base vacía. Para detener, usar `compose down` conservando los volúmenes. El perfil cola queda apagado. La imagen contiene PHP, Python y Chromium. El entorno de ensayo no se expone a Internet.
 
-## Procedimiento de migración
+## Ensayo opcional de migración con datos ficticios
+
+Este procedimiento queda fuera del despliegue en Contabo. Contabo será una instalación nueva con MariaDB vacía, volumen propio, APP_KEY nueva y un administrador creado en el VPS. No copiar la base, el archivo .env, los clientes, usuarios, credenciales SOL, documentos, adjuntos ni lecturas de Windows. El registro de clientes comenzará desde cero. Conservar intacta la instalación local.
 
 1. Detener escritores, vaciar la cola y hacer una copia coherente con la función de respaldo de SQLite. Mantener la base original intacta y guardar su APP_KEY por un canal privado separado. Nunca copiar el archivo en caliente sin incorporar el WAL.
 2. Preparar una base MariaDB dedicada, vacía y con migraciones de Laravel actualizadas. Usar InnoDB, modo estricto, DB_CONNECTION=mariadb y DB_COLLATION=utf8mb4_bin. Mantener la zona horaria UTC. Emplear la misma APP_KEY del origen, sin caché de configuración antigua. Mantener SIGNUM_VPS_SYNC y SIGNUM_SUNAT_LOCAL desactivados.

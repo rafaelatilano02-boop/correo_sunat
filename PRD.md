@@ -41,9 +41,9 @@ En curso. La instalación de Windows conserva SQLite. Sin cambios en Contabo, QP
 
 - Imagen Docker construida y comprobada con web/tests/ensayo_compose.py. Se validaron las migraciones de Laravel, la pantalla de ingreso, Chromium con una página ficticia y la ausencia de programación automática.
 
-- Importar una copia SQLite en MariaDB vacía, preservar identificadores, credenciales cifradas, asignaciones y lecturas. Comprobar la clave y ensayar antes de confirmar. Excluir sesiones y trabajos pendientes.
+- Contabo será una instalación nueva con MariaDB vacía, volumen propio, APP_KEY nueva y un administrador creado en el VPS. No copiar la base, el archivo .env, los clientes, usuarios, credenciales SOL, documentos, adjuntos ni lecturas de Windows. El registro de clientes comenzará desde cero. Conservar intacta la instalación local. Antes del primer registro verificar que solo exista el administrador nuevo y que clientes, documentos y adjuntos estén vacíos.
 - Ensayo local en Docker con MariaDB 10.5 y 10.6 superado. Por versión se migraron 100 clientes ficticios y se hicieron 101 revisiones simuladas. Se verificaron 300 documentos, 300 etiquetas, cero altas al repetir y restauración del respaldo en otra base.
-- Falta validar la cola y los tiempos reales del navegador en Linux, la capacidad compartida del VPS, HTTPS, monitoreo, respaldos externos cifrados y recuperación antes de migrar clientes reales. Ver [guía de ensayo](deploy/ENSAYO.md).
+- Falta validar la cola y los tiempos reales del navegador en Linux, la capacidad compartida del VPS, HTTPS, monitoreo, respaldos externos cifrados y recuperación antes de registrar clientes en producción. Ver [guía de ensayo](deploy/ENSAYO.md).
 
 ## Etapas posteriores
 
