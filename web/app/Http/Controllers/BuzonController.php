@@ -30,9 +30,36 @@ class BuzonController extends Controller
         $doc = $this->documento($request, $id);
         $cliente = $this->clientes($request)->where('id', $doc->cliente_id)->value('nombre');
         $detalle = DB::table('documento_detalles')->where('documento_id', $id)->first();
-        $archivos = DB::table('documento_archivos')->where('documento_id', $id)->orderBy('id')->get(['id','nombre','bytes','origen']);
+        $archivos = DB::table('documento_archivos')->where('documento_id', $id)->orderBy('id')->get(['id','nombre','bytes','origen','sha256']);
+        $parrafos = [];
+        $enlazados = [];
+        if ($detalle) {
+            $porHash = $archivos->keyBy('sha256');
+            $enlaces = json_decode($detalle->enlaces ?? '[]', true) ?: [];
+            $bloques = preg_split('/\n(?:[\r\h\x{200B}\x{FEFF}]*\n)+/u', $detalle->cuerpo, -1,
+                PREG_SPLIT_NO_EMPTY | PREG_SPLIT_OFFSET_CAPTURE);
+            foreach ($bloques as [$texto, $inicio]) {
+                $partes = [];
+                $cursor = 0;
+                foreach ($enlaces as [$pos, $largo, $hash]) {
+                    $offset = $pos - $inicio;
+                    $archivo = $porHash->get($hash);
+                    if (!$archivo || $offset < $cursor || $largo <= 0 || $offset + $largo > strlen($texto)) {
+                        continue;
+                    }
+                    $partes[] = [substr($texto, $cursor, $offset - $cursor), null];
+                    $partes[] = [substr($texto, $offset, $largo), $archivo->id];
+                    $enlazados[$archivo->id] = true;
+                    $cursor = $offset + $largo;
+                }
+                $partes[] = [substr($texto, $cursor), null];
+                $parrafos[] = array_map(static fn ($parte) => [
+                    preg_replace('/[\h\x{200B}\x{FEFF}]+/u', ' ', $parte[0]), $parte[1]
+                ], $partes);
+            }
+        }
         $importar = $request->user()->admin && SunatController::habilitado();
-        return response()->view('detalle', compact('doc','cliente','detalle','archivos','importar'))
+        return response()->view('detalle', compact('doc','cliente','detalle','archivos','importar','parrafos','enlazados'))
             ->header('Cache-Control','private, no-store');
     }
 

@@ -124,7 +124,15 @@ class ExampleTest extends TestCase
         $this->get('/documentos/1')->assertOk()->assertSee('&lt;script&gt;',false)->assertSee('Ver PDF')->assertSee('Adjunto del correo')
             ->assertSee("<p>Primer párrafo</p>\n<p>&lt;script&gt;",false);
         DB::table('documento_archivos')->where('id',1)->update(['origen'=>'enlace']);
-        $this->get('/documentos/1')->assertSee('Enlace del mensaje');
+        $this->get('/documentos/1')->assertSee('Enlace del mensaje')->assertSee('Descargar aviso.pdf');
+        $antes = "Resolución\n\nPulse aquí o ";
+        DB::table('documento_detalles')->where('documento_id',1)->update([
+            'cuerpo'=>$antes.'aquí para leer.',
+            'enlaces'=>json_encode([[strlen($antes),strlen('aquí'),hash('sha256',$pdf)]])
+        ]);
+        $this->get('/documentos/1')->assertOk()
+            ->assertSee('Pulse aquí o <a class="mail-download" href="'.$url.'" download',false)
+            ->assertSee('>aquí</a> para leer.',false)->assertDontSee('Descargar aviso.pdf');
         $this->get($url)->assertDownload('aviso.pdf')->assertContent($pdf);
         $this->get($url.'?ver=1')->assertHeader('Content-Type','application/pdf');
         $this->get('/documentos/2/archivos/1')->assertNotFound();

@@ -190,6 +190,8 @@ body.reader { display:block; overflow:auto; height:auto }
 .mail-file { min-width:0;font-size:14px }
 .mail-file b { padding:8px;background:#ffe8e6;color:#a32624;border-radius:6px;font-size:11px }
 .mail-detail a:hover { text-decoration:underline }
+.mail-text a.mail-download { display:inline; font-size:inherit; text-decoration:underline; text-underline-offset:3px }
+.mail-text a.mail-download:hover { text-decoration-thickness:2px }
 .mail-detail .archived { flex-wrap:wrap; padding:14px 0 }
 .mail-detail .actions { display:flex; gap:18px }
 .import-mail { margin-bottom:20px }

@@ -1,6 +1,8 @@
 """Importación individual por bandeja y código, independiente del barrido de altas."""
 import base64
 import hashlib
+import json
+import secrets
 import re
 import time
 from urllib.parse import urlsplit
@@ -88,6 +90,29 @@ def descargar(page, control):
                 p.close()
 
 
+def posicion_enlace(control, texto):
+    # Identificar la ocurrencia exacta aunque dos enlaces se llamen "aquí".
+    marca = secrets.token_hex(12)
+    marcado = control.evaluate("""(el, marca) => {
+        const inicio = document.createTextNode(marca), fin = document.createTextNode(marca);
+        try {
+            el.prepend(inicio);
+            el.append(fin);
+            return document.body.innerText;
+        } finally { inicio.remove(); fin.remove(); }
+    }""", marca)
+    partes = marcado.split(marca)
+    if len(partes) != 3 or ''.join(partes).strip() != texto:
+        return None
+    antes, etiqueta, _ = partes
+    visible = etiqueta.strip()
+    if not visible:
+        return None
+    prefijo = (antes + etiqueta[:etiqueta.index(visible)]).lstrip()
+    # PHP substr trabaja en bytes UTF-8.
+    return len(prefijo.encode()), len(visible.encode())
+
+
 def extraer(frame, row, item):
     if not oficial(frame.url) or row.get_attribute('id') != item['code']:
         raise PortalError('detalle_no_confirmado')
@@ -142,8 +167,11 @@ def extraer(frame, row, item):
         try:
             if row.evaluate("li => li.classList.contains('selected') && li.id", timeout=2000) != item['code']:
                 raise PortalError('detalle_no_confirmado')
+            posicion = posicion_enlace(n, text) if origen == 'enlace' else None
             file = descargar(frame.page, n)
-            files.setdefault(file[1], (*file, origen))
+            registro = files.setdefault(file[1], (*file, origen, []))
+            if posicion:
+                registro[5].append(posicion)
         except (Error, ValueError, OSError):
             partial = True
     return text, list(files.values()), partial
@@ -181,8 +209,10 @@ def guardar_detalle(conn, maria, cliente, documento, target, result):
             AND c.archivado_at IS NULL""" + (' FOR UPDATE' if maria else ''), (documento,cliente,*target)):
             raise PortalError('documento_no_disponible')
         sql('DELETE FROM documento_detalles WHERE documento_id=?', (documento,))
-        sql('INSERT INTO documento_detalles (documento_id,cuerpo,importado_at,incompleto,enlaces_revisados) VALUES (?,?,CURRENT_TIMESTAMP,?,1)',
-            (documento,cuerpo,int(partial)))
+        enlaces = sorted((inicio, largo, file[1]) for file in files if len(file)>5
+                         for inicio, largo in file[5])
+        sql('INSERT INTO documento_detalles (documento_id,cuerpo,importado_at,incompleto,enlaces_revisados,enlaces) VALUES (?,?,CURRENT_TIMESTAMP,?,1,?)',
+            (documento,cuerpo,int(partial),json.dumps(enlaces)))
         for file in files:
             if not sql('SELECT id FROM documento_archivos WHERE documento_id=? AND sha256=?', (documento,file[1])):
                 sql('INSERT INTO documento_archivos (documento_id,nombre,sha256,bytes,contenido,origen) VALUES (?,?,?,?,?,?)',

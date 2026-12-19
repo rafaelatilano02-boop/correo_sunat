@@ -12,7 +12,7 @@ Consulta el [PRD y avance por fases](PRD.md).
 
 La web permite registrar y archivar clientes, restaurarlos desde Configuración, gestionar trabajadores desde Configuración, asignarles clientes y consultar las dos bandejas. El administrador puede sincronizar manualmente o con verificación. La primera lectura se comparte con el equipo y conserva el autor y la hora. El usuario confirmó la sincronización real desde la web local. La [fase 4](deploy/ENSAYO.md) se prueba por separado con MariaDB y datos ficticios.
 
-Para [consultar el mensaje y sus adjuntos](web/README.md#mensaje-y-adjuntos), pulsa el asunto. La sincronización web importa el cuerpo y adjuntos pendientes en la misma sesión. SOL puede marcar como leídos los correos consultados. Se comprobó una notificación real con un PDF adjunto y un segundo PDF enlazado en el cuerpo.
+Para [consultar el mensaje y sus adjuntos](web/README.md#mensaje-y-adjuntos), pulsa el asunto. La sincronización web importa el cuerpo y adjuntos pendientes en la misma sesión. SOL puede marcar como leídos los correos consultados. Se comprobó una notificación real con un PDF adjunto y otro enlazado. El enlace en el texto descarga la copia privada del sistema.
 
 En la web, [Sincronizar todos](web/README.md#sincronizar-clientes) permite elegir clientes, seguir el avance y activar avisos de finalización. Al registrar o editar un cliente se define si es manual o se programa en el VPS.
 

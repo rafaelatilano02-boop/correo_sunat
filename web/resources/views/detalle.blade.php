@@ -18,14 +18,18 @@
 <div>Para <strong>{{ $cliente }}</strong></div>
 </div>
 @if($detalle)
-@php
-    $texto = preg_replace('/[\h\x{200B}\x{FEFF}]+/u', ' ', $detalle->cuerpo);
-    $texto = preg_replace('/ *\R */u', "\n", $texto);
-    $parrafos = preg_split('/\n{2,}/', trim($texto), -1, PREG_SPLIT_NO_EMPTY);
-@endphp
 <div class="mail-text">
 @foreach($parrafos as $parrafo)
-<p>{{ $parrafo }}</p>
+<p><?php foreach ($parrafo as [$segmento, $idArchivo]):
+    if ($idArchivo): ?><a class="mail-download" href="/documentos/{{ $doc->id }}/archivos/{{ $idArchivo }}" download title="Descargar archivo">{{ $segmento }}</a><?php
+    else: echo e($segmento);
+    endif;
+endforeach; ?></p>
+@endforeach
+@foreach($archivos as $file)
+@if($file->origen === 'enlace' && !isset($enlazados[$file->id]))
+<p><a class="mail-download" href="/documentos/{{ $doc->id }}/archivos/{{ $file->id }}" download>Descargar {{ $file->nombre }}</a></p>
+@endif
 @endforeach
 </div>
 <small>Importado el {{ \Carbon\Carbon::parse($detalle->importado_at,'UTC')->timezone('America/Lima')->format('d/m/Y H:i') }}</small>

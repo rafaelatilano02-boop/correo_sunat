@@ -18,14 +18,16 @@ class Detalle(unittest.TestCase):
                     return route.fulfill(body=b'%PDF-1.4\n'+path.encode()+b'\n%%EOF',content_type='application/pdf',
                         headers={'Content-Disposition':f'attachment; filename="{path[1:]}.pdf"'})
                 body = """<script>function descargarArchivo(){location.href='/segundo'}</script>
-                    <p>Contenido</p><a href="javascript:descargarArchivo()">Documento</a>
+                    <p>Contenido con tildes aquí</p>Pulse <a href="javascript:descargarArchivo()"><b>aquí</b></a>
                     <a href="/archivo" title="Descargar copia">Copia</a>"""
-                route.fulfill(content_type='text/html',body=html if path=='/' else body)
+                route.fulfill(content_type='text/html; charset=utf-8',body=html if path=='/' else body)
             page.route('**/*',responder)
             page.goto('https://e-menu.sunat.gob.pe/')
             text, files, partial = extraer(page.main_frame,page.locator('#m2'),dict(code='m2',attached=True))
             self.assertIn('Contenido',text)
             self.assertEqual([(f[0],f[4]) for f in files],[('archivo.pdf','adjunto'),('segundo.pdf','enlace')])
+            self.assertEqual(files[1][5],[(text.encode().rindex('aquí'.encode()),len('aquí'.encode()))])
+            self.assertEqual(len(files[0][5]),1)
             self.assertFalse(partial)
             browser.close()
 
