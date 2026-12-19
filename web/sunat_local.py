@@ -32,6 +32,15 @@ def guardar(conn, cliente, admin, filas, motivo):
                 conn.execute("""UPDATE documentos SET asunto=?, fecha=?, fecha_texto=?, adjunto=?,
                     estado_lectura=coalesce(?,estado_lectura)
                     WHERE cliente_id=? AND entidad=? AND bandeja=? AND codigo=?""", data + identity)
+            # Solo reemplazar etiquetas de filas observadas. Conservar las de páginas pendientes.
+            if row.get("etiquetas") is not None:
+                doc_id = cur.lastrowid if cur.rowcount else conn.execute(
+                    """SELECT id FROM documentos WHERE cliente_id=? AND entidad=?
+                       AND bandeja=? AND codigo=?""", identity).fetchone()[0]
+                conn.execute("DELETE FROM documento_etiquetas WHERE documento_id=?", (doc_id,))
+                conn.executemany(
+                    "INSERT INTO documento_etiquetas(documento_id,nombre,color) VALUES (?,?,?)",
+                    [(doc_id, name, color) for name, color in row["etiquetas"].items()])
         estado = ("parcial" if filas else "error") if motivo else "ok"
         conn.execute("""INSERT INTO revisiones (cliente_id,user_id,fecha,estado,motivo,nuevas)
             VALUES (?,?,?,?,?,?)""", (cliente, admin, datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),

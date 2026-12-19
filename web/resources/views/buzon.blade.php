@@ -109,7 +109,17 @@
 <p class="note {{ $revision->estado==='ok'?'':'warn' }}">Última revisión · {{ \Carbon\Carbon::parse($revision->fecha)->timezone('America/Lima')->format('d/m/Y H:i') }} · {{ $revision->estado }} · {{ $revision->nuevas }} nuevos · {{ $revision->motivo }}</p>
 @else<p class="status">Sin revisiones todavía</p>@endif
 @endif
-<div class="title"><h1>{{ ucfirst($bandeja) }}</h1><span class="pill">{{ $totales[$bandeja]??0 }} sin leer</span></div>
+<div class="title"><h1>{{ ucfirst($bandeja) }}</h1><span class="pill">{{ $totales[$bandeja]??0 }} sin leer</span>
+<button type="button" class="assisted" id="mark-all" @disabled(empty($totales[$bandeja]))>Marcar todos como leídos</button></div>
+<dialog id="confirm-read" aria-labelledby="read-heading">
+<h2 id="read-heading">¿Marcar todos como leídos?</h2>
+<strong>{{ $cliente->nombre }} · {{ ucfirst($bandeja) }}</strong>
+<p>Se marcarán los {{ $totales[$bandeja]??0 }} documentos pendientes de esta bandeja para todo el equipo, incluidas las demás páginas y los que no coinciden con los filtros. La lectura en SUNAT no cambia.</p>
+<form class="actions" action="/clientes/{{ $cliente->id }}/leer-todos" method="post">@csrf
+<input type="hidden" name="bandeja" value="{{ $bandeja }}">
+<input type="hidden" name="hasta" value="{{ $hasta }}">
+<button type="button" id="cancel-read" autofocus>Cancelar</button><button class="primary">Confirmar lectura</button>
+</form></dialog>
 <p class="status">Lectura compartida con el equipo asignado</p>
 <section class="card mailbox">
 <form class="toolbar" action="/">
@@ -117,6 +127,12 @@
 <input type="hidden" name="bandeja" value="{{ $bandeja }}">
 <input type="hidden" name="filtro" value="{{ request('filtro','todos') }}">
 <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#search"/></svg><input type="search" id="query" name="q" maxlength="150" aria-label="Buscar en la bandeja" placeholder="Buscar por asunto o fecha" value="{{ request('q') }}"></label>
+<select name="etiqueta" id="tag-filter" aria-label="Filtrar por etiqueta">
+<option value="">Todas las etiquetas</option>
+@foreach($etiquetas as $nombre)
+<option value="{{ $nombre }}" @selected(request('etiqueta')===$nombre)>{{ $nombre }}</option>
+@endforeach
+</select>
 <div class="filters">
 @foreach(['todos'=>'Todos','pendientes'=>'Sin leer','adjuntos'=>'Con adjunto'] as $k=>$v)
 <button type="button" data-filter="{{ $k }}" aria-pressed="{{ request('filtro','todos')===$k?'true':'false' }}">@if($k==='adjuntos') <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#clip"/></svg> @endif {{ $v }}</button>
@@ -125,7 +141,16 @@
 <div class="head"><span>Asunto</span><span>Fecha</span><span>Lectura</span></div>
 @forelse($filas as $fila)
 <article class="{{ $fila->leido_at?'':'unread' }}">
-<div class="subject"><i></i><span>{{ $fila->asunto }}</span>@if($fila->adjunto)<span title="Con adjunto"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#clip"/></svg></span>@endif</div>
+<div class="subject"><i></i><div class="subject-body">{{ $fila->asunto }}
+@if(isset($porDocumento[$fila->id]))
+<div class="tags">
+@foreach($porDocumento[$fila->id] as $tag)
+<a class="tag" style="--tag:{{ preg_match('/^#[a-fA-F0-9]{6}$/D', $tag->color) ? $tag->color : '#64748b' }}"
+   href="{{ request()->fullUrlWithQuery(['cliente'=>$cliente->id,'etiqueta'=>$tag->nombre,'page'=>1]) }}">{{ $tag->nombre }}</a>
+@endforeach
+</div>
+@endif
+</div>@if($fila->adjunto)<span title="Con adjunto"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#clip"/></svg></span>@endif</div>
 <time>{{ $fila->fecha_texto ?: ($fila->fecha ? date('d/m/Y',strtotime($fila->fecha)) : 'Sin fecha') }}</time>
 @if($fila->leido_at)
 <span class="read"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#check"/></svg> <span>Leído por {{ $fila->lector }}<small>{{ \Carbon\Carbon::parse($fila->leido_at)->timezone('America/Lima')->format('d/m/Y H:i') }}</small></span></span>
@@ -135,7 +160,7 @@
 </article>
 @empty
 <div class="empty"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inbox"/></svg>
-@if(request('q') || request('filtro','todos')!=='todos')
+@if(request('q') || request('filtro','todos')!=='todos' || request()->filled('etiqueta'))
 <strong>Sin coincidencias</strong><a href="/?cliente={{ $cliente->id }}&bandeja={{ $bandeja }}">Limpiar filtros</a>
 @else<strong>Sin registros importados</strong>@endif
 </div>

@@ -37,6 +37,20 @@ def visible(frame: Frame, css: str) -> Locator | None:
     loc = frame.locator(css).first
     return loc if loc.is_visible() else None
 
+def etiquetas_sol(row: Locator) -> dict[str, str]:
+    # Los colores dependen de CSS y pueden cambiar entre categorías de SUNAT.
+    labels = row.locator("span.tag:visible, .label.tag:visible").evaluate_all("""nodes =>
+        nodes.map(n => [n.innerText, getComputedStyle(n).backgroundColor])""")
+    result = {}
+    for text, background in labels:
+        name = " ".join(text.split()).upper()
+        if not name or len(name) > 150:
+            continue
+        rgb = re.fullmatch(r"rgb\((\d+),\s*(\d+),\s*(\d+)\)", background)
+        result[name] = "#%02x%02x%02x" % tuple(map(int, rgb.groups())) if rgb else "#64748b"
+    return result
+
+
 # Columnas por atributo, clase o cabecera, sin depender del orden.
 def extract(row: Locator, headers: list[str], *, sol_list: bool = False) -> Row:
     def cell(names: str, pattern: str) -> str:
@@ -78,6 +92,7 @@ def extract(row: Locator, headers: list[str], *, sol_list: bool = False) -> Row:
     if not code or len(code) > 120:
         code = hashlib.sha256((code + "|" + subject.casefold() + "|" + raw).encode()).hexdigest()
     return dict(code=code, subject=subject, raw=raw[:80] or None, date=parse_date(raw),
+                etiquetas=etiquetas_sol(row) if sol_list else None,
                 status=status[:30] or None,
                 attached=bool(row.locator(PDF + ", .fa-paperclip, [title*=adjunto i]").count())
                 or cell(".adjunto", "adjunto").lower() in ("sí", "si", "pdf", "1"))

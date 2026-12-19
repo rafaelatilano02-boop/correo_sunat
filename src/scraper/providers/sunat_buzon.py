@@ -31,6 +31,10 @@ class Sunat(BaseProvider):
                         continue
                     content = listing.inner_text(timeout=500).strip()
                     if re.fullmatch(EMPTY, content, re.I):
+                        # La barra puede actualizarse antes que las filas.
+                        counter = self.page_counter(frame)
+                        if counter and counter[2] > 0:
+                            continue
                         # Un aviso vacío de la carpeta anterior puede seguir en pantalla.
                         if previous and previous[0] == "empty":
                             try:
@@ -75,13 +79,13 @@ class Sunat(BaseProvider):
         if errors:
             raise PortalError(",".join(errors))
 
-    def list_next(self, frame: Frame, processed: int, options: Options | None = None,
-                  folder: str = "notificaciones") -> Locator | None:
+    @staticmethod
+    def page_counter(frame: Frame) -> tuple[int, int, int] | None:
         # Solo avanzar si la flecha comparte la barra del contador "26-50 de 79".
         # SOL oculta la flecha si todo cabe en una página, pero conserva su contador.
         buttons = frame.locator("button.nextCorreo")
         if buttons.count() != 1:
-            raise PortalError("paginacion_sol_sin_verificar")
+            return None
         button = buttons.first
         counter = button.evaluate(r"""button => {
             let node = button.parentElement;
@@ -92,9 +96,15 @@ class Sunat(BaseProvider):
             }
             return null;
         }""")
+        return tuple(map(int, re.findall(r"\d+", counter))) if counter else None
+
+    def list_next(self, frame: Frame, processed: int, options: Options | None = None,
+                  folder: str = "notificaciones") -> Locator | None:
+        counter = self.page_counter(frame)
         if not counter:
             raise PortalError("paginacion_sol_sin_verificar")
-        start, end, total = map(int, re.findall(r"\d+", counter))
+        button = frame.locator("button.nextCorreo")
+        start, end, total = counter
         if not 1 <= start <= end <= total:
             raise PortalError("rango_sol_incompleto")
         if end == total:

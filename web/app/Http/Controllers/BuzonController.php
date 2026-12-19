@@ -25,7 +25,8 @@ class BuzonController extends Controller
         $archivados = $config ? DB::table('clientes')->whereNotNull('archivado_at')
             ->orderByDesc('archivado_at')->get() : [];
         $trabajadores = $alta ? DB::table('users')->where('admin', 0)->orderBy('name')->get(['id','name']) : [];
-        $request->validate(['q'=>'nullable|string|max:150', 'filtro'=>'nullable|in:todos,pendientes,adjuntos']);
+        $request->validate(['q'=>'nullable|string|max:150', 'filtro'=>'nullable|in:todos,pendientes,adjuntos',
+            'etiqueta'=>'nullable|string|max:150']);
         $sunat = SunatController::habilitado();
         $clientes = $this->clientes($request)->select('clientes.id','clientes.ruc','clientes.nombre')->selectSub(
             DB::table('documentos')->selectRaw('count(*)')->whereColumn('cliente_id', 'clientes.id')
@@ -39,8 +40,15 @@ class BuzonController extends Controller
         $revision = $sunat && $cliente ? DB::table('revisiones')->where('cliente_id', $cliente->id)->latest('id')->first() : null;
         $totales = (clone $base)->whereNull('leido_at')->groupBy('bandeja')
             ->selectRaw('bandeja, count(*) as n')->pluck('n', 'bandeja');
+        $base->where('bandeja', $bandeja);
+        $hasta = (clone $base)->max('id') ?? 0;
+        $etiquetas = DB::table('documento_etiquetas')
+            ->whereIn('documento_id', (clone $base)->select('id'))
+            ->distinct()->orderBy('nombre')->pluck('nombre');
         $filas = $base->leftJoin('users', 'lector_id', '=', 'users.id')
-            ->select('documentos.*', 'users.name as lector')->where('bandeja', $bandeja)
+            ->select('documentos.*', 'users.name as lector')
+            ->when($request->filled('etiqueta'), fn ($q) => $q->whereIn('documentos.id',
+                DB::table('documento_etiquetas')->select('documento_id')->where('nombre', $request->query('etiqueta'))))
             ->when($request->filled('q'), function ($query) use ($request) {
                 $term = $request->query('q');
                 $query->where(function ($q) use ($term) {
@@ -53,7 +61,9 @@ class BuzonController extends Controller
             ->when($request->filtro === 'pendientes', fn ($q) => $q->whereNull('leido_at'))
             ->when($request->filtro === 'adjuntos', fn ($q) => $q->where('adjunto', true))
             ->orderByDesc('fecha')->orderByDesc('documentos.id')->paginate(25)->withQueryString();
-        return view('buzon', compact('clientes', 'cliente', 'bandeja', 'totales', 'filas', 'alta', 'trabajadores', 'config', 'archivados', 'sunat', 'revision'));
+        $porDocumento = DB::table('documento_etiquetas')->whereIn('documento_id', $filas->pluck('id'))
+            ->orderBy('nombre')->get()->groupBy('documento_id');
+        return view('buzon', compact('clientes', 'cliente', 'bandeja', 'totales', 'filas', 'alta', 'trabajadores', 'config', 'archivados', 'sunat', 'revision', 'etiquetas', 'porDocumento', 'hasta'));
     }
 
     public function archivar(Request $request, int $id)
@@ -102,6 +112,16 @@ class BuzonController extends Controller
             return $id;
         });
         return redirect('/?cliente='.$id)->with('estado', 'Cliente registrado.');
+    }
+
+    public function leerTodos(Request $request, int $id)
+    {
+        $datos = $request->validate(['bandeja'=>'required|in:mensajes,notificaciones', 'hasta'=>'required|integer|min:1']);
+        abort_unless($this->clientes($request)->where('clientes.id', $id)->exists(), 404);
+        $cantidad = DB::table('documentos')->where('cliente_id', $id)
+            ->where('bandeja', $datos['bandeja'])->where('id', '<=', $datos['hasta'])
+            ->whereNull('leido_at')->update(['lector_id'=>$request->user()->id, 'leido_at'=>now()]);
+        return back()->with('estado', "Documentos marcados como leídos en el equipo: ".$cantidad);
     }
 
     public function leer(Request $request, int $id)

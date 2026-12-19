@@ -11,6 +11,39 @@ class ExampleTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_lectura_masiva_solo_en_la_bandeja_autorizada(): void
+    {
+        $this->artisan('signum:demo')->expectsQuestion('Elige una contraseña local para la demo (mínimo 12 caracteres)', 'clave-ficticia')->assertSuccessful();
+        $worker = User::where('admin', false)->first();
+        $this->actingAs($worker)->post('/leer/1');
+        $original = DB::table('documentos')->find(1);
+        $this->get('/')->assertSee('Marcar todos como leídos');
+        $datos = ['bandeja'=>'notificaciones', 'hasta'=>3];
+        $this->post('/clientes/2/leer-todos', $datos)->assertNotFound();
+        $this->post('/clientes/1/leer-todos', ['bandeja'=>'otra'])->assertSessionHasErrors('bandeja');
+        $this->post('/clientes/1/leer-todos', $datos)->assertRedirect();
+        $this->assertSame(0, DB::table('documentos')->where('cliente_id',1)->where('bandeja','notificaciones')->whereNull('leido_at')->count());
+        $this->assertDatabaseHas('documentos', ['cliente_id'=>1, 'bandeja'=>'mensajes', 'leido_at'=>null]);
+        $this->assertDatabaseHas('documentos', ['cliente_id'=>2, 'leido_at'=>null]);
+        $this->actingAs(User::where('admin',true)->first())->post('/clientes/1/leer-todos', $datos);
+        $this->assertEquals($original, DB::table('documentos')->find(1));
+    }
+
+    public function test_etiquetas_por_bandeja_y_cliente(): void
+    {
+        $this->artisan('signum:demo')->expectsQuestion('Elige una contraseña local para la demo (mínimo 12 caracteres)', 'clave-ficticia')->assertSuccessful();
+        $this->actingAs(User::where('admin', false)->first());
+        $this->get('/')->assertSee('Todas las etiquetas');
+        foreach ([1=>'COBRANZA',6=>'OTRO CLIENTE'] as $id=>$nombre) {
+            DB::table('documento_etiquetas')->insert(['documento_id'=>$id,'nombre'=>$nombre,'color'=>'#ffcc00']);
+        }
+        $this->get('/?etiqueta=COBRANZA&filtro=pendientes')->assertOk()
+            ->assertSee('Aviso de vencimiento')->assertSee('#ffcc00')
+            ->assertSee('1–1 de 1')->assertDontSee('OTRO CLIENTE');
+        $this->get('/?bandeja=mensajes')->assertDontSee('COBRANZA');
+        $this->get('/?etiqueta=COBRANZA&q=sinresultado')->assertSee('Sin coincidencias');
+    }
+
     public function test_configuracion_local_de_sunat(): void
     {
         $admin = User::factory()->create(['admin'=>true]);

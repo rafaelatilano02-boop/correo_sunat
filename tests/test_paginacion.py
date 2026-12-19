@@ -106,6 +106,29 @@ class PaginationTest(unittest.TestCase):
             self.folders('<ul id="listaMensajes"><li><a class="linkMensaje">Aviso</a></li></ul>', "")
         self.assertFalse(self.opts.rows)
 
+    def test_empty_with_positive_counter_is_not_success(self):
+        with self.assertRaisesRegex(PortalError, "mensajes:cambio_no_confirmado"):
+            self.folders("""<a id="aListNoti" class="selectedFolder">Notificaciones</a>
+            <a id="aListMen" onclick="location.href='/second'">Mensajes</a>
+            <div>1-1 de 1<button class="nextCorreo" hidden>></button></div>
+            <ul id="listaMensajes"><li id="n1"><a class="linkMensaje">Aviso</a></li></ul>""",
+            """<a id="aListMen" class="selectedFolder">Mensajes</a>
+            <div>1-1 de 1<button class="nextCorreo" hidden>></button></div>
+            <ul id="listaMensajes">Sin registros</ul>""")
+        self.assertEqual([r["tipo_bandeja"] for r in self.opts.rows], ["notificaciones"])
+
+    def test_delayed_messages_after_empty_notifications(self):
+        self.folders("""<a id="aListNoti" class="selectedFolder">Notificaciones</a>
+        <a id="aListMen" onclick="location.href='/second'">Mensajes</a>
+        <div>0-0 de 0<button class="nextCorreo" hidden>></button></div>
+        <ul id="listaMensajes">Sin registros</ul>""",
+        """<a id="aListMen" class="selectedFolder">Mensajes</a>
+        <div>1-1 de 1<button class="nextCorreo" hidden>></button></div>
+        <ul id="listaMensajes">Sin registros</ul>
+        <script>setTimeout(()=>listaMensajes.innerHTML=
+          '<li id="m1"><a class="linkMensaje">Aviso</a></li>', 350)</script>""")
+        self.assertEqual([r["tipo_bandeja"] for r in self.opts.rows], ["mensajes"])
+
     def test_both_empty(self):
         self.folders("""<a id="aListNoti" class="selectedFolder">Notificaciones</a>
         <a id="aListMen" onclick="aListNoti.className=''; this.className='selectedFolder';

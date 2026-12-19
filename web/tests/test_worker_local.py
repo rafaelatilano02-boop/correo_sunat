@@ -81,12 +81,14 @@ echo $worker->run();
                              (ruc, encrypt("ficticia", ruc)))
             conn.close()
 
+            etiquetas = {"COBRANZA": "#ffcc00", "FRACCIONAMIENTO": "#39baff"}
             def fake(user, opts):
                 self.assertEqual(decrypt(user['clave_sol_enc'], user['ruc']), 'ficticia')
                 self.assertFalse(user['pdf'])
                 for folder in ('mensajes','notificaciones'):
                     opts.rows.append(dict(tipo_bandeja=folder, code="1", subject='Aviso', date=None,
-                                          raw=None, attached=True, status='leido'))
+                                          raw=None, attached=True, status='leido',
+                                          etiquetas=etiquetas if folder == "mensajes" else {}))
                 raise PortalError('pagina_sol_vacia')
 
             payload = dict(key=key, id=1, admin=1, assisted=False)
@@ -98,7 +100,12 @@ echo $worker->run();
                 self.assertEqual(conn.execute("SELECT count(*) FROM documentos WHERE leido_at IS NULL AND notificado_usuario=0").fetchone()[0], 2)
                 conn.execute("UPDATE documentos SET lector_id=1, leido_at=CURRENT_TIMESTAMP WHERE bandeja='mensajes'")
                 conn.commit()
+                self.assertEqual(conn.execute("SELECT count(*) FROM documento_etiquetas").fetchone()[0], 2)
+                etiquetas.clear()
+                etiquetas["COBRANZA"] = "#ff0000"
                 self.assertEqual(sunat_local.ejecutar(payload), 4)
+                self.assertEqual(conn.execute("SELECT nombre,color FROM documento_etiquetas").fetchall(),
+                                 [("COBRANZA", "#ff0000")])
                 self.assertEqual(conn.execute("SELECT estado,nuevas FROM revisiones ORDER BY id").fetchall(),
                                  [('parcial',2),('parcial',0)])
                 self.assertEqual(conn.execute("SELECT count(*),count(lector_id) FROM documentos").fetchone(), (2,1))

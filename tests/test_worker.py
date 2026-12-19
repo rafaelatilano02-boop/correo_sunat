@@ -21,7 +21,10 @@ class TestWorker(unittest.TestCase):
                 <input type="hidden" id="idLeido" value="{i % 2}">
                 <a class="linkMensaje" onclick="window.clicked=true"> Aviso {i}
                 <div><small class="fecPublica">18/12/2026 10:15</small>
-                {'<i class="fa fa-paperclip"></i>' if i else ''}</div></a></li>"""
+                {'<i class="fa fa-paperclip"></i>' if i else ''}</div>
+                <span class="label tag" style="background:#ffcc00">Cobranza</span>
+                <span class="label tag" style="background:#39baff"> Fraccionamiento </span>
+                </a></li>"""
                 for i in range(25))
             html = (f'<ul id="listaMensajes">{rows}</ul>'
                     '<button class="nextCorreo" onclick="window.clicked=true">></button>')
@@ -36,6 +39,8 @@ class TestWorker(unittest.TestCase):
                 provider.scan(page, dict(ruc=RUC, pdf=1), opts)
             self.assertEqual(len(opts.rows), 25)
             self.assertEqual(opts.rows[1]["subject"], "Aviso 1")
+            self.assertEqual(opts.rows[1].get("etiquetas"),
+                             {"COBRANZA": "#ffcc00", "FRACCIONAMIENTO": "#39baff"})
             self.assertEqual(opts.rows[1]["code"], "msg1")
             self.assertEqual(opts.rows[1]["date"].hour, 10)
             self.assertEqual(opts.rows[1]["status"], "leido")
@@ -48,6 +53,7 @@ class TestWorker(unittest.TestCase):
                 const template = list.firstElementChild.cloneNode(true);
                 const bar = document.createElement('div');
                 const range = document.createElement('span');
+                range.id = 'page-range';
                 const next = document.querySelector('.nextCorreo');
                 document.body.prepend(bar);
                 bar.append(range, next);
@@ -72,7 +78,7 @@ class TestWorker(unittest.TestCase):
                 with self.assertRaisesRegex(PortalError, "paginacion_sol_pausada"):
                     provider.scan(page, dict(ruc=RUC, pdf=1), limited)
                 self.assertEqual(len(limited.rows), 25)
-                self.assertEqual(page.frames[1].locator("span").inner_text(), "1-25 de 79")
+                self.assertEqual(page.frames[1].locator("#page-range").inner_text(), "1-25 de 79")
             with patch("src.scraper.base_provider.pause"), patch.dict(os.environ, SUNAT_ALLOW_AUTO_PREVIEW="True"):
                 provider.scan(page, dict(ruc=RUC, pdf=1), opts)
             self.assertEqual([r["code"] for r in opts.rows], [f"msg{i}" for i in range(1, 80)])
@@ -92,7 +98,7 @@ class TestWorker(unittest.TestCase):
                 const first = list.firstElementChild;
                 first.classList.add('selected');
                 list.append(first.cloneNode(true));
-                document.querySelector('span').textContent = '1-4 de 4';
+                document.querySelector('#page-range').textContent = '1-4 de 4';
             }""")
             opts = Options(True, {})
             provider.scan(page, dict(ruc=RUC, pdf=1), opts)

@@ -25,6 +25,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/clientes/{id}', [BuzonController::class, 'archivar'])->whereNumber('id');
     Route::post('/clientes/{id}/restaurar', [BuzonController::class, 'restaurar'])->whereNumber('id');
     Route::post('/leer/{id}', [BuzonController::class, 'leer'])->whereNumber('id');
+    Route::post('/clientes/{id}/leer-todos', [BuzonController::class, 'leerTodos'])->whereNumber('id');
     Route::post('/salir', function (Request $request) {
         Auth::logout();
         $request->session()->invalidate();

@@ -1,6 +1,13 @@
 # AGENTS.md — Signum SOL
 
+Actualizar [PRD.md](PRD.md) y crear un commit local por fase. Distinguir las pruebas simuladas de la validación real.
+
 ## Retomar la web Laravel
+
+- Signum Web guarda etiquetas por documento en `documento_etiquetas`. Se extraen de `span.tag` y `.label.tag` en el listado SOL con el color CSS calculado. Verificar las categorías y colores reales en la próxima sincronización autorizada. La extracción y la interfaz se probaron con datos simulados. No se añadieron tablas de etiquetas al escritorio.
+- El filtro por etiqueta se combina con búsqueda, pendientes y adjuntos por cliente y bandeja. «Marcar todos como leídos» requiere confirmación, incluye todos los filtros y páginas de esa bandeja y conserva el primer lector. Los documentos posteriores al último ID mostrado al generar la vista quedan fuera. No enviar cambios de lectura a SUNAT.
+
+En Windows, probar primero `.\web\iniciar_web.cmd --check`. Busca PHP 8.x desde 8.3 por PATH y ubicaciones comunes, sin fijar una versión de Laragon. Solo habilita los módulos SQLite que falten para el proceso. El modo de comprobación no inicia el servidor ni ejecuta migraciones.
 
 Lee también [web/README.md](web/README.md). El usuario quiere usar Signum SOL localmente con cuentas autorizadas, mantener el escritorio intacto y preparar en el futuro buzon.erpfcs.com como aplicación independiente de QPOS. El VPS compartido con QPOS usa Docker y tiene 4 núcleos y 8 GB. No se han desplegado contenedores en el VPS ni modificado DNS, certificados o Cron.
 

@@ -6,7 +6,13 @@ El lanzador configura Laravel en production, depuración desactivada y sesiones 
 
 ## Preparación
 
-En otra PC prepara el entorno Python y Chromium de la guía principal y ejecuta `composer install` dentro de web. El lanzador usa PHP 8.3 de Laragon con SQLite. Ajusta la ruta si cambia. La primera vez genera web/.env si no existe. Conserva APP_KEY, necesaria para recuperar las claves SOL cifradas con AES-256-GCM. Respalda web/.env y web/database/signum.sqlite por separado. No uses key:generate con datos existentes. Restringe el acceso de Windows a ambas rutas.
+En otra PC prepara Python y Chromium siguiendo la guía principal. Desde la raíz ejecuta `composer install --working-dir=web` con PHP 8.3 o posterior de la serie 8. Composer utiliza el PHP de la terminal.
+
+Ejecuta `.\web\iniciar_web.cmd --check` para ver la versión y ruta de PHP y comprobar Laravel, SQLite y la presencia del entorno Python sin abrir el puerto ni ejecutar migraciones. Para iniciar usa `.\web\iniciar_web.cmd` sin argumentos. Si ya está activo, abre http://127.0.0.1:8183.
+
+El lanzador busca primero en PATH, luego en las instalaciones de usuario, Program Files, Laragon, C:\php y XAMPP. Selecciona el primer PHP 8.x desde 8.3 con mbstring, OpenSSL y soporte SQLite. Si falta activar pdo_sqlite o sqlite3, intenta cargar solo las extensiones necesarias para ese proceso. No modifica php.ini ni el PATH permanente. Para instalaciones en otras carpetas, agrega la carpeta de php.exe al PATH.
+
+La primera vez genera web/.env si no existe y no hay una base previa. Conserva APP_KEY, necesaria para recuperar las claves SOL cifradas con AES-256-GCM. Respalda web/.env y web/database/signum.sqlite por separado. No uses key:generate con datos existentes. Restringe el acceso de Windows a ambas rutas.
 
 La base de escritorio, la antigua demo database.sqlite y la base signum.sqlite son independientes. No hay usuarios ni contribuyentes precargados en la instalación nueva. No se transfieren lecturas o cuentas entre bases. La antigua demo del puerto 8181 puede cerrarse.
 
@@ -16,6 +22,14 @@ La base de escritorio, la antigua demo database.sqlite y la base signum.sqlite s
 2. Selecciona **Sincronizar** o **Con verificación** para intervenir en Chromium. El worker usa la misma lógica SUNAT del escritorio. SOL puede marcar el primer documento de cada página como leído. La revisión interna sigue pendiente hasta marcarla. No hay descargas de PDF, SUNAFIL, avisos ni programación automática.
 3. Espera a que termine la revisión. El servidor local atiende una solicitud a la vez. El panel muestra el estado y las altas, conserva avances parciales y registra el primer lector. No repitas accesos con credenciales incorrectas.
 4. **Eliminar cliente** requiere confirmación. Quita el acceso del equipo y conserva los datos, incluidas las credenciales cifradas. **Configuración** permite restaurar el cliente con las asignaciones anteriores.
+
+## Etiquetas y lectura compartida
+
+El lanzador aplica la migración de `documento_etiquetas`. Al sincronizar, Signum importa de las filas visibles de SOL las etiquetas y su color de fondo. Los documentos anteriores reciben las etiquetas al volver a sincronizar la página correspondiente. No se infieren por asunto. Si el portal no entrega una página, se conservan las etiquetas de los documentos no revisados.
+
+Pulsa una etiqueta bajo el asunto o elige una en «Todas las etiquetas». Se filtra la bandeja actual del cliente, combinando el resultado con la búsqueda y los filtros de lectura o adjunto. Selecciona «Todas las etiquetas» para quitar esa restricción.
+
+«Marcar todos como leídos» pide confirmación y afecta a todos los pendientes de la bandeja de ese cliente para el equipo, incluso fuera del filtro y en otras páginas. Conserva el primer lector y la hora de documentos ya revisados. No modifica SOL ni la otra bandeja.
 
 ## Pruebas y despliegue pendiente
 

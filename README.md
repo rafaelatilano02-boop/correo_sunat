@@ -1,5 +1,7 @@
 # Signum SOL · Web, escritorio y worker
 
+Consulta el [PRD y avance por fases](PRD.md).
+
 ## Elegir cómo iniciar
 
 | Modalidad | Inicio en Windows | Datos |
@@ -12,9 +14,11 @@ La web permite registrar y archivar clientes, restaurarlos desde Configuración,
 
 ### Retomar la web en otra PC
 
+La web permite filtrar las etiquetas importadas de SUNAT y marcar toda una bandeja como leída para el equipo. Consulta [etiquetas y lectura compartida](web/README.md#etiquetas-y-lectura-compartida) antes de usar la acción masiva, que también afecta a documentos fuera del filtro.
+
 En un clon existente, cierra el servidor local y revisa `git status -sb`. Con `main` limpio ejecuta `git pull --ff-only`. Si el clon es nuevo, sigue los pasos de Python y Chromium de la sección de Windows de abajo. Para la web no hace falta crear la base de escritorio ni instalar XAMPP.
 
-Con PHP 8.3 y Composer disponibles en PowerShell, desde la raíz ejecuta
+Con PHP 8.3 o posterior de la serie 8 y Composer disponibles en PowerShell, desde la raíz ejecuta los comandos siguientes. El lanzador detecta PHP automáticamente. Para verificar el entorno sin iniciar otro servidor usa `.\web\iniciar_web.cmd --check`.
 
 ```powershell
 composer install --working-dir=web
