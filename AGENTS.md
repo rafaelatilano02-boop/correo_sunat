@@ -4,6 +4,8 @@ Actualizar [PRD.md](PRD.md) y crear un commit local por fase. Distinguir las pru
 
 ## Retomar la web Laravel
 
+- Fase 2 en curso. La edición administrativa de clientes activos conserva el RUC y las lecturas. La migración de `cambios_cliente` registra solo administrador, cliente, fecha y campos editados. Consulta [PRD.md](PRD.md) para los pendientes.
+
 - Signum Web guarda etiquetas por documento en `documento_etiquetas`. Se extraen de `span.tag` y `.label.tag` en el listado SOL con el color CSS calculado. Verificar las categorías y colores reales en la próxima sincronización autorizada. La extracción y la interfaz se probaron con datos simulados. No se añadieron tablas de etiquetas al escritorio.
 - El filtro por etiqueta se combina con búsqueda, pendientes y adjuntos por cliente y bandeja. «Marcar todos como leídos» requiere confirmación, incluye todos los filtros y páginas de esa bandeja y conserva el primer lector. Los documentos posteriores al último ID mostrado al generar la vista quedan fuera. No enviar cambios de lectura a SUNAT.
 

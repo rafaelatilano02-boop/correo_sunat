@@ -19,7 +19,8 @@ class BuzonController extends Controller
 
     public function index(Request $request)
     {
-        $alta = $request->routeIs('clientes.nuevo');
+        $editar = $request->routeIs('clientes.editar');
+        $alta = $editar || $request->routeIs('clientes.nuevo');
         $config = $request->routeIs('configuracion');
         abort_if(($config || $alta) && !$request->user()->admin, 403);
         $archivados = $config ? DB::table('clientes')->whereNotNull('archivado_at')
@@ -34,6 +35,12 @@ class BuzonController extends Controller
         )->orderBy('nombre')->get();
         $cliente = $request->has('cliente') ? $clientes->firstWhere('id', $request->integer('cliente')) : $clientes->first();
         abort_if(!$cliente && $request->has('cliente'), 404);
+        if ($editar) {
+            abort_unless($request->has('cliente') && $cliente, 404);
+            $cliente->equipo = DB::table('asignaciones')->where('cliente_id', $cliente->id)->pluck('user_id')->all();
+            $cliente->cambios = DB::table('cambios_cliente')->join('users', 'users.id', '=', 'user_id')
+                ->where('cliente_id', $cliente->id)->latest('cambios_cliente.id')->limit(10)->get(['name','fecha','campos']);
+        }
         $bandeja = $request->query('bandeja', 'notificaciones');
         abort_unless(in_array($bandeja, ['notificaciones', 'mensajes'], true), 404);
         $base = DB::table('documentos')->where('cliente_id', $cliente?->id);
@@ -112,6 +119,62 @@ class BuzonController extends Controller
             return $id;
         });
         return redirect('/?cliente='.$id)->with('estado', 'Cliente registrado.');
+    }
+
+    public function actualizar(Request $request, int $id)
+    {
+        abort_unless($request->user()->admin, 403);
+        $sol = SunatController::habilitado();
+        $datos = $request->validate([
+            'ruc'=>'prohibited', 'nombre'=>'required|string|max:200',
+            'usuario'=>$sol ? 'nullable|required_with:password|string|max:60' : 'prohibited',
+            'password'=>$sol ? 'nullable|required_with:usuario|string|max:256' : 'prohibited',
+            'equipo'=>'sometimes|array|prohibited_if:retirar,1',
+            'retirar'=>'sometimes|in:1',
+            'equipo.*'=>['integer','distinct',Rule::exists('users','id')->where('admin', 0)],
+        ], [
+            'usuario.required_with'=>'Ingresa también el usuario SOL.',
+            'password.required_with'=>'Ingresa también la nueva clave SOL.',
+            'equipo.*.exists'=>'Selecciona un trabajador válido.',
+            'equipo.prohibited_if'=>'Desmarca los trabajadores antes de retirar todos los accesos.',
+        ]);
+        $modificado = DB::transaction(function () use ($request, $datos, $id) {
+            $query = DB::table('clientes')->where('id', $id)->whereNull('archivado_at');
+            $cliente = (clone $query)->lockForUpdate()->first(['ruc','nombre']);
+            abort_unless($cliente, 404);
+            $campos = $valores = [];
+            if ($datos['nombre'] !== $cliente->nombre) {
+                $valores['nombre'] = $datos['nombre'];
+                $campos[] = 'Razón social';
+            }
+            if (isset($datos['password'])) {
+                $valores['usuario_sol'] = $datos['usuario'];
+                $valores['clave_sol_enc'] = SunatController::cifrar($datos['password'], $cliente->ruc);
+                $campos[] = 'Credenciales SOL';
+            }
+            if ($valores) {
+                $query->update($valores);
+            }
+            if (isset($datos['equipo']) || isset($datos['retirar'])) {
+                $asignaciones = DB::table('asignaciones')->where('cliente_id', $id);
+                $actual = $asignaciones->pluck('user_id')->all();
+                $nuevo = $datos['equipo'] ?? [];
+                if (array_diff($actual, $nuevo) || array_diff($nuevo, $actual)) {
+                    $asignaciones->whereNotIn('user_id', $nuevo)->delete();
+                    foreach (array_diff($nuevo, $actual) as $user) {
+                        DB::table('asignaciones')->insert(['cliente_id'=>$id,'user_id'=>$user]);
+                    }
+                    $campos[] = 'Asignaciones';
+                }
+            }
+            if (!$campos) {
+                return false;
+            }
+            DB::table('cambios_cliente')->insert(['cliente_id'=>$id,'user_id'=>$request->user()->id,
+                'campos'=>implode(', ', $campos),'fecha'=>now()]);
+            return true;
+        });
+        return redirect('/?cliente='.$id)->with('estado', $modificado ? 'Cliente actualizado.' : 'Sin cambios.');
     }
 
     public function leerTodos(Request $request, int $id)

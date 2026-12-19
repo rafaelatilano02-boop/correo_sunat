@@ -163,3 +163,6 @@ dialog::backdrop{background:#0c203480}
 @media(max-width:760px){#mark-all{margin-left:0}#tag-filter{width:100%;max-width:none}}
 .archived{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}
 @media(max-width:760px){aside .settings{grid-area:auto;grid-column:1/-1;margin:0}}
+
+.registration .card label.assignment { display:flex; align-items:center; gap:.65rem; flex-direction:row }
+.registration .card .assignment input { width:18px; height:18px; accent-color:#146bc2 }

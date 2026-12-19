@@ -44,6 +44,27 @@ class ExampleTest extends TestCase
         $this->get('/?etiqueta=COBRANZA&q=sinresultado')->assertSee('Sin coincidencias');
     }
 
+    public function test_edicion_y_revocacion_de_acceso(): void
+    {
+        $admin = User::factory()->create(['admin'=>true]);
+        $a = User::factory()->create(['admin'=>false]);
+        $b = User::factory()->create(['admin'=>false]);
+        $this->actingAs($admin)->post('/clientes', ['ruc'=>'00000000099','trabajador'=>$a->id])->assertRedirect();
+        $this->get('/clientes/editar?cliente=1')->assertOk()->assertSee('Guardar cambios');
+        $datos = ['nombre'=>'Ejemplo','equipo'=>[$b->id]];
+        $this->actingAs($a)->get('/clientes/editar?cliente=1')->assertForbidden();
+        $this->patch('/clientes/1', $datos)->assertForbidden();
+        $this->actingAs($admin)->patch('/clientes/1', $datos + ['ruc'=>'00000000098'])->assertSessionHasErrors('ruc');
+        $this->patch('/clientes/1', ['nombre'=>'Ejemplo','equipo'=>[$admin->id]])->assertSessionHasErrors('equipo.0');
+        $this->patch('/clientes/1', $datos)->assertRedirect();
+        $this->get('/clientes/editar?cliente=1')->assertSee('Razón social, Asignaciones');
+        $this->assertDatabaseCount('cambios_cliente', 1);
+        $this->actingAs($a)->get('/?cliente=1')->assertNotFound();
+        $this->actingAs($b)->get('/?cliente=1')->assertOk()->assertSee('Ejemplo');
+        $this->actingAs($admin)->patch('/clientes/1', ['nombre'=>'Ejemplo','retirar'=>'1'])->assertRedirect();
+        $this->actingAs($b)->get('/?cliente=1')->assertNotFound();
+    }
+
     public function test_configuracion_local_de_sunat(): void
     {
         $admin = User::factory()->create(['admin'=>true]);
@@ -68,6 +89,15 @@ class ExampleTest extends TestCase
             $this->assertSame('ficticia', openssl_decrypt(substr($raw,12,-16),'aes-256-gcm',$key,
                 OPENSSL_RAW_DATA,substr($raw,0,12),substr($raw,-16),$ruc));
             $this->get('/')->assertSee('Sincronizar')->assertSee('Con verificación')->assertDontSee($token);
+            $form = ['_token'=>session()->token(),'nombre'=>'Ejemplo'];
+            $this->patch('/clientes/1', $form)->assertRedirect();
+            $this->assertSame($token, DB::table('clientes')->value('clave_sol_enc'));
+            $this->patch('/clientes/1', $form + ['usuario'=>'otro'])->assertSessionHasErrors('password');
+            $this->patch('/clientes/1', $form + ['usuario'=>'otro','password'=>'solo-prueba'])->assertRedirect();
+            $nuevo = DB::table('clientes')->value('clave_sol_enc');
+            $this->assertNotSame($token, $nuevo);
+            $this->assertStringStartsWith('v1:', $nuevo);
+            $this->get('/clientes/editar?cliente=1')->assertSee('Credenciales SOL')->assertDontSee('solo-prueba')->assertDontSee($nuevo);
         } finally {
             unlink($file);
             rmdir($dir);

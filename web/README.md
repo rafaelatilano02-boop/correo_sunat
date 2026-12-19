@@ -4,6 +4,12 @@ En esta PC abre `web/iniciar_web.cmd`. El primer arranque solicita el correo del
 
 El lanzador configura Laravel en production, depuración desactivada y sesiones cifradas. Usa el servidor integrado de PHP solo en loopback. No lo expongas a la red ni a Internet. Es una instalación de uso local, pendiente de validación en SOL. No es el servidor de producción del VPS.
 
+## Editar cliente
+
+Como administrador, selecciona un cliente activo y pulsa **Editar cliente**. Mantén vacíos los dos campos SOL para conservar la clave. Si deseas renovarla, escribe ambos datos. El RUC queda fijo. El formulario muestra las diez últimas ediciones.
+
+Marca a todos los trabajadores que deban conservar acceso. Para dejar el cliente solo a administradores, desmarca los trabajadores y activa **Retirar todos los accesos de trabajadores**. Si todas las casillas están vacías, se conserva la asignación actual.
+
 ## Preparación
 
 En otra PC prepara Python y Chromium siguiendo la guía principal. Desde la raíz ejecuta `composer install --working-dir=web` con PHP 8.3 o posterior de la serie 8. Composer utiliza el PHP de la terminal.

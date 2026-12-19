@@ -14,7 +14,13 @@ Implementada con pruebas locales. Falta validación real autorizada desde Larave
 
 ## Fase 2 · Administración
 
-Permitir al administrador editar clientes, renovar credenciales y gestionar asignaciones sin alterar el historial. Registrar cambios administrativos sin secretos y comprobar la revocación de acceso.
+En curso. Primer avance probado en Laravel con SQLite en memoria.
+
+- Solo un administrador puede editar clientes activos. El RUC permanece fijo. Cambiar el nombre o el equipo conserva la clave y los documentos.
+- Renovar usuario y clave SOL juntos, sin mostrar los valores anteriores ni conectar a SUNAT.
+- Reemplazar el equipo asignado o retirar explícitamente todos los accesos de trabajadores. Comprobar los permisos en cada solicitud.
+- Mostrar las diez últimas ediciones del cliente con fecha, administrador y campos modificados. No guardar valores sensibles en el historial.
+- Pendiente gestionar altas y desactivaciones de trabajadores desde la web y ampliar la auditoría a creación, archivo y restauración de clientes.
 
 ## Etapas posteriores
 

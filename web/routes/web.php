@@ -20,6 +20,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/', [BuzonController::class, 'index']);
     Route::get('/clientes/nuevo', [BuzonController::class, 'index'])->name('clientes.nuevo');
     Route::post('/clientes', [BuzonController::class, 'guardar']);
+    Route::get('/clientes/editar', [BuzonController::class, 'index'])->name('clientes.editar');
+    Route::patch('/clientes/{id}', [BuzonController::class, 'actualizar'])->whereNumber('id');
     Route::post('/clientes/{id}/sincronizar', [SunatController::class, 'sincronizar'])->whereNumber('id');
     Route::get('/configuracion', [BuzonController::class, 'index'])->name('configuracion');
     Route::delete('/clientes/{id}', [BuzonController::class, 'archivar'])->whereNumber('id');

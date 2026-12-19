@@ -2,7 +2,7 @@
 <html lang="es" data-theme="Azul">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Signum SOL · {{ $alta?'Registro':ucfirst($bandeja) }}</title>
+<title>Signum SOL · {{ request()->routeIs('clientes.editar') ? 'Editar cliente' : ($alta?'Registro':ucfirst($bandeja)) }}</title>
 <link rel="stylesheet" href="/panel.css">
 <script src="/panel.js" defer></script>
 </head>
@@ -57,6 +57,36 @@
 </section>
 @elseif($alta)
 <section class="registration">
+@if(request()->routeIs('clientes.editar'))
+<div class="eyebrow">Clientes / RUC {{ $cliente->ruc }}</div>
+<h1>Editar cliente</h1>
+<form class="card" method="post" action="/clientes/{{ $cliente->id }}" autocomplete="off">
+@csrf @method('PATCH')
+@if($errors->any())<p role="alert" class="note warn">{{ $errors->first() }}</p>@endif
+<label>Razón social<input required name="nombre" maxlength="200" value="{{ old('nombre', $cliente->nombre) }}"></label>
+<strong>Trabajadores con acceso</strong>
+<p>Selecciona el equipo completo. Si dejas todas las casillas vacías se mantienen los accesos actuales.</p>
+@foreach($trabajadores as $t)
+<label class="assignment"><input type="checkbox" name="equipo[]" value="{{ $t->id }}" @checked(in_array($t->id, (array)old('equipo', old('retirar') ? [] : $cliente->equipo)))>{{ $t->name }}</label>
+@endforeach
+@if($cliente->equipo)
+<label class="assignment"><input type="checkbox" name="retirar" value="1" @checked(old('retirar'))>Retirar todos los accesos de trabajadores</label>
+@endif
+@if($sunat)
+<strong>Renovar credenciales SOL</strong>
+<p>Deja ambos campos vacíos para conservar las actuales. Guardar no inicia sesión en SUNAT.</p>
+<label>Usuario SOL<input name="usuario" maxlength="60" autocomplete="off"></label>
+<label>Nueva clave SOL<input name="password" type="password" maxlength="256" autocomplete="new-password"></label>
+@endif
+<div class="actions"><button class="primary">Guardar cambios</button><a href="/?cliente={{ $cliente->id }}">Cancelar</a></div>
+</form>
+@if($cliente->cambios->isNotEmpty())
+<h2>Últimas ediciones</h2>
+@foreach($cliente->cambios as $c)
+<p>{{ \Carbon\Carbon::parse($c->fecha)->timezone('America/Lima')->format('d/m/Y H:i') }} · {{ $c->name }} · {{ $c->campos }}</p>
+@endforeach
+@endif
+@else
 <div class="eyebrow">Clientes / Alta</div>
 <h1>Registrar cliente</h1><p>Registra el cliente en el buzón del estudio.</p>
 <form class="card" method="post" action="/clientes" autocomplete="off">@csrf
@@ -77,7 +107,9 @@
 <p>Entorno de prueba sin conexión a SUNAT. Usa datos ficticios.</p>
 @endif
 <div class="actions"><button class="primary">Guardar cliente</button><a href="{{ $cliente?'/?cliente='.$cliente->id.'&bandeja='.$bandeja:'/' }}">Cancelar</a></div>
-</form></section>
+</form>
+@endif
+</section>
 @elseif($cliente)
 <header><div class="account"><span class="avatar">{{ mb_strtoupper(mb_substr($cliente->nombre,0,2)) }}</span>
 <div><strong>{{ $cliente->nombre }}</strong><small>RUC {{ $cliente->ruc }}</small></div></div>
@@ -89,6 +121,7 @@
 <button class="primary">Sincronizar</button>
 </form>
 @endif
+<a href="{{ route('clientes.editar', ['cliente'=>$cliente->id]) }}">Editar cliente</a>
 <button class="danger" id="remove" type="button">Eliminar cliente</button>
 </div>
 <dialog id="confirm" aria-labelledby="confirm-title">
