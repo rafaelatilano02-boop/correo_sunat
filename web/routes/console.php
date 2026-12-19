@@ -18,7 +18,7 @@ Artisan::command('signum:revisar', function () {
 });
 
 if (config('signum.automatico')) {
-    Schedule::command('signum:revisar')->everyFifteenMinutes()->withoutOverlapping(15);
+    Schedule::command('signum:revisar')->everyMinute()->withoutOverlapping(15);
 }
 
 Artisan::command('signum:admin', function () {

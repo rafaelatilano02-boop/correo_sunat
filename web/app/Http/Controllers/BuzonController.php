@@ -70,9 +70,11 @@ class BuzonController extends Controller
         $request->validate(['q'=>'nullable|string|max:150', 'filtro'=>'nullable|in:todos,pendientes,adjuntos',
             'etiqueta'=>'nullable|string|max:150']);
         $sunat = SunatController::habilitado();
-        $clientes = $this->clientes($request)->select('clientes.id','clientes.ruc','clientes.nombre')->selectSub(
+        $clientes = $this->clientes($request)->select('clientes.id','clientes.ruc','clientes.nombre','clientes.intervalo_minutos')->selectSub(
             DB::table('documentos')->selectRaw('count(*)')->whereColumn('cliente_id', 'clientes.id')
                 ->whereNull('leido_at'), 'pendientes'
+        )->when($sunat && $request->user()->admin, fn ($q) =>
+            $q->selectRaw("CASE WHEN usuario_sol <> '' AND clave_sol_enc <> '' THEN 1 ELSE 0 END AS sincronizable")
         )->orderBy('nombre')->get();
         $cliente = $request->has('cliente') ? $clientes->firstWhere('id', $request->integer('cliente')) : $clientes->first();
         abort_if(!$cliente && $request->has('cliente'), 404);
@@ -164,6 +166,7 @@ class BuzonController extends Controller
             'password'=> $real ? 'required|string|max:256' : 'prohibited',
             'ruc'=>['required','string','regex:/^[0-9]{11}$/','unique:clientes,ruc'],
             'nombre'=>'nullable|string|max:200',
+            'intervalo_minutos'=>'sometimes|required|integer|in:0,15,30,60',
             'trabajador'=>['nullable','integer', Rule::exists('users','id')->where('admin', 0)->where('activo', true)],
         ], [
             'ruc.unique'=>'Ya registraste este RUC. Si lo eliminaste, restáuralo en Configuración.',
@@ -173,6 +176,7 @@ class BuzonController extends Controller
         ]);
         $id = DB::transaction(function () use ($datos, $real, $request) {
             $id = DB::table('clientes')->insertGetId([
+                'intervalo_minutos'=>$datos['intervalo_minutos'] ?? 0,
                 'ruc'=>$datos['ruc'], 'nombre'=>$datos['nombre'] ?? 'Sin razón social',
                 'usuario_sol'=>$datos['usuario'] ?? null,
                 'clave_sol_enc'=>$real ? SunatController::cifrar($datos['password'], $datos['ruc']) : null,
@@ -192,6 +196,7 @@ class BuzonController extends Controller
         $sol = SunatController::habilitado();
         $datos = $request->validate([
             'ruc'=>'prohibited', 'nombre'=>'required|string|max:200',
+            'intervalo_minutos'=>'sometimes|required|integer|in:0,15,30,60',
             'usuario'=>$sol ? 'nullable|required_with:password|string|max:60' : 'prohibited',
             'password'=>$sol ? 'nullable|required_with:usuario|string|max:256' : 'prohibited',
             'equipo'=>'sometimes|array|prohibited_if:retirar,1',
@@ -205,9 +210,13 @@ class BuzonController extends Controller
         ]);
         $modificado = DB::transaction(function () use ($request, $datos, $id) {
             $query = DB::table('clientes')->where('id', $id)->whereNull('archivado_at');
-            $cliente = (clone $query)->lockForUpdate()->first(['ruc','nombre']);
+            $cliente = (clone $query)->lockForUpdate()->first(['ruc','nombre','intervalo_minutos']);
             abort_unless($cliente, 404);
             $campos = $valores = [];
+            if (isset($datos['intervalo_minutos']) && (int)$datos['intervalo_minutos'] !== (int)$cliente->intervalo_minutos) {
+                $valores['intervalo_minutos'] = $datos['intervalo_minutos'];
+                $campos[] = 'Frecuencia de sincronización';
+            }
             if ($datos['nombre'] !== $cliente->nombre) {
                 $valores['nombre'] = $datos['nombre'];
                 $campos[] = 'Razón social';

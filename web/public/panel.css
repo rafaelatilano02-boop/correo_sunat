@@ -183,3 +183,19 @@ body.reader { display:block; overflow:auto; height:auto }
 .mail-detail .actions { display:flex; gap:18px }
 .import-mail { margin-bottom:20px }
 .mail-detail button { margin:4px 6px 4px 0 }
+#batch { width:560px;max-width:94vw;max-height:90dvh;overflow:auto;color:#192d46;background:white;text-align:left }
+#batch h2 { font-size:21px;margin:0 0 14px }
+#batch p,#batch small,.notify-option { font-size:13px;line-height:1.5 }
+#batch small { display:block;color:#52657c }
+#batch label,.notify-option { display:flex;align-items:center;gap:10px;padding:10px 0;cursor:pointer }
+#batch input[type=checkbox],.notify-option input { width:17px;height:17px;accent-color:var(--blue);flex:none }
+#batch-search { width:100%;padding:10px;border:1px solid #bccbdd;border-radius:8px }
+.batch-list,#batch-results { max-height:32vh;overflow:auto;border-block:1px solid #dce4ed }
+.batch-list label+label,#batch-results li+li { border-top:1px solid #edf1f6 }
+#batch-results { padding-left:22px;font-size:14px }
+#batch-results li { padding:9px 0 }
+#batch-results li[data-ok=false] { color:#9a400b }
+#batch progress { display:block;width:100%;height:14px;accent-color:var(--blue);margin:10px 0 }
+#batch .actions { justify-content:flex-end }
+#batch button { white-space:normal }
+.notify-option { flex-wrap:wrap; padding:4px 0 10px }

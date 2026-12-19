@@ -35,6 +35,16 @@ La base de escritorio, la antigua demo database.sqlite y la base signum.sqlite s
 3. Espera a que termine la revisión. El servidor local atiende una solicitud a la vez. El panel muestra el estado y las altas, conserva avances parciales y registra el primer lector. No repitas accesos con credenciales incorrectas.
 4. **Eliminar cliente** requiere confirmación. Quita el acceso del equipo y conserva los datos, incluidas las credenciales cifradas. **Configuración** permite restaurar el cliente con las asignaciones anteriores.
 
+## Sincronizar clientes
+
+Como administrador, usa **Sincronizar** para un cliente o **Sincronizar todos** para abrir la selección. Desmarca Todos los disponibles para elegir desde cero. La búsqueda por nombre o RUC no cambia las casillas. Los clientes sin credenciales quedan deshabilitados. Los archivados quedan fuera. La ejecución en grupo es manual e incluye los de frecuencia manual si se marcan. Si uno requiere verificación, usa después su botón individual.
+
+Mantén abierta la pestaña hasta terminar. Se procesa un cliente por vez y puedes detener el lote después del cliente actual. El porcentaje superior representa clientes procesados, incluidos los que terminaron con incidencias. La otra barra usa el total informado por SOL para cada bandeja y vuelve a empezar al cambiar de carpeta. Si se desconoce el total, la barra es indeterminada. Tras 60 segundos sin avance se avisa de la espera, sin asumir que el proceso falló. El límite por cliente es de 15 minutos.
+
+Activa **Avisarme al terminar la sincronización** antes de iniciar y concede permiso al navegador. Se muestra un resumen por ejecución manual, incluso con incidencias. Los avisos del sistema dependen del navegador y sus permisos. No hay notificaciones push de tareas desatendidas. Pulsa **Actualizar buzón** para refrescar los contadores.
+
+En **Registrar cliente** o **Editar cliente**, elige Solo manual, Cada 15 minutos, Cada 30 minutos o Cada hora. La programación se guarda en la base y solo funciona con el programador del VPS activo. El tiempo se cuenta desde la última revisión registrada, incluida una revisión manual. Las cuentas sin historial entran al primer ciclo si tienen frecuencia automática.
+
 ## Mensaje y adjuntos
 
 Pulsa el asunto en Notificaciones o Mensajes. El lector consulta la copia local. Para recuperar un correo puntual, el administrador puede pulsar **Reintentar ahora** o **Actualizar desde SUNAT**. En Windows existe la opción **Con verificación**. La consulta puede marcar el documento y las vistas previas de otras páginas como leídas en SOL. La lectura del equipo solo se registra al marcarla expresamente.
@@ -62,7 +72,7 @@ Docker Compose sigue siendo un entorno aislado de desarrollo en el puerto 8182, 
 Preparación para Linux. No se instaló Cron ni se inició la cola. El worker admite SQLite local o MariaDB por TCP con DB_CONNECTION=mariadb, DB_COLLATION=utf8mb4_bin y SIGNUM_WEB_MARIADB=true. Requiere migraciones, entorno Python y Chromium. No ejecutar además deploy/sunat.crontab para las mismas cuentas.
 
 1. Mantener SIGNUM_VPS_SYNC=false hasta autorizar la puesta en marcha. Configurar APP_ENV=production, APP_DEBUG=false, SIGNUM_SUNAT_LOCAL=true, SIGNUM_VPS_ADMIN_ID con el ID interno del administrador responsable, CACHE_STORE=database y DB_QUEUE_RETRY_AFTER=1000. Compartir base, clave de aplicación y directorio de bloqueos entre procesos.
-2. En el VPS autorizado, poner SIGNUM_VPS_SYNC=true, actualizar la caché de configuración y verificar con `php artisan schedule:list` desde web. Ejecutar `php artisan schedule:run` cada minuto con un solo programador. Laravel despacha cada 15 minutos. SOL puede marcar como leído cada documento consultado.
+2. En el VPS autorizado, poner SIGNUM_VPS_SYNC=true, actualizar la caché de configuración y verificar con `php artisan schedule:list` desde web. Ejecutar `php artisan schedule:run` cada minuto con un solo programador. Laravel evalúa cada minuto si ya corresponde encolar cada cliente según su frecuencia. SOL puede marcar como leído cada documento consultado.
 3. Supervisar un proceso separado `php artisan queue:work database --queue=sunat --tries=1 --timeout=930 --sleep=3` con PCNTL. Reiniciarlo después de cambios de código o configuración. Python tiene 900 segundos por cliente. Vigilar la antigüedad de trabajos pendientes y `php artisan queue:failed`.
 4. El estado parcial conserva filas y permite otra revisión en el siguiente ciclo. El estado error excluye al cliente hasta una revisión manual sin error. Revisar la causa antes de volver a ingresar. Los códigos worker_9 y worker_10 corresponden a tiempo agotado y Python ausente. Para detener la automatización, detener programador y consumidor, desactivar la opción y renovar la configuración.
 En Windows el controlador pasa al worker las rutas de sistema y de perfil necesarias para Winsock y Chromium. Si aparece 10106, prueba el arranque desde PHP -S con la suite del worker. La prueba de PHP por consola no reproduce este caso. Las pruebas no acceden a SUNAT.

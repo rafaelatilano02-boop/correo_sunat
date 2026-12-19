@@ -40,6 +40,16 @@ class RevisarSunat implements ShouldQueue, ShouldBeUnique
     {
         return DB::table('clientes')->whereNull('archivado_at')
             ->where('usuario_sol', '<>', '')->where('clave_sol_enc', '<>', '')
+            ->where(function (Builder $query) {
+                foreach ([15,30,60] as $minutos) {
+                    $query->orWhere(function (Builder $q) use ($minutos) {
+                        $q->where('intervalo_minutos', $minutos)->whereNotExists(function (Builder $r) use ($minutos) {
+                            $r->selectRaw('1')->from('revisiones')->whereColumn('cliente_id','clientes.id')
+                                ->where('fecha','>',now('UTC')->subMinutes($minutos));
+                        });
+                    });
+                }
+            })
             ->whereRaw("COALESCE((SELECT estado FROM revisiones WHERE cliente_id = clientes.id
                 ORDER BY id DESC LIMIT 1), 'nuevo') <> 'error'");
     }

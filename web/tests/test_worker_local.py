@@ -92,6 +92,8 @@ echo $worker->run();
                 raise PortalError('pagina_sol_vacia')
 
             payload = dict(key=key, id=1, admin=1, assisted=False)
+            with patch.object(sunat_local,'conexion',side_effect=AssertionError('No abrir otra base')):
+                self.assertEqual(sunat_local.ejecutar(dict(payload,sqlite_path=str(root/'otra.sqlite'))),5)
             with patch.object(sunat_local, 'ROOT', root), patch.object(sunat_local, 'DB', db), \
                  patch.object(Sunat, 'fetch_notifications', side_effect=fake):
                 self.assertEqual(sunat_local.ejecutar(payload), 4)

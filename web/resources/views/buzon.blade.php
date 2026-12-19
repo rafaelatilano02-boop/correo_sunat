@@ -91,6 +91,7 @@
 @csrf @method('PATCH')
 @if($errors->any())<p role="alert" class="note warn">{{ $errors->first() }}</p>@endif
 <label>Razón social<input required name="nombre" maxlength="200" value="{{ old('nombre', $cliente->nombre) }}"></label>
+@include('frecuencia', ['intervalo'=>$cliente->intervalo_minutos])
 <strong>Trabajadores con acceso</strong>
 <p>Selecciona el equipo completo. Si dejas todas las casillas vacías se mantienen los accesos actuales.</p>
 @foreach($trabajadores as $t)
@@ -120,6 +121,7 @@
 @if($errors->any())<p role="alert" class="note warn">{{ $errors->first() }}</p>@endif
 <label>RUC<input name="ruc" required pattern="[0-9]{11}" maxlength="11" inputmode="numeric" placeholder="11 dígitos" value="{{ old('ruc') }}"></label>
 <label>Razón social (opcional)<input name="nombre" maxlength="200" value="{{ old('nombre') }}"></label>
+@include('frecuencia', ['intervalo'=>0])
 <label>Asignar a un trabajador (opcional)
 <select name="trabajador"><option value="">Solo administradores</option>
 @foreach($trabajadores as $t)
@@ -143,10 +145,12 @@
 @if(auth()->user()->admin)
 <div class="actions">
 @if($sunat)
-<form class="actions" id="sync" method="post" action="/clientes/{{ $cliente->id }}/sincronizar">@csrf
-<button class="assisted" name="asistida" value="1">Con verificación</button>
-<button class="primary">Sincronizar</button>
+<form class="actions" id="sync" data-current="{{ $cliente->id }}" method="post" action="/clientes/{{ $cliente->id }}/sincronizar">@csrf
+<button class="assisted" name="asistida" value="1" @disabled(!$cliente->sincronizable)>Con verificación</button>
+<button class="primary" @disabled(!$cliente->sincronizable)>Sincronizar</button>
+<button type="button" class="assisted" id="sync-many">Sincronizar todos</button>
 </form>
+@include('sincronizacion')
 @endif
 <a href="{{ route('clientes.editar', ['cliente'=>$cliente->id]) }}">Editar cliente</a>
 <button class="danger" id="remove" type="button">Eliminar cliente</button>
@@ -165,6 +169,9 @@
 @if(session('aviso'))<p class="note warn" role="alert">{{ session('aviso') }}</p>@endif
 @if($sunat)
 <p class="status">Sincronizar importa los mensajes y adjuntos pendientes. SUNAT puede marcar como leído cada correo que se abra. La lectura del equipo es independiente.</p>
+@if(auth()->user()->admin)
+<label class="notify-option"><input type="checkbox" id="sync-notify"> Avisarme al terminar la sincronización <small id="notify-state"></small></label>
+@endif
 @if($revision)
 <p class="note {{ $revision->estado==='ok'?'':'warn' }}">Última revisión · {{ \Carbon\Carbon::parse($revision->fecha)->timezone('America/Lima')->format('d/m/Y H:i') }} · {{ $revision->estado }} · {{ $revision->nuevas }} nuevos · {{ $revision->motivo }}</p>
 @else<p class="status">Sin revisiones todavía</p>@endif

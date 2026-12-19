@@ -4,6 +4,8 @@ Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio d
 
 ## Retomar la web Laravel
 
+- El administrador sincroniza clientes individuales o seleccionados desde el panel. Mantener la transmisión de progreso limitada a etapas y recuentos. Para probar usar web.tests.test_lote con servidor, base y entorno Python temporales. No sustituir el worker mediante PYTHONPATH. El proceso debe comprobar que la ruta SQLite que le pasa Laravel coincide con su base antes de acceder a ella. Nunca usar credenciales reales en pruebas.
+
 - Fase 2 implementada y probada en SQLite. Al iniciar cada avance, leer README.md, AGENTS.md, web/README.md y PRD.md y revisar los pendientes anteriores. La edición administrativa de clientes activos conserva el RUC y las lecturas. La migración de `cambios_cliente` registra solo administrador, cliente, fecha y campos editados. Consulta [PRD.md](PRD.md) para los pendientes.
 
 - Signum Web guarda etiquetas por documento en `documento_etiquetas`. Se extraen de `span.tag` y `.label.tag` en el listado SOL con el color CSS calculado. Verificar las categorías y colores reales en la próxima sincronización autorizada. La extracción y la interfaz se probaron con datos simulados. No se añadieron tablas de etiquetas al escritorio.
@@ -36,7 +38,7 @@ El contador por cliente se probó con MariaDB portátil 10.11.20 y datos fictici
 - La búsqueda y la paginación de 25 filas se ejecutan en el navegador sobre toda la carpeta importada. No confundirlas con la navegación remota de SOL. Al marcar leído, la respuesta JSON del servidor actualiza el contador sin perder el filtro. Verificar también el envío tradicional del formulario. Para historiales grandes queda pendiente evaluar paginación desde la BD.
 - En el worker, una página posterior vacía genera `pagina_sol_vacia` y una repetida, `paginacion_repetida`. Se usan los identificadores de fila para distinguir páginas con texto similar. La corrección se probó con simulaciones. No se ha recuperado la información que SUNAT omitió en el caso B.
 - El usuario acepta la vista previa automática de SOL. La app móvil y las notificaciones push son una etapa futura. El estado interno y el indicador de aviso enviado son independientes. No dar por enviado un aviso al importar una fila.
-- Decisión de despliegue vigente: preparar el intervalo de 15 minutos exclusivamente para el VPS sin instalar tareas en Windows. No activar el Cron ni conectar cuentas reales por el mero hecho de clonar este repositorio.
+- Decisión de despliegue vigente: preparar frecuencias por cliente (manual por defecto, 15, 30 o 60 minutos) exclusivamente para el VPS sin instalar tareas en Windows. No activar el Cron ni conectar cuentas reales por el mero hecho de clonar este repositorio.
 
 ## Otra PC
 

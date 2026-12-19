@@ -15,6 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "web/database/signum.sqlite"
 
 
+def progreso(etapa, hechos=0, total=0):
+    print(f"avance|{etapa}|{hechos}|{total}", flush=True)
+
+
 @contextmanager
 def conexion(db):
     if db is None:
@@ -130,6 +134,8 @@ def ejecutar(payload):
     from src.scraper.base_provider import Options, PortalError
     from src.scraper.providers.sunat_buzon import Sunat
     db = payload.get("mariadb")
+    if db is None and payload.get('sqlite_path') is not None and Path(payload['sqlite_path']).resolve() != DB.resolve():
+        return 5
     with conexion(db) as conn:
         sql = """SELECT ruc, usuario_sol, clave_sol_enc, 0 AS pdf FROM clientes
             WHERE id=? AND archivado_at IS NULL AND clave_sol_enc IS NOT NULL
@@ -166,6 +172,8 @@ def ejecutar(payload):
                 except Exception:
                     return 11
             motivo = None
+            if payload.get('progreso'):
+                opts.progress = progreso
             contenidos = Contenidos(db, payload['id'], payload['admin'])
             opts.on_row = contenidos.visitar
             try:
@@ -180,6 +188,8 @@ def ejecutar(payload):
                 pendiente = f"Contenido pendiente: {contenidos.pendientes}"
                 motivo = f"{motivo[:200]} · {pendiente}" if motivo else pendiente
             try:
+                if opts.progress:
+                    progreso("guardando")
                 with conexion(db) as destino:
                     guardar(destino, payload["id"], payload["admin"], opts.rows, motivo, altas=contenidos.altas)
             except (sqlite3.Error, pymysql.MySQLError):
@@ -189,7 +199,10 @@ def ejecutar(payload):
 
 if __name__ == "__main__":
     try:
-        sys.exit(ejecutar(json.load(sys.stdin)))
+        entrada = json.load(sys.stdin)
+        if not entrada.get('mariadb') and not entrada.get('sqlite_path'):
+            sys.exit(5)
+        sys.exit(ejecutar(entrada))
     except Timeout:
         sys.exit(3)
     except (sqlite3.Error, pymysql.MySQLError):

@@ -14,6 +14,8 @@ La web permite registrar y archivar clientes, restaurarlos desde Configuración,
 
 Para [consultar el mensaje y sus adjuntos](web/README.md#mensaje-y-adjuntos), pulsa el asunto. La sincronización web importa el cuerpo y adjuntos pendientes en la misma sesión. SOL puede marcar como leídos los correos consultados. Falta verificar la extracción del detalle en el portal real.
 
+En la web, [Sincronizar todos](web/README.md#sincronizar-clientes) permite elegir clientes, seguir el avance y activar avisos de finalización. Al registrar o editar un cliente se define si es manual o se programa en el VPS.
+
 ### Retomar la web en otra PC
 
 La web permite filtrar con una fila de etiquetas de colores importadas de SUNAT y marcar toda una bandeja como leída para el equipo. Consulta [etiquetas y lectura compartida](web/README.md#etiquetas-y-lectura-compartida) antes de usar la acción masiva, que también afecta a documentos fuera del filtro.
@@ -40,7 +42,7 @@ El sistema reúne notificaciones y mensajes de SUNAT de varios clientes en una b
 | SUNAT | Ambas bandejas probadas con cuentas autorizadas. Hay casos de paginación incompleta en el portal. |
 | Panel local | Registro de clientes, sincronización normal o asistida, búsqueda, filtros y lectura independiente por registro. |
 | SUNAFIL | Conector preliminar por CLI. Falta validación real. Deshabilitado de forma predeterminada. |
-| VPS | [Cola web cada 15 minutos](web/README.md#cola-web-del-vps) preparada y desactivada. La plantilla del CLI es independiente. |
+| VPS | [Cola web con frecuencia por cliente](web/README.md#cola-web-del-vps) preparada y desactivada. La plantilla del CLI es independiente. |
 | Próximas etapas | Web en el VPS, aplicación móvil y avisos de ingresos nuevos sin duplicados. |
 
 ## Continuar desde otra PC con Windows

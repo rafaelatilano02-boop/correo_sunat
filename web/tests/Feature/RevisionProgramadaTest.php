@@ -12,6 +12,26 @@ class RevisionProgramadaTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_frecuencia_y_edicion_manual(): void
+    {
+        $admin = User::factory()->create(['admin'=>true]);
+        $this->actingAs($admin)->post('/clientes',['ruc'=>'00000000099'])->assertRedirect();
+        DB::table('clientes')->update(['usuario_sol'=>'demo','clave_sol_enc'=>'demo']);
+        $this->assertFalse(RevisarSunat::candidatos()->exists());
+        $datos = ['nombre'=>'Prueba'];
+        $this->patch('/clientes/1',$datos+['intervalo_minutos'=>5])->assertSessionHasErrors('intervalo_minutos');
+        $this->patch('/clientes/1',$datos+['intervalo_minutos'=>60])->assertRedirect();
+        $this->get('/clientes/editar?cliente=1')->assertSee('Cada hora');
+        $this->assertTrue(RevisarSunat::candidatos()->exists());
+        DB::table('revisiones')->insert(['cliente_id'=>1,'user_id'=>$admin->id,'fecha'=>now('UTC'),'estado'=>'ok','nuevas'=>0]);
+        $this->travel(30)->minutes();
+        $this->assertFalse(RevisarSunat::candidatos()->exists());
+        $this->travel(30)->minutes();
+        $this->assertTrue(RevisarSunat::candidatos()->exists());
+        $this->patch('/clientes/1',$datos+['intervalo_minutos'=>0])->assertRedirect();
+        $this->assertFalse(RevisarSunat::candidatos()->exists());
+    }
+
     public function test_desactivada_por_defecto(): void
     {
         $this->artisan('signum:revisar')->assertExitCode(1);
@@ -35,9 +55,9 @@ class RevisionProgramadaTest extends TestCase
             foreach (range(1,5) as $id) {
                 DB::table('clientes')->insert(['id'=>$id,'nombre'=>'Prueba','ruc'=>sprintf('%011d',$id),
                     'usuario_sol'=>'usuario-ficticio','clave_sol_enc'=>$id === 5 ? null : 'valor-ficticio',
-                    'archivado_at'=>$id === 4 ? now() : null]);
+                    'intervalo_minutos'=>15,'archivado_at'=>$id === 4 ? now() : null]);
             }
-            $revision = ['cliente_id'=>2,'user_id'=>$admin->id,'fecha'=>now(),'nuevas'=>0];
+            $revision = ['cliente_id'=>2,'user_id'=>$admin->id,'fecha'=>now('UTC')->subHour(),'nuevas'=>0];
             DB::table('revisiones')->insert($revision + ['estado'=>'error']);
             DB::table('revisiones')->insert(['cliente_id'=>3,'estado'=>'parcial'] + $revision);
             $this->assertSame([1,3], RevisarSunat::candidatos()->orderBy('id')->pluck('id')->all());

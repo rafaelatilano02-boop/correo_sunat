@@ -28,7 +28,9 @@ Alcance implementado y probado en Laravel con SQLite en memoria.
 
 Preparada y probada con datos ficticios. Desactivada en Windows y sin despliegue real.
 
-- Cada 15 minutos Laravel encola una revisión por cliente activo con credenciales y sin error pendiente. El intervalo indica cuándo se buscan trabajos, no cuándo terminará cada revisión.
+- El administrador puede sincronizar uno, todos o una selección de clientes disponibles. El lote manual usa la pestaña abierta y admite detener después del cliente actual.
+- Mostrar clientes procesados, avance por bandeja si SOL informa el total, tiempo transcurrido y aviso tras 60 segundos sin novedades. Al terminar mostrar el resultado y, con permiso, un aviso de navegador por ejecución manual. Sin contenido fiscal en el aviso.
+- Frecuencia por cliente de solo manual (por defecto), 15, 30 o 60 minutos. En el VPS habilitado Laravel comprueba cada minuto las cuentas activas con credenciales, sin error pendiente y cuyo intervalo ya transcurrió desde la última revisión. Sin historial, entran en el primer ciclo.
 - Mantener un solo trabajo pendiente o activo por cliente. Volver a comprobar permisos y estado antes de iniciar Python. No incluir credenciales en la cola.
 - Conservar el avance parcial. Una revisión con estado error pausa al cliente hasta una revisión manual sin error. Registrar fallos del proceso y evitar reintentos inmediatos.
 - Evidencia en web/tests/Feature/RevisionProgramadaTest.php. Pendiente probar Linux, supervisión del proceso, duración y volumen de la cola en el VPS.

@@ -55,8 +55,32 @@ class SunatController extends Controller
     public function sincronizar(Request $request, int $id)
     {
         abort_unless($request->user()->admin && self::habilitado(), 403);
-        abort_unless(DB::table('clientes')->where('id', $id)->whereNull('archivado_at')->whereNotNull('clave_sol_enc')->exists(), 404);
+        abort_unless(DB::table('clientes')->where('id', $id)->whereNull('archivado_at')->where('usuario_sol','<>','')->where('clave_sol_enc','<>','')->exists(), 404);
         set_time_limit(0);
+        if ($request->header('Accept') === 'application/x-ndjson') {
+            $admin = $request->user()->id;
+            $asistida = $request->boolean('asistida');
+            return response()->stream(function () use ($id, $admin, $asistida) {
+                $send = static function (array $event) {
+                    echo json_encode($event, JSON_THROW_ON_ERROR)."\n";
+                    if (ob_get_level()) {
+                        ob_flush();
+                    }
+                    flush();
+                };
+                $send(['etapa'=>'iniciando']);
+                $code = self::ejecutar($id, $admin, $asistida, null, $send);
+                $fin = ['codigo'=>$code, 'mensaje'=>self::mensaje($code)];
+                if (in_array($code, [0,4], true)) {
+                    $revision = DB::table('revisiones')->where('cliente_id',$id)->latest('id')->first();
+                    if ($revision) {
+                        $fin['estado'] = $revision->estado;
+                        $fin['nuevas'] = $revision->nuevas;
+                    }
+                }
+                $send($fin);
+            }, 200, ['Content-Type'=>'application/x-ndjson','Cache-Control'=>'no-store','X-Accel-Buffering'=>'no']);
+        }
         $code = self::ejecutar($id, $request->user()->id, $request->boolean('asistida'));
         return back()->with($code === 0 ? 'estado' : 'aviso', self::mensaje($code));
     }
@@ -77,7 +101,7 @@ class SunatController extends Controller
         });
     }
 
-    public static function ejecutar(int $id, int $admin, bool $asistida = false, ?int $documento = null): int
+    public static function ejecutar(int $id, int $admin, bool $asistida = false, ?int $documento = null, ?callable $send = null): int
     {
         $root = dirname(base_path());
         $python = $root.'/.venv/'.(PHP_OS_FAMILY === 'Windows' ? 'Scripts/python.exe' : 'bin/python');
@@ -89,11 +113,24 @@ class SunatController extends Controller
             ? array_intersect_key(DB::connection()->getConfig(), array_flip(['host','port','database','username','password']))
             : null;
         $process->setInput(json_encode(['id'=>$id, 'admin'=>$admin, 'mariadb'=>$db,
-            'documento'=>$documento, 'assisted'=>$asistida, 'key'=>base64_encode(self::key())], JSON_THROW_ON_ERROR));
+            'sqlite_path'=>$db === null ? realpath(DB::connection()->getDatabaseName()) : null,
+            'progreso'=>$send !== null, 'documento'=>$documento, 'assisted'=>$asistida, 'key'=>base64_encode(self::key())], JSON_THROW_ON_ERROR));
         $process->setTimeout(900);
         $process->disableOutput();
         try {
-            return $process->run();
+            $buffer = '';
+            return $process->run(!$send ? null : static function ($type, $chunk) use ($send, &$buffer) {
+                if ($type !== Process::OUT) {
+                    return;
+                }
+                $lines = explode("\n", $buffer.$chunk);
+                $buffer = substr(array_pop($lines), 0, 128);
+                foreach ($lines as $line) {
+                    if (preg_match('/^avance\|(acceso|notificaciones|mensajes|guardando)\|(\d{1,9})\|(\d{1,9})$/D', trim($line), $m)) {
+                        $send(['etapa'=>$m[1],'hechos'=>(int)$m[2],'total'=>(int)$m[3]]);
+                    }
+                }
+            });
         } catch (\Symfony\Component\Process\Exception\ProcessTimedOutException) {
             return 9;
         } catch (\Throwable) {

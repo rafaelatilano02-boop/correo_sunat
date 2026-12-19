@@ -24,6 +24,7 @@ class Options:
     warnings: list[str] = field(default_factory=list)
     assisted: bool = False
     on_row: Callable[[Frame, Locator, Row], None] | None = None
+    progress: Callable[[str, int, int], None] | None = None
 
 def pause() -> None:
     time.sleep(random.uniform(0.8, 2.2))
@@ -126,6 +127,8 @@ class BaseProvider:
                     ctx.set_default_timeout(self.timeout)
                     page = ctx.new_page()
                     try:
+                        if options.progress:
+                            options.progress("acceso", 0, 0)
                         self.login(page, contribuyente)
                         if options.assisted:
                             # El usuario elige el método y completa la verificación en SOL.
@@ -309,6 +312,11 @@ class BaseProvider:
             seen.add(previous)
             headers = table.locator("thead th").all_inner_texts()
             selector = ":scope > li:visible" if is_list else "tbody tr:visible:has(td)"
+            total = 0
+            if options.progress and is_list and self.entity == "sunat":
+                counter = self.page_counter(frame)
+                total = counter[2] if counter else 0
+                options.progress(folder, len(list_codes), total)
             for row in table.locator(selector).all():
                 item = extract(row, headers, sol_list=is_list)
                 if is_list:
@@ -323,6 +331,8 @@ class BaseProvider:
                 options.rows.append(item)
                 if options.on_row and is_list and self.entity == "sunat" and not options.dry_run:
                     options.on_row(frame, row, item)
+                if options.progress and is_list and self.entity == "sunat":
+                    options.progress(folder, len(list_codes), total)
                 if (not options.dry_run and user["pdf"] == 1 and item["attached"]
                         and not options.known.get(key)):
                     try:
