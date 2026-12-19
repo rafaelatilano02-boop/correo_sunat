@@ -108,8 +108,10 @@ class BuzonController extends Controller
         $bytes = base64_decode($file->contenido, true);
         abort_unless($bytes !== false && hash_equals($file->sha256, hash('sha256', $bytes)), 409);
         $pdf = str_starts_with($bytes, '%PDF-') && str_ends_with(strtolower($file->nombre), '.pdf');
-        $inline = $pdf && $request->boolean('ver');
-        $response = response($bytes, 200, ['Content-Type'=>$pdf ? 'application/pdf' : 'application/octet-stream',
+        $txt = str_ends_with(strtolower($file->nombre), '.txt') && !str_contains($bytes, "\0");
+        $inline = ($pdf || $txt) && $request->boolean('ver');
+        $type = $pdf ? 'application/pdf' : ($txt ? 'text/plain; charset=utf-8' : 'application/octet-stream');
+        $response = response($bytes, 200, ['Content-Type'=>$type,
             'Cache-Control'=>'private, no-store', 'X-Content-Type-Options'=>'nosniff']);
         $fallback = preg_replace('/[^\x20-\x7e]|%/', '_', $file->nombre);
         $response->headers->set('Content-Disposition', $response->headers->makeDisposition(

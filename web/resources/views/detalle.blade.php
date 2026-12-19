@@ -45,6 +45,8 @@ endforeach; ?></p>
 <div class="actions">
 @if(str_ends_with(strtolower($file->nombre), '.pdf'))
 <a href="/documentos/{{ $doc->id }}/archivos/{{ $file->id }}?ver=1" target="_blank" rel="noopener">Ver PDF</a>
+@elseif(str_ends_with(strtolower($file->nombre), '.txt'))
+<a href="/documentos/{{ $doc->id }}/archivos/{{ $file->id }}?ver=1" target="_blank" rel="noopener">Abrir TXT</a>
 @endif
 <a href="/documentos/{{ $doc->id }}/archivos/{{ $file->id }}">Descargar</a>
 </div></div>

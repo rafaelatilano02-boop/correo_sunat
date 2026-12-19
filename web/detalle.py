@@ -31,8 +31,16 @@ def archivo(download):
 
 def validar_archivo(nombre, data):
     nombre = re.sub(r'[/\\:\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]', '_', nombre)[-180:].strip()
-    if data.startswith(b'%PDF-') and not nombre.lower().endswith('.pdf'):
-        nombre = 'adjunto.pdf'
+    if data.startswith(b'%PDF-'):
+        if nombre.lower().endswith('.txt.pdf'):
+            nombre = nombre[:-8] + '.pdf'
+        elif not nombre.lower().endswith('.pdf'):
+            nombre = 'adjunto.pdf'
+    elif nombre.lower().endswith('.pdf') and data and b'\0' not in data and not re.search(
+            br'[\x01-\x08\x0b\x0c\x0e-\x1f]', data):
+        # Algunos avisos entregan texto con nombre *.txt.pdf. No hacer pasar ese texto por PDF.
+        base = nombre[:-4]
+        nombre = base if base.lower().endswith('.txt') else base + '.txt'
     ext = nombre.lower().rsplit('.', 1)[-1]
     if not 0 < len(data) <= 8 * 1024 * 1024 or ext not in ('pdf','zip','xml','txt'):
         raise ValueError()
