@@ -58,7 +58,7 @@ class ExampleTest extends TestCase
         $this->patch('/clientes/1', ['nombre'=>'Ejemplo','equipo'=>[$admin->id]])->assertSessionHasErrors('equipo.0');
         $this->patch('/clientes/1', $datos)->assertRedirect();
         $this->get('/clientes/editar?cliente=1')->assertSee('Razón social, Asignaciones');
-        $this->assertDatabaseCount('cambios_cliente', 1);
+        $this->assertDatabaseCount('cambios_cliente', 2);
         $this->actingAs($a)->get('/?cliente=1')->assertNotFound();
         $this->actingAs($b)->get('/?cliente=1')->assertOk()->assertSee('Ejemplo');
         $this->actingAs($admin)->patch('/clientes/1', ['nombre'=>'Ejemplo','retirar'=>'1'])->assertRedirect();
@@ -102,6 +102,34 @@ class ExampleTest extends TestCase
             unlink($file);
             rmdir($dir);
         }
+    }
+
+    public function test_equipo_y_auditoria(): void
+    {
+        $admin = User::factory()->create(['admin'=>true]);
+        $datos = ['name'=>'Equipo','email'=>'turno@example.test','password'=>'prueba-local-123',
+            'password_confirmation'=>'prueba-local-123','admin'=>true];
+        $this->actingAs($admin)->post('/trabajadores', $datos)->assertRedirect('/configuracion');
+        $t = User::where('email', $datos['email'])->firstOrFail();
+        $this->assertFalse((bool)$t->admin);
+        $this->post('/trabajadores', $datos)->assertSessionHasErrors('email');
+        $this->patch('/trabajadores/'.$admin->id, ['activo'=>0])->assertNotFound();
+        $this->post('/clientes', ['ruc'=>'00000000099','trabajador'=>$t->id])->assertRedirect();
+        $this->delete('/clientes/1')->assertRedirect();
+        $this->post('/clientes/1/restaurar')->assertRedirect();
+        $this->get('/configuracion')->assertSeeInOrder(['Cliente restaurado','Cliente archivado','Cliente registrado']);
+        $this->assertSame(3, DB::table('cambios_cliente')->where('user_id',$admin->id)->count());
+        $url = '/trabajadores/'.$t->id;
+        $this->actingAs($t)->post('/trabajadores', $datos)->assertForbidden();
+        $this->patch($url, ['activo'=>0])->assertForbidden();
+        $this->actingAs($admin)->patch($url, ['activo'=>0])->assertRedirect();
+        $this->patch('/clientes/1', ['nombre'=>'Ejemplo','equipo'=>[$t->id]])->assertSessionHasErrors('equipo.0');
+        $this->actingAs($t->fresh())->get('/')->assertRedirect('/ingresar');
+        $this->post('/ingresar', $datos)->assertSessionHasErrors('email');
+        $this->actingAs($admin)->patch($url, ['activo'=>1])->assertRedirect();
+        $this->actingAs($t->fresh())->withSession(['version_acceso'=>0])->get('/')->assertRedirect('/ingresar');
+        $this->post('/ingresar', $datos)->assertRedirect('/');
+        $this->get('/?cliente=1')->assertOk();
     }
 
     public function test_archivo_reversible_conserva_documentos_y_restringe_acceso(): void

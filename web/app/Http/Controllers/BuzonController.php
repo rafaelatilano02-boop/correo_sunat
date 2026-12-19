@@ -25,7 +25,12 @@ class BuzonController extends Controller
         abort_if(($config || $alta) && !$request->user()->admin, 403);
         $archivados = $config ? DB::table('clientes')->whereNotNull('archivado_at')
             ->orderByDesc('archivado_at')->get() : [];
-        $trabajadores = $alta ? DB::table('users')->where('admin', 0)->orderBy('name')->get(['id','name']) : [];
+        $trabajadores = ($alta || $config) ? DB::table('users')->where('admin', 0)
+            ->when(!$config, fn ($q) => $q->where('activo', true))
+            ->orderBy('name')->get($config ? ['id','name','email','activo'] : ['id','name']) : [];
+        $historial = $config ? DB::table('cambios_cliente as h')
+            ->join('users as u', 'u.id', '=', 'h.user_id')->join('clientes as c', 'c.id', '=', 'h.cliente_id')
+            ->latest('h.id')->limit(20)->get(['u.name','c.nombre','h.fecha','h.campos']) : [];
         $request->validate(['q'=>'nullable|string|max:150', 'filtro'=>'nullable|in:todos,pendientes,adjuntos',
             'etiqueta'=>'nullable|string|max:150']);
         $sunat = SunatController::habilitado();
@@ -70,24 +75,36 @@ class BuzonController extends Controller
             ->orderByDesc('fecha')->orderByDesc('documentos.id')->paginate(25)->withQueryString();
         $porDocumento = DB::table('documento_etiquetas')->whereIn('documento_id', $filas->pluck('id'))
             ->orderBy('nombre')->get()->groupBy('documento_id');
-        return view('buzon', compact('clientes', 'cliente', 'bandeja', 'totales', 'filas', 'alta', 'trabajadores', 'config', 'archivados', 'sunat', 'revision', 'etiquetas', 'porDocumento', 'hasta'));
+        return view('buzon', compact('clientes', 'cliente', 'bandeja', 'totales', 'filas', 'alta', 'trabajadores', 'config', 'archivados', 'sunat', 'revision', 'etiquetas', 'porDocumento', 'hasta', 'historial'));
+    }
+
+    private function registrarCambio(Request $request, int $id, string $campos): void
+    {
+        DB::table('cambios_cliente')->insert(['cliente_id'=>$id,'user_id'=>$request->user()->id,
+            'campos'=>$campos,'fecha'=>now()]);
     }
 
     public function archivar(Request $request, int $id)
     {
         abort_unless($request->user()->admin, 403);
-        abort_unless(DB::table('clientes')->where('id', $id)->whereNull('archivado_at')->update([
-            'archivado_at'=>now(), 'archivado_por'=>$request->user()->id,
-        ]), 404);
+        DB::transaction(function () use ($request, $id) {
+            abort_unless(DB::table('clientes')->where('id', $id)->whereNull('archivado_at')->update([
+                'archivado_at'=>now(), 'archivado_por'=>$request->user()->id,
+            ]), 404);
+            $this->registrarCambio($request, $id, 'Cliente archivado');
+        });
         return redirect('/configuracion')->with('estado', 'Cliente eliminado de la lista activa. Puedes restaurarlo aquí.');
     }
 
     public function restaurar(Request $request, int $id)
     {
         abort_unless($request->user()->admin, 403);
-        abort_unless(DB::table('clientes')->where('id', $id)->whereNotNull('archivado_at')->update([
-            'archivado_at'=>null, 'archivado_por'=>null,
-        ]), 404);
+        DB::transaction(function () use ($request, $id) {
+            abort_unless(DB::table('clientes')->where('id', $id)->whereNotNull('archivado_at')->update([
+                'archivado_at'=>null, 'archivado_por'=>null,
+            ]), 404);
+            $this->registrarCambio($request, $id, 'Cliente restaurado');
+        });
         return redirect('/?cliente='.$id)->with('estado', 'Cliente restaurado con sus asignaciones anteriores.');
     }
 
@@ -100,14 +117,14 @@ class BuzonController extends Controller
             'password'=> $real ? 'required|string|max:256' : 'prohibited',
             'ruc'=>['required','string','regex:/^[0-9]{11}$/','unique:clientes,ruc'],
             'nombre'=>'nullable|string|max:200',
-            'trabajador'=>['nullable','integer', Rule::exists('users','id')->where('admin', 0)],
+            'trabajador'=>['nullable','integer', Rule::exists('users','id')->where('admin', 0)->where('activo', true)],
         ], [
             'ruc.unique'=>'Ya registraste este RUC. Si lo eliminaste, restáuralo en Configuración.',
             'ruc'=>'El RUC debe tener 11 dígitos.',
             'nombre'=>'La razón social admite hasta 200 caracteres.',
             'trabajador'=>'Selecciona un trabajador válido.',
         ]);
-        $id = DB::transaction(function () use ($datos, $real) {
+        $id = DB::transaction(function () use ($datos, $real, $request) {
             $id = DB::table('clientes')->insertGetId([
                 'ruc'=>$datos['ruc'], 'nombre'=>$datos['nombre'] ?? 'Sin razón social',
                 'usuario_sol'=>$datos['usuario'] ?? null,
@@ -116,6 +133,7 @@ class BuzonController extends Controller
             if (isset($datos['trabajador'])) {
                 DB::table('asignaciones')->insert(['cliente_id'=>$id, 'user_id'=>$datos['trabajador']]);
             }
+            $this->registrarCambio($request, $id, 'Cliente registrado');
             return $id;
         });
         return redirect('/?cliente='.$id)->with('estado', 'Cliente registrado.');
@@ -131,7 +149,7 @@ class BuzonController extends Controller
             'password'=>$sol ? 'nullable|required_with:usuario|string|max:256' : 'prohibited',
             'equipo'=>'sometimes|array|prohibited_if:retirar,1',
             'retirar'=>'sometimes|in:1',
-            'equipo.*'=>['integer','distinct',Rule::exists('users','id')->where('admin', 0)],
+            'equipo.*'=>['integer','distinct',Rule::exists('users','id')->where('admin', 0)->where('activo', true)],
         ], [
             'usuario.required_with'=>'Ingresa también el usuario SOL.',
             'password.required_with'=>'Ingresa también la nueva clave SOL.',
@@ -170,8 +188,7 @@ class BuzonController extends Controller
             if (!$campos) {
                 return false;
             }
-            DB::table('cambios_cliente')->insert(['cliente_id'=>$id,'user_id'=>$request->user()->id,
-                'campos'=>implode(', ', $campos),'fecha'=>now()]);
+            $this->registrarCambio($request, $id, implode(', ', $campos));
             return true;
         });
         return redirect('/?cliente='.$id)->with('estado', $modificado ? 'Cliente actualizado.' : 'Sin cambios.');

@@ -4,6 +4,12 @@ En esta PC abre `web/iniciar_web.cmd`. El primer arranque solicita el correo del
 
 El lanzador configura Laravel en production, depuración desactivada y sesiones cifradas. Usa el servidor integrado de PHP solo en loopback. No lo expongas a la red ni a Internet. Es una instalación de uso local, pendiente de validación en SOL. No es el servidor de producción del VPS.
 
+## Trabajadores y actividad
+
+Desde **Configuración**, el administrador puede registrar trabajadores con correo y contraseña del panel de al menos 12 caracteres. Asigna clientes desde **Editar cliente**. Desactivar impide el siguiente acceso y conserva las lecturas. Reactivar requiere un nuevo inicio de sesión y devuelve acceso a los clientes que sigan asignados. Revisa las asignaciones antes de reactivar.
+
+**Actividad de clientes** muestra los 20 cambios más recientes, incluido el archivo y la restauración. El registro empieza al instalar esta actualización y no reconstruye eventos pasados.
+
 ## Editar cliente
 
 Como administrador, selecciona un cliente activo y pulsa **Editar cliente**. Mantén vacíos los dos campos SOL para conservar la clave. Si deseas renovarla, escribe ambos datos. El RUC queda fijo. El formulario muestra las diez últimas ediciones.
@@ -41,7 +47,7 @@ Pulsa una etiqueta bajo el asunto o elige una en «Todas las etiquetas». Se fil
 
 Desde web ejecuta `php -d extension=pdo_sqlite -d extension=sqlite3 vendor/bin/phpunit` en Laragon. Desde la raíz ejecuta `.venv\Scripts\python.exe -m unittest web.tests.test_worker_local` con PHP en PATH. Las pruebas usan datos ficticios en bases temporales.
 
-Docker Compose sigue siendo un entorno aislado de desarrollo en el puerto 8182, sin worker ni conexión SUNAT habilitada. No lo uses para clientes reales. Falta completar la gestión de usuarios, migrar a MariaDB y preparar el despliegue en Contabo.
+Docker Compose sigue siendo un entorno aislado de desarrollo en el puerto 8182, sin worker ni conexión SUNAT habilitada. No lo uses para clientes reales. Falta migrar a MariaDB y preparar el despliegue en Contabo.
 
 ## Cola web del VPS
 

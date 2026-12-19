@@ -13,6 +13,8 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    protected $attributes = ['activo'=>true, 'version_acceso'=>0];
+
     /**
      * The attributes that are mass assignable.
      *

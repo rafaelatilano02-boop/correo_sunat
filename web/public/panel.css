@@ -166,3 +166,6 @@ dialog::backdrop{background:#0c203480}
 
 .registration .card label.assignment { display:flex; align-items:center; gap:.65rem; flex-direction:row }
 .registration .card .assignment input { width:18px; height:18px; accent-color:#146bc2 }
+.workspace details.registration { margin:16px 0; padding:0 }
+.workspace summary { cursor:pointer; font-weight:600; color:inherit; padding:12px 0 }
+.workspace .archived small { display:block; margin-top:4px }

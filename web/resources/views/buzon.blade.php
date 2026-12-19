@@ -46,6 +46,26 @@
 <h1>Configuración</h1>
 <p>Administración del estudio · {{ auth()->user()->name }}</p>
 @if(session('estado'))<p class="note" role="status">{{ session('estado') }}</p>@endif
+<h2>Trabajadores</h2>
+<p>Desactivar bloquea las sesiones abiertas. Al reactivar, el trabajador deberá iniciar sesión de nuevo y recuperará las asignaciones que conserve.</p>
+<div class="card">
+@forelse($trabajadores as $t)
+<div class="archived"><div><strong>{{ $t->name }}</strong><small>{{ $t->email }} · {{ $t->activo ? 'Activo' : 'Inactivo' }}</small></div>
+<form method="post" action="/trabajadores/{{ $t->id }}">@csrf @method('PATCH')
+<button class="{{ $t->activo ? 'danger' : 'primary' }}" name="activo" value="{{ $t->activo ? 0 : 1 }}">{{ $t->activo ? 'Desactivar' : 'Reactivar' }}</button>
+</form></div>
+@empty<p>Aún no hay trabajadores.</p>@endforelse
+</div>
+<details class="registration" @if($errors->any()) open @endif>
+<summary>Registrar trabajador</summary>
+<form method="post" action="/trabajadores" class="card">@csrf
+@if($errors->any())<p class="note warn" role="alert">{{ $errors->first() }}</p>@endif
+<label>Nombre<input required name="name" maxlength="150" value="{{ old('name') }}"></label>
+<label>Correo de acceso<input required type="email" name="email" maxlength="255" value="{{ old('email') }}"></label>
+<label>Contraseña del panel (mínimo 12 caracteres)<input required type="password" name="password" autocomplete="new-password" minlength="12" maxlength="72"></label>
+<label>Confirmar contraseña<input required type="password" name="password_confirmation" autocomplete="new-password" minlength="12" maxlength="72"></label>
+<button class="primary">Crear trabajador</button>
+</form></details>
 <h2>Clientes archivados</h2>
 <p>Al restaurar un cliente, sus trabajadores asignados recuperan el acceso.</p>
 <div class="card">
@@ -53,6 +73,13 @@
 <div class="archived"><div><strong>{{ $c->nombre }}</strong><small>RUC {{ $c->ruc }}</small></div>
 <form method="post" action="/clientes/{{ $c->id }}/restaurar">@csrf<button class="primary">Restaurar</button></form></div>
 @empty<div class="empty">No hay clientes archivados.</div>@endforelse
+</div>
+<h2>Actividad de clientes</h2>
+<div class="card">
+@forelse($historial as $evento)
+<div class="archived"><div><strong>{{ $evento->nombre }} · {{ $evento->campos }}</strong>
+<small>{{ $evento->name }} · {{ \Carbon\Carbon::parse($evento->fecha)->timezone('America/Lima')->format('d/m/Y H:i') }}</small></div></div>
+@empty<p>Aún no hay actividad registrada.</p>@endforelse
 </div><p><a href="/">Volver al buzón</a></p>
 </section>
 @elseif($alta)
@@ -81,7 +108,7 @@
 <div class="actions"><button class="primary">Guardar cambios</button><a href="/?cliente={{ $cliente->id }}">Cancelar</a></div>
 </form>
 @if($cliente->cambios->isNotEmpty())
-<h2>Últimas ediciones</h2>
+<h2>Últimos cambios</h2>
 @foreach($cliente->cambios as $c)
 <p>{{ \Carbon\Carbon::parse($c->fecha)->timezone('America/Lima')->format('d/m/Y H:i') }} · {{ $c->name }} · {{ $c->campos }}</p>
 @endforeach

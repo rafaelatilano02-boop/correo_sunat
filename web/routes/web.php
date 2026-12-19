@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\BuzonController;
 use App\Http\Controllers\SunatController;
+use App\Http\Controllers\EquipoController;
+use App\Http\Middleware\AccesoVigente;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -9,14 +11,17 @@ use Illuminate\Support\Facades\Route;
 Route::view('/ingresar', 'login')->name('login');
 Route::post('/ingresar', function (Request $request) {
     $credentials = $request->validate(['email'=>'required|email', 'password'=>'required|string']);
-    if (!Auth::attempt($credentials)) {
+    if (!Auth::attempt($credentials + ['activo'=>true])) {
         return back()->withErrors(['email'=>'Revisa el correo y la contraseña.']);
     }
     $request->session()->regenerate();
+    $request->session()->put('version_acceso', Auth::user()->version_acceso);
     return redirect('/');
 })->middleware('throttle:5,1');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', AccesoVigente::class])->group(function () {
+    Route::post('/trabajadores', [EquipoController::class, 'crear']);
+    Route::patch('/trabajadores/{id}', [EquipoController::class, 'estado'])->whereNumber('id');
     Route::get('/', [BuzonController::class, 'index']);
     Route::get('/clientes/nuevo', [BuzonController::class, 'index'])->name('clientes.nuevo');
     Route::post('/clientes', [BuzonController::class, 'guardar']);
