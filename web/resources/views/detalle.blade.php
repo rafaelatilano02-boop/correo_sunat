@@ -17,7 +17,7 @@
 <small>Importado el {{ \Carbon\Carbon::parse($detalle->importado_at,'UTC')->timezone('America/Lima')->format('d/m/Y H:i') }}</small>
 <div class="mail-text">{{ $detalle->cuerpo }}</div>
 @else
-<p>{{ $importar ? 'El contenido aún no se ha importado.' : 'El administrador aún no ha importado el contenido.' }}</p>
+<p>Contenido pendiente. Se intentará importar en la próxima sincronización.</p>
 @endif
 @if($doc->adjunto || count($archivos) || $detalle?->incompleto)
 <h2>Adjuntos</h2>
@@ -38,7 +38,7 @@
 @if($importar)
 <form method="post" action="/documentos/{{ $doc->id }}/importar" class="import-mail">@csrf
 <p>Consultar este correo en SOL puede marcarlo como leído allí. La lectura del equipo se mantiene.</p>
-<button class="primary">{{ $detalle ? 'Actualizar desde SUNAT' : 'Importar mensaje y adjuntos' }}</button>
+<button class="primary">{{ $detalle && !$detalle->incompleto ? 'Actualizar desde SUNAT' : 'Reintentar ahora' }}</button>
 @if(PHP_OS_FAMILY === 'Windows')<button class="assisted" name="asistida" value="1">Con verificación</button>@endif
 </form>
 @endif

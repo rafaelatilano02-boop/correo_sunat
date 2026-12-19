@@ -3,6 +3,7 @@ import json
 import os
 import sqlite3
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -30,7 +31,7 @@ def conexion(db):
         conn.close()
 
 
-def guardar(conn, cliente, admin, filas, motivo):
+def guardar(conn, cliente, admin, filas, motivo, *, avance=False, altas=0):
     maria = isinstance(conn, pymysql.connections.Connection)
     cur = conn.cursor()
 
@@ -38,13 +39,14 @@ def guardar(conn, cliente, admin, filas, motivo):
         cur.execute(sql.replace("?", "%s") if maria else sql, args)
         return cur
 
-    altas = 0
     try:
         cur.execute("START TRANSACTION" if maria else "BEGIN IMMEDIATE")
         lock = " FOR UPDATE" if maria else ""
         if not ejecutar_sql("SELECT 1 FROM clientes WHERE id=? AND archivado_at IS NULL"+lock, (cliente,)).fetchone():
             raise ValueError("cliente_inactivo")
         for row in filas:
+            if row.get('_guardado'):
+                continue
             identity = (cliente, "SUNAT", row["tipo_bandeja"], row["code"])
             data = (row["subject"], row["date"].isoformat(" ") if row["date"] else None,
                     row["raw"], int(row["attached"]), row["status"])
@@ -68,6 +70,9 @@ def guardar(conn, cliente, admin, filas, motivo):
                 for name, color in row["etiquetas"].items():
                     ejecutar_sql("INSERT INTO documento_etiquetas(documento_id,nombre,color) VALUES (?,?,?)",
                                  (doc_id, name, color))
+        if avance:
+            conn.commit()
+            return doc_id, altas
         estado = ("parcial" if filas else "error") if motivo else "ok"
         ejecutar_sql("""INSERT INTO revisiones (cliente_id,user_id,fecha,estado,motivo,nuevas)
             VALUES (?,?,?,?,?,?)""", (cliente, admin, datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
@@ -78,6 +83,45 @@ def guardar(conn, cliente, admin, filas, motivo):
         raise
     finally:
         cur.close()
+
+
+class Contenidos:
+    """Guarda un documento por vez sin retener todos los archivos en memoria."""
+
+    def __init__(self, db, cliente, admin):
+        self.db, self.cliente, self.admin = db, cliente, admin
+        self.altas = self.pendientes = 0
+        self.inicio = time.monotonic()
+        with conexion(db) as conn:
+            cur = conn.cursor()
+            sql = """SELECT d.bandeja, d.codigo,
+                     EXISTS(SELECT 1 FROM documento_archivos a WHERE a.documento_id=d.id)
+                     FROM documentos d JOIN documento_detalles t ON d.id=t.documento_id
+                     WHERE d.cliente_id=? AND d.entidad='SUNAT' AND t.incompleto=0 AND t.cuerpo<>''"""
+            cur.execute(sql.replace('?', '%s') if db is not None else sql, (cliente,))
+            self.completos = {(b, c): bool(archivos) for b, c, archivos in cur.fetchall()}
+
+    def visitar(self, frame, row, item):
+        from web.detalle import extraer, guardar_detalle
+        key = (item['tipo_bandeja'], item['code'])
+        if key in self.completos and (not item['attached'] or self.completos[key]):
+            return
+        # Reservar tiempo para completar la paginación y la auditoría antes de los 900 s.
+        if time.monotonic() - self.inicio >= 600:
+            self.pendientes += 1
+            return
+        try:
+            result = extraer(frame, row, item)
+            with conexion(self.db) as conn:
+                doc_id, nuevas = guardar(conn, self.cliente, self.admin, [item], None, avance=True)
+                self.altas += nuevas
+                item['_guardado'] = True
+                guardar_detalle(conn, self.db is not None, self.cliente, doc_id, key, result)
+            if result[2]:
+                self.pendientes += 1
+        except Exception:
+            # Un fallo de detalle no impide guardar el asunto ni revisar las otras filas.
+            self.pendientes += 1
 
 
 def ejecutar(payload):
@@ -122,6 +166,8 @@ def ejecutar(payload):
                 except Exception:
                     return 11
             motivo = None
+            contenidos = Contenidos(db, payload['id'], payload['admin'])
+            opts.on_row = contenidos.visitar
             try:
                 Sunat().fetch_notifications(dict(row), opts)
             except PortalError as exc:
@@ -130,9 +176,12 @@ def ejecutar(payload):
                 motivo = "error_navegador"
             if opts.warnings and not motivo:
                 motivo = "contador_sol_inconsistente"
+            if contenidos.pendientes:
+                pendiente = f"Contenido pendiente: {contenidos.pendientes}"
+                motivo = f"{motivo[:200]} · {pendiente}" if motivo else pendiente
             try:
                 with conexion(db) as destino:
-                    guardar(destino, payload["id"], payload["admin"], opts.rows, motivo)
+                    guardar(destino, payload["id"], payload["admin"], opts.rows, motivo, altas=contenidos.altas)
             except (sqlite3.Error, pymysql.MySQLError):
                 return 6
             return 4 if motivo else 0

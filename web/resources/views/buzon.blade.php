@@ -164,7 +164,7 @@
 @if(session('estado'))<p class="note" role="status">{{ session('estado') }}</p>@endif
 @if(session('aviso'))<p class="note warn" role="alert">{{ session('aviso') }}</p>@endif
 @if($sunat)
-<p class="status">SUNAT puede marcar como leído el primer documento de cada página. La lectura del estudio es independiente.</p>
+<p class="status">Sincronizar importa los mensajes y adjuntos pendientes. SUNAT puede marcar como leído cada correo que se abra. La lectura del equipo es independiente.</p>
 @if($revision)
 <p class="note {{ $revision->estado==='ok'?'':'warn' }}">Última revisión · {{ \Carbon\Carbon::parse($revision->fecha)->timezone('America/Lima')->format('d/m/Y H:i') }} · {{ $revision->estado }} · {{ $revision->nuevas }} nuevos · {{ $revision->motivo }}</p>
 @else<p class="status">Sin revisiones todavía</p>@endif

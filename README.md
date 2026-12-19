@@ -12,7 +12,7 @@ Consulta el [PRD y avance por fases](PRD.md).
 
 La web permite registrar y archivar clientes, restaurarlos desde Configuración, gestionar trabajadores desde Configuración, asignarles clientes y consultar las dos bandejas. El administrador puede sincronizar manualmente o con verificación. La primera lectura se comparte con el equipo y conserva el autor y la hora. El usuario confirmó la sincronización real desde la web local. La [fase 4](deploy/ENSAYO.md) se prueba por separado con MariaDB y datos ficticios.
 
-Para [consultar el mensaje y sus adjuntos](web/README.md#mensaje-y-adjuntos), pulsa el asunto. La importación es individual y falta verificarla en el portal real.
+Para [consultar el mensaje y sus adjuntos](web/README.md#mensaje-y-adjuntos), pulsa el asunto. La sincronización web importa el cuerpo y adjuntos pendientes en la misma sesión. SOL puede marcar como leídos los correos consultados. Falta verificar la extracción del detalle en el portal real.
 
 ### Retomar la web en otra PC
 

@@ -11,7 +11,7 @@ Implementada. El usuario confirmó que la sincronización real funciona desde la
 - Conservar el avance parcial. Si el contador muestra documentos y aparece «Sin registros», esperar la carga y reportar el fallo si persiste.
 - Evidencia simulada en tests/test_paginacion.py, web/tests/test_worker_local.py y web/tests/Feature/ExampleTest.php. Incluye dos carpetas vacías, solo Mensajes, cambio de frame, página incompleta y carga tardía.
 - La confirmación general no documenta casos individuales de recuentos, etiquetas o colores. La validación de adjuntos sigue pendiente en SOL.
-- Se añadió lectura del cuerpo en texto plano e importación individual de adjuntos directos desde el asunto. Solo un administrador consulta SOL. Los trabajadores asignados pueden ver el contenido guardado y descargar adjuntos. La lectura local es explícita. Pruebas simuladas en Chromium y Laravel, persistencia y respaldo con SQLite y MariaDB 10.6.
+- Sincronizar y la tarea del VPS importan el texto y adjuntos directos en la misma sesión de SOL, también para el historial sin contenido. Se saltan documentos completos y se reintentan pendientes. El administrador puede forzar una actualización individual. Cada apertura puede cambiar la lectura remota. Los trabajadores asignados pueden ver el contenido guardado y descargar adjuntos. La lectura local es explícita. Pruebas simuladas en Chromium y Laravel, persistencia y respaldo con SQLite y MariaDB 10.6.
 
 ## Fase 2 · Administración
 

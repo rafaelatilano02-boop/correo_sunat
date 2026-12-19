@@ -119,4 +119,29 @@ echo $worker->run();
                 self.assertEqual(conn.execute('SELECT count(*) FROM documento_archivos').fetchone()[0],1)
                 self.assertEqual(conn.execute('SELECT cuerpo FROM documento_detalles').fetchone()[0],'Detalle')
                 self.assertEqual(conn.execute('SELECT lector_id FROM documentos WHERE id=1').fetchone()[0],1)
+
+                def listado(user, opts):
+                    for folder, code in [('mensajes','1'),('notificaciones','1'),('mensajes','2'),('mensajes','3')]:
+                        item = dict(tipo_bandeja=folder, code=code, subject='Aviso', date=None,
+                                    raw=None, attached=code != '3', status='leido')
+                        opts.rows.append(item)
+                        opts.on_row(None,None,item)
+
+                with patch.object(Sunat, 'fetch_notifications', side_effect=listado) as visitas, \
+                     patch('web.detalle.extraer') as extraer:
+                    extraer.side_effect = [PortalError('detalle_no_confirmado'),
+                                          ('Adjunto pendiente',[],True), ('Texto',[],False)]
+                    self.assertEqual(sunat_local.ejecutar(payload),4)
+                    self.assertEqual(visitas.call_count,1)
+                    self.assertEqual(extraer.call_count,3)
+                    self.assertEqual(conn.execute('SELECT estado,motivo,nuevas FROM revisiones ORDER BY id DESC LIMIT 1').fetchone(),
+                                     ('parcial','Contenido pendiente: 2',2))
+                    extraer.side_effect = [('Notificación',[file],False), ('Mensaje',[file],False)]
+                    self.assertEqual(sunat_local.ejecutar(payload),0)
+                    self.assertEqual(sunat_local.ejecutar(payload),0)
+                    self.assertEqual(extraer.call_count,5)
+                    self.assertEqual(visitas.call_count,3)
+                    self.assertEqual(conn.execute('SELECT count(*) FROM documento_archivos').fetchone()[0],3)
+                    self.assertEqual(conn.execute('SELECT count(*),count(lector_id),sum(notificado_usuario) FROM documentos').fetchone(),(4,1,0))
+                    self.assertEqual(conn.execute('SELECT estado,nuevas FROM revisiones ORDER BY id DESC LIMIT 1').fetchone(),('ok',0))
                 conn.close()

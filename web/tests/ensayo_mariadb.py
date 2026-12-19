@@ -92,19 +92,23 @@ class Ensayo(unittest.TestCase):
 
             def simular(user, opts):
                 self.assertEqual(decrypt(user['clave_sol_enc'],user['ruc']), 'ficticia')
-                opts.rows.extend([row,dict(row,code='a'),dict(row,tipo_bandeja='notificaciones')])
+                for item in [dict(row),dict(row,code='a'),dict(row,tipo_bandeja='notificaciones')]:
+                    opts.rows.append(item)
+                    opts.on_row(None,None,item)
 
-            with patch.object(worker,'ROOT',Path(tmp)), patch.object(Sunat,'fetch_notifications',side_effect=simular):
+            with patch.object(worker,'ROOT',Path(tmp)), patch.object(Sunat,'fetch_notifications',side_effect=simular), \
+                 patch('web.detalle.extraer',return_value=('Prueba',[file],False)) as extraer:
                 inicio = time.monotonic()
                 for i in [*range(1,101),1]:
                     self.assertEqual(worker.ejecutar(dict(key=key,id=i,admin=1,assisted=False,mariadb=db)),0)
                 print('101 revisiones simuladas en segundos',round(time.monotonic()-inicio,2))
+                self.assertEqual(extraer.call_count,299)
 
             with worker.conexion(db) as dest, dest.cursor() as cur:
                 cur.execute('SELECT cuerpo FROM documento_detalles WHERE documento_id=1')
                 self.assertEqual(cur.fetchone()[0],'Detalle')
                 guardar_detalle(dest,True,1,1,('mensajes','A'),('Detalle actualizado',[file],False))
-                cur.execute('SELECT contenido FROM documento_archivos')
+                cur.execute('SELECT contenido FROM documento_archivos WHERE documento_id=1')
                 self.assertEqual(cur.fetchall(),((file[3],),))
             shell = ('docker','exec','-i',cid,'sh','-ec')
             auth = 'export MYSQL_PWD="$MARIADB_ROOT_PASSWORD"; '
@@ -113,7 +117,8 @@ class Ensayo(unittest.TestCase):
             restored = run(*shell,auth+'mariadb-dump --single-transaction --skip-comments restaurada')
             self.assertEqual(hashlib.sha256(dump).digest(),hashlib.sha256(restored).digest())
             with worker.conexion(db) as dest, dest.cursor() as cur:
-                for table, count in [('clientes',100),('documentos',300),('documento_etiquetas',300),('revisiones',102)]:
+                for table, count in [('clientes',100),('documentos',300),('documento_etiquetas',300),
+                                     ('documento_archivos',300),('documento_detalles',300),('revisiones',102)]:
                     cur.execute('SELECT count(*) FROM '+table)
                     self.assertEqual(cur.fetchone()[0],count)
                 cur.execute('SELECT count(lector_id),sum(notificado_usuario),count(leido_at) FROM documentos')
