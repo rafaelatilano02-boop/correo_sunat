@@ -14,5 +14,6 @@
 !web/public/.htaccess
 !web/public/panel.css
 !web/public/panel.js
+!web/public/signum.css
 !web/resources/views/*.blade.php
 !web/routes/*.php

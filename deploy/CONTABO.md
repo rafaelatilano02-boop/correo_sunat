@@ -29,6 +29,7 @@ docker compose --env-file /root/signum-sol.env -f deploy/compose.prod.yaml up -d
 `signum:admin` pregunta por el correo y la contraseña en el terminal del administrador. No compartir esa contraseña en chat ni almacenarla en un archivo del proyecto. El comando solo crea el usuario cuando la tabla de usuarios está vacía. No ejecutar `signum:demo` ni `signum:importar-sqlite`.
 
 Antes de registrar clientes, verificar que `/up` responde, que el certificado del subdominio es válido, que aparece el ingreso de Signum y que QPOS sigue respondiendo. Contar `users`, `clientes`, `documentos` y `documento_archivos` en la base nueva sin mostrar filas ni secretos: debe haber un administrador y cero registros en las otras tablas. Revisar `docker compose ps` y logs limitados de Signum. Una prueba de Chromium con página ficticia permite verificar el navegador sin entrar a SUNAT.
+Comprobar también que `/signum.css`, `/panel.css` y `/panel.js` responden desde el dominio; un HTML correcto con CSS ausente deja el ingreso sin diseño.
 
 ## Programación
 
