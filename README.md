@@ -10,7 +10,7 @@ Consulta el [PRD y avance por fases](PRD.md).
 | Escritorio | `iniciar_panel.cmd` | MariaDB y `.env` de la raíz |
 | Docker Compose | Entorno experimental de desarrollo en 8182 | Volumen aparte, sin conexión SUNAT |
 
-La web permite registrar y archivar clientes, restaurarlos desde Configuración, gestionar trabajadores desde Configuración, asignarles clientes y consultar las dos bandejas. El administrador puede sincronizar manualmente o con verificación. La primera lectura se comparte con el equipo y conserva el autor y la hora. El usuario confirmó la sincronización real desde la web local. La [fase 4](deploy/ENSAYO.md) se prueba por separado con MariaDB y datos ficticios.
+La web permite registrar y archivar clientes, restaurarlos desde Configuración, gestionar trabajadores desde Configuración, asignarles clientes y consultar las dos bandejas. El administrador puede sincronizar manualmente o con verificación. La primera lectura se comparte con el equipo y conserva el autor y la hora. El usuario confirmó la sincronización real desde la web local, incluidos correos con sus PDF. La [fase 4](deploy/ENSAYO.md) se prueba por separado con MariaDB y datos ficticios.
 
 Para [consultar el mensaje y sus adjuntos](web/README.md#mensaje-y-adjuntos), pulsa el asunto. La sincronización web importa el cuerpo y adjuntos pendientes en la misma sesión. SOL puede marcar como leídos los correos consultados. Se comprobó una notificación real con un PDF adjunto y otro enlazado. El enlace en el texto descarga la copia privada del sistema.
 

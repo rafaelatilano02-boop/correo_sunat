@@ -1,0 +1,37 @@
+# Signum SOL en Contabo
+
+Esta instalación usa `buzon.erpfcs.com` en el VPS que aloja QPOS. No se copia ningún dato de Windows. QPOS y su base conservan sus contenedores y volúmenes. La composición de Signum usa otra MariaDB, su propio volumen y el proxy compartido `proxynet`.
+
+## Estado comprobado antes del despliegue
+
+- DNS de `buzon.erpfcs.com` hacia el VPS. El proxy anuncia `erpfcs.com` y `*.erpfcs.com` para QPOS; el contenedor Signum anuncia el nombre exacto.
+- Certificado público de `erpfcs.com` con SAN `*.erpfcs.com`, vigente hasta el 22 de febrero de 2027. Programar su renovación antes de esa fecha y verificarla desde el dominio.
+- 50 GB libres en `/` y 5.8 GiB de RAM total al inspeccionar el host. No hay swap. Un solo consumidor de cola es el punto de partida.
+- QPOS ocupa los puertos 80, 443 y 3306. Signum no publica puertos propios ni usa la base de QPOS.
+
+## Instalación nueva
+
+Trabajar desde una copia limpia del commit publicado en `/opt/signum`. Mantener `/root/signum-sol.env` fuera del repositorio. El script `python3 deploy/crear_entorno_vps.py` crea ese archivo una sola vez con permisos 0600; aborta si ya existe. Nunca imprimirlo ni regenerar la clave sobre datos existentes.
+
+```bash
+cd /opt/signum
+python3 deploy/crear_entorno_vps.py
+docker compose --env-file /root/signum-sol.env -f deploy/compose.prod.yaml config --quiet
+docker compose --env-file /root/signum-sol.env -f deploy/compose.prod.yaml build web
+docker compose --env-file /root/signum-sol.env -f deploy/compose.prod.yaml up -d --wait db
+docker compose --env-file /root/signum-sol.env -f deploy/compose.prod.yaml run --rm --user www-data web php artisan migrate --force
+docker compose --env-file /root/signum-sol.env -f deploy/compose.prod.yaml run --rm --user www-data web php artisan signum:admin
+docker compose --env-file /root/signum-sol.env -f deploy/compose.prod.yaml up -d web
+```
+
+`signum:admin` pregunta por el correo y la contraseña en el terminal del administrador. No compartir esa contraseña en chat ni almacenarla en un archivo del proyecto. El comando solo crea el usuario cuando la tabla de usuarios está vacía. No ejecutar `signum:demo` ni `signum:importar-sqlite`.
+
+Antes de registrar clientes, verificar que `/up` responde, que el certificado del subdominio es válido, que aparece el ingreso de Signum y que QPOS sigue respondiendo. Contar `users`, `clientes`, `documentos` y `documento_archivos` en la base nueva sin mostrar filas ni secretos: debe haber un administrador y cero registros en las otras tablas. Revisar `docker compose ps` y logs limitados de Signum. Una prueba de Chromium con página ficticia permite verificar el navegador sin entrar a SUNAT.
+
+## Programación
+
+La instalación inicial usa `SIGNUM_VPS_SYNC=false` y no inicia el perfil `automatizacion`. Después de validar un cliente autorizado en Linux, establecer el ID interno del administrador en `SIGNUM_VPS_ADMIN_ID` y activar `SIGNUM_VPS_SYNC=true` en el archivo privado. Reiniciar `web` y arrancar **una sola** instancia de `cola` y `programador` con el perfil `automatizacion`. Comprobar `php artisan schedule:list` y `php artisan queue:failed`. No instalar el Cron de escritorio. La revisión automática usa la frecuencia elegida por cliente; de inicio todos quedan en manual.
+
+## Respaldo y operación
+
+Antes de registrar clientes reales, definir destino externo cifrado, retención y una restauración de prueba de la base, el volumen `storage` y `/root/signum-sol.env`. Sin la misma `SIGNUM_APP_KEY`, las claves SOL cifradas no se recuperan. Restringir el acceso al archivo de entorno y a las copias. Vigilar disco, memoria, cola, errores de revisión y caducidad del certificado. Mantener una sola revisión de SUNAT a la vez hasta medir la carga junto a QPOS.

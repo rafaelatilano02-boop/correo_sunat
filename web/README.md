@@ -75,6 +75,8 @@ Docker Compose sigue siendo un entorno aislado de desarrollo en el puerto 8182, 
 
 Contabo será una instalación nueva con MariaDB vacía, volumen propio, APP_KEY nueva y un administrador creado en el VPS. No copiar la base, el archivo .env, los clientes, usuarios, credenciales SOL, documentos, adjuntos ni lecturas de Windows. El registro de clientes comenzará desde cero. Conservar intacta la instalación local. Aplicar las migraciones de estructura de Laravel en la base nueva y crear el primer administrador con signum:admin. Verificar que no haya clientes ni documentos antes de registrar el primero. La primera sincronización de cada cliente nuevo traerá el historial disponible en SOL. Mantener la programación desactivada hasta su puesta en marcha autorizada.
 
+La composición de producción y su procedimiento están en [Contabo](../deploy/CONTABO.md). Usa MariaDB 10.11 separada de QPOS, el certificado comodín y la red `proxynet` del VPS. El archivo de claves se crea allí una sola vez y queda fuera de Git.
+
 ## Cola web del VPS
 
 Preparación para Linux. No se instaló Cron ni se inició la cola. El worker admite SQLite local o MariaDB por TCP con DB_CONNECTION=mariadb, DB_COLLATION=utf8mb4_bin y SIGNUM_WEB_MARIADB=true. Requiere migraciones, entorno Python y Chromium. No ejecutar además deploy/sunat.crontab para las mismas cuentas.

@@ -19,7 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // El contenedor web solo recibe tráfico externo del proxy Docker.
+        if (getenv('SIGNUM_TRUST_PROXY') === 'true') {
+            $middleware->trustProxies(at: '*');
+            $middleware->trustHosts(at: ['^buzon\\.erpfcs\\.com$'], subdomains: false);
+        }
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

@@ -37,13 +37,14 @@ Preparada y probada con datos ficticios. Desactivada en Windows y sin despliegue
 
 ## Fase 4 · MariaDB y preparación del VPS
 
-En curso. La instalación de Windows conserva SQLite. Sin cambios en Contabo, QPOS, DNS ni Cron.
+En curso. La instalación de Windows conserva SQLite. El dominio `buzon.erpfcs.com` ya resuelve al VPS compartido con QPOS. Se verificó que el certificado comodín cubre ese nombre hasta el 22 de febrero de 2027. No se han iniciado contenedores de Signum ni modificado QPOS.
 
 - Imagen Docker construida y comprobada con web/tests/ensayo_compose.py. Se validaron las migraciones de Laravel, la pantalla de ingreso, Chromium con una página ficticia y la ausencia de programación automática.
+- Se preparó `deploy/compose.prod.yaml` con MariaDB 10.11 propia, volumen de adjuntos, conexión al proxy existente y cola y programador como perfil separado. La serie 10.6 del ensayo terminó su mantenimiento comunitario en julio de 2026. Verificar esta composición en el VPS antes de registrar clientes.
 
 - Contabo será una instalación nueva con MariaDB vacía, volumen propio, APP_KEY nueva y un administrador creado en el VPS. No copiar la base, el archivo .env, los clientes, usuarios, credenciales SOL, documentos, adjuntos ni lecturas de Windows. El registro de clientes comenzará desde cero. Conservar intacta la instalación local. Antes del primer registro verificar que solo exista el administrador nuevo y que clientes, documentos y adjuntos estén vacíos.
 - Ensayo local en Docker con MariaDB 10.5 y 10.6 superado. Por versión se migraron 100 clientes ficticios y se hicieron 101 revisiones simuladas. Se verificaron 300 documentos, 300 etiquetas, cero altas al repetir y restauración del respaldo en otra base.
-- Falta validar la cola y los tiempos reales del navegador en Linux, la capacidad compartida del VPS, HTTPS, monitoreo, respaldos externos cifrados y recuperación antes de registrar clientes en producción. Ver [guía de ensayo](deploy/ENSAYO.md).
+- Falta validar la cola y los tiempos reales del navegador en Linux, la capacidad compartida del VPS, HTTPS extremo a extremo, monitoreo, respaldos externos cifrados y recuperación antes de registrar clientes en producción. Ver [guía de ensayo](deploy/ENSAYO.md) y [despliegue Contabo](deploy/CONTABO.md).
 
 ## Etapas posteriores
 
