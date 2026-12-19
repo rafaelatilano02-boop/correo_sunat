@@ -152,6 +152,26 @@ class BuzonController extends Controller
         abort_unless(in_array($bandeja, ['notificaciones', 'mensajes'], true), 404);
         $base = DB::table('documentos')->where('cliente_id', $cliente?->id);
         $revision = $sunat && $cliente ? DB::table('revisiones')->where('cliente_id', $cliente->id)->latest('id')->first() : null;
+        $contenidoPendiente = collect();
+        if ($cliente && $sunat) {
+            $idsPendientes = DB::table('documentos as d')
+                ->leftJoin('documento_detalles as t', 't.documento_id', '=', 'd.id')
+                ->where('d.cliente_id', $cliente->id)->where('d.entidad', 'SUNAT')->where('d.bandeja', $bandeja)
+                ->where(function ($q) {
+                    $q->whereNull('t.documento_id')->orWhere('t.incompleto', true)
+                        ->orWhereNull('t.cuerpo')->orWhere('t.cuerpo', '')
+                        ->orWhere('t.enlaces_revisados', false)
+                        ->orWhere(fn ($links) => $links->whereNull('t.enlaces')->whereExists(fn ($files) => $files
+                            ->selectRaw('1')->from('documento_archivos as a')
+                            ->whereColumn('a.documento_id', 'd.id')->where('a.origen', 'enlace')))
+                        ->orWhere(fn ($adjunto) => $adjunto->where('d.adjunto', true)->whereNotExists(fn ($files) => $files
+                            ->selectRaw('1')->from('documento_archivos as a')->whereColumn('a.documento_id', 'd.id')));
+                })
+                ->orderByDesc('d.fecha')->orderByDesc('d.id')->pluck('d.id');
+            $contenidoPendiente = $idsPendientes->values()->mapWithKeys(
+                fn ($id, $index) => [$id => $index + 1]
+            );
+        }
         $totales = (clone $base)->whereNull('leido_at')->groupBy('bandeja')
             ->selectRaw('bandeja, count(*) as n')->pluck('n', 'bandeja');
         $base->where('bandeja', $bandeja);
@@ -186,9 +206,14 @@ class BuzonController extends Controller
             ->when($request->filtro === 'pendientes', fn ($q) => $q->whereNull('leido_at'))
             ->when($request->filtro === 'adjuntos', fn ($q) => $q->where('adjunto', true))
             ->orderByDesc('fecha')->orderByDesc('documentos.id')->paginate(25)->withQueryString();
+        $filas->getCollection()->transform(function ($fila) use ($contenidoPendiente) {
+            $fila->contenido_pendiente_numero = $contenidoPendiente->get($fila->id);
+            return $fila;
+        });
         $porDocumento = DB::table('documento_etiquetas')->whereIn('documento_id', $filas->pluck('id'))
             ->orderBy('nombre')->get()->groupBy('documento_id');
-        return view('buzon', compact('clientes', 'cliente', 'bandeja', 'totales', 'filas', 'alta', 'trabajadores', 'config', 'archivados', 'sunat', 'revision', 'etiquetas', 'porDocumento', 'hasta', 'historial'));
+        $totalContenidoPendiente = $contenidoPendiente->count();
+        return view('buzon', compact('clientes', 'cliente', 'bandeja', 'totales', 'filas', 'alta', 'trabajadores', 'config', 'archivados', 'sunat', 'revision', 'etiquetas', 'porDocumento', 'hasta', 'historial', 'totalContenidoPendiente'));
     }
 
     private function registrarCambio(Request $request, int $id, string $campos): void

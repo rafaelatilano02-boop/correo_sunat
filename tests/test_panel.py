@@ -5,12 +5,31 @@ from unittest import TestCase, skipUnless
 from unittest.mock import patch
 from playwright.sync_api import sync_playwright
 from src.database import db
-from src.scraper.base_provider import Options
+from src.scraper.base_provider import Options, PortalError
 from src.scraper.providers.sunat_buzon import Sunat
 from src.security.crypto import decrypt
 import panel
 
 class PanelTest(TestCase):
+    def test_find_distinguishes_expired_session_from_unloaded_inbox(self):
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page()
+            sol = Sunat()
+            sol.timeout = 500
+            page.route("**/*", lambda r: r.fulfill(content_type="text/html; charset=utf-8",
+                                                    body='<input id="txtRuc">'))
+            page.goto("https://e-menu.sunat.gob.pe/")
+            with self.assertRaisesRegex(PortalError, "sesion_sol_no_iniciada"):
+                sol.find(page)
+            page.unroute_all()
+            page.route("**/*", lambda r: r.fulfill(content_type="text/html; charset=utf-8",
+                                                    body='<a id="aOpcionBuzon">Buzón</a>'))
+            page.goto("https://e-menu.sunat.gob.pe/")
+            with self.assertRaisesRegex(PortalError, "buzon_no_cargado"):
+                sol.find(page)
+            browser.close()
+
     @patch("src.scraper.base_provider.pause")
     def test_optional_sunat_prompts(self, pause):
         with sync_playwright() as p:

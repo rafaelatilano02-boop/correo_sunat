@@ -12,6 +12,7 @@ Implementada. El usuario confirmó que la sincronización real funciona desde la
 - Evidencia simulada en tests/test_paginacion.py, web/tests/test_worker_local.py y web/tests/Feature/ExampleTest.php. Incluye dos carpetas vacías, solo Mensajes, cambio de frame, página incompleta y carga tardía.
 - La confirmación general no documenta casos individuales de recuentos, etiquetas o colores. Se validaron dos PDF distintos en una misma notificación real de SOL, uno de la lista de adjuntos y otro enlazado desde el cuerpo. Se probó con datos ficticios la descarga desde el texto original y el enlace al pie para correos sin posición guardada. Falta comprobar el enlace en línea tras una sincronización real y otras variantes.
 - Sincronizar y la tarea del VPS importan el texto y adjuntos directos en la misma sesión de SOL, también para el historial sin contenido. Se saltan documentos completos con enlaces ya revisados y se reintentan pendientes. El lector distingue los dos orígenes y compacta espacios y párrafos sin cambiar el texto guardado. El administrador puede forzar una actualización individual. Cada apertura puede cambiar la lectura remota. Los trabajadores asignados pueden ver el contenido guardado y descargar adjuntos. La lectura local es explícita. Pruebas simuladas en Chromium y Laravel, persistencia y respaldo con SQLite y MariaDB 10.6.
+- La bandeja muestra el número de correos con contenido pendiente y coloca un indicador secuencial junto a cada asunto incompleto para localizarlos entre páginas y filtros.
 
 ## Fase 2 · Administración
 

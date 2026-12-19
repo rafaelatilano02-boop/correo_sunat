@@ -211,9 +211,14 @@
 @endforeach
 </div></form>
 <div class="head"><span>Asunto</span><span>Fecha</span><span>Lectura</span></div>
+@if($totalContenidoPendiente)
+<p class="content-pending-summary" role="status">{{ $totalContenidoPendiente }} correos con contenido pendiente. Los indicadores numerados señalan cuáles.</p>
+@endif
 @forelse($filas as $fila)
 <article class="{{ $fila->leido_at?'':'unread' }}">
-<div class="subject"><i></i><div class="subject-body">@if($fila->entidad==='SUNAT')<a class="open-mail" href="/documentos/{{ $fila->id }}">{{ $fila->asunto }}</a>@else{{ $fila->asunto }}@endif
+<div class="subject"><i></i><div class="subject-body"><div class="subject-line">@if($fila->entidad==='SUNAT')<a class="open-mail" href="/documentos/{{ $fila->id }}">{{ $fila->asunto }}</a>@else{{ $fila->asunto }}@endif
+@if($fila->contenido_pendiente_numero)<span class="detail-pending" title="Contenido pendiente número {{ $fila->contenido_pendiente_numero }}">{{ $fila->contenido_pendiente_numero }}</span>@endif
+</div>
 @if(isset($porDocumento[$fila->id]))
 <div class="tags">
 @foreach($porDocumento[$fila->id] as $tag)

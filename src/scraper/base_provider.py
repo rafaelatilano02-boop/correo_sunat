@@ -189,6 +189,8 @@ class BaseProvider:
         opened = False
         chosen = False
         pending_error = "listado_no_confirmado"
+        login_seen = False
+        menu_seen = False
         while time.monotonic() < deadline:
             # Inspeccionar también ventanas nuevas y frames anidados del portal.
             for tab in reversed(page.context.pages):
@@ -198,6 +200,9 @@ class BaseProvider:
                     try:
                         if login and visible(frame, "#txtRuc"):
                             return frame, None
+                        if not login and visible(frame, "#txtRuc"):
+                            login_seen = True
+                            continue
                         location = urlsplit(frame.url)
                         if (self.entity == "sunat" and not login
                                 and location.hostname == "api-seguridad.sunat.gob.pe"
@@ -275,6 +280,7 @@ class BaseProvider:
                         if not opened and previous is None:
                             link = visible(frame, self.menu)
                             if link:
+                                menu_seen = True
                                 link.click(timeout=3000)
                                 opened = True
                                 pause()
@@ -282,7 +288,15 @@ class BaseProvider:
                     except Error:
                         continue  # El portal puede reemplazar el frame durante la carga.
             time.sleep(.25)
-        raise PortalError("login_no_encontrado" if login else pending_error)
+        if login:
+            raise PortalError("login_no_encontrado")
+        if login_seen:
+            raise PortalError("sesion_sol_no_iniciada")
+        if opened:
+            raise PortalError("buzon_no_cargado")
+        if menu_seen:
+            raise PortalError("menu_buzon_no_abierto")
+        raise PortalError(pending_error)
 
     @staticmethod
     def list_signature(listing: Locator) -> str:

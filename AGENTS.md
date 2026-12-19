@@ -14,6 +14,7 @@ Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio d
 - La fila de etiquetas de colores se alinea a la izquierda bajo el buscador y se adapta al ancho disponible. El filtro por etiqueta se combina con búsqueda, pendientes y adjuntos por cliente y bandeja. «Marcar todos como leídos» requiere confirmación, incluye todos los filtros y páginas de esa bandeja y conserva el primer lector. Los documentos posteriores al último ID mostrado al generar la vista quedan fuera. No enviar cambios de lectura a SUNAT.
 
 - La ruta /panel muestra pendientes, clientes visibles e incidencias recientes. /todos combina ambas bandejas solo para clientes autorizados y pagina los resultados. Mantener BuzonController como fuente de autorización. Visitar la bandeja unificada no cambia la lectura compartida.
+- La bandeja local numera los documentos cuyo cuerpo o adjuntos siguen pendientes y muestra el total por carpeta. El indicador identifica asuntos guardados aunque su detalle esté incompleto; falta validación visual antes de desplegar. No tocar el VPS hasta probarlo localmente.
 
 En Windows, probar primero `.\web\iniciar_web.cmd --check`. Busca PHP 8.x desde 8.3 por PATH y ubicaciones comunes, sin fijar una versión de Laragon. Solo habilita los módulos SQLite que falten para el proceso. El modo de comprobación no inicia el servidor ni ejecuta migraciones.
 

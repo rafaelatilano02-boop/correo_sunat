@@ -159,6 +159,10 @@ dialog::backdrop{background:#0c203480}
 .tag-strip a[aria-current]::before{content:"✓";font-weight:800}
 .tag-strip a:hover{text-decoration:underline;text-underline-offset:3px}
 .subject-body{min-width:0}
+.subject-line{display:flex;align-items:center;gap:8px;min-width:0}
+.subject-line .open-mail{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.detail-pending{display:inline-grid;place-items:center;flex:0 0 22px;width:22px;height:22px;border-radius:50%;background:#fff0dc;color:#9a4b00;border:1px solid #f2bd78;font-size:12px;font-weight:700}
+.content-pending-summary{margin:0;padding:9px 20px;background:#fff7e8;color:#854d0e;border-top:1px solid #f2d5a4;font-size:13px}
 .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .tags .tag{max-width:100%;display:inline-flex;gap:6px;align-items:center;font-size:11px;font-weight:600;line-height:1.4;padding:3px 8px;border-radius:6px;background:color-mix(in srgb,var(--tag) 16%,transparent);color:inherit}
 .tag::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--tag);flex:none}
