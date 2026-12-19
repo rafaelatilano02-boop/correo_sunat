@@ -2,6 +2,8 @@
 
 Esta instalación usa `buzon.erpfcs.com` en el VPS que aloja QPOS. No se copia ningún dato de Windows. QPOS y su base conservan sus contenedores y volúmenes. La composición de Signum usa otra MariaDB, su propio volumen y el proxy compartido `proxynet`.
 
+Al desplegar el commit `4a0ca31`, la imagen se construyó en el VPS, se aplicaron las migraciones y arrancaron `signum-sol-db-1` y `signum-sol-web-1`. La base registró cero usuarios, clientes, documentos y archivos antes de crear el administrador. Chromium abrió una página ficticia. `https://buzon.erpfcs.com/up` y `/ingresar` respondieron HTTP 200 con certificado válido, la página mostró Signum y QPOS siguió en ejecución. El perfil de automatización permanece apagado. Falta que el propietario cree el primer administrador en su terminal.
+
 ## Estado comprobado antes del despliegue
 
 - DNS de `buzon.erpfcs.com` hacia el VPS. El proxy anuncia `erpfcs.com` y `*.erpfcs.com` para QPOS; el contenedor Signum anuncia el nombre exacto.

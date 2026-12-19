@@ -69,11 +69,11 @@ Pulsa una etiqueta bajo el asunto o en la fila de colores situada bajo el buscad
 
 Desde web ejecuta `php -d extension=pdo_sqlite -d extension=sqlite3 vendor/bin/phpunit` en Laragon. Desde la raíz ejecuta `.venv\Scripts\python.exe -m unittest web.tests.test_worker_local` con PHP en PATH. Las pruebas usan datos ficticios en bases temporales.
 
-Docker Compose sigue siendo un entorno aislado de desarrollo en el puerto 8182, sin worker ni conexión SUNAT habilitada. No lo uses para clientes reales. La [guía de MariaDB](../deploy/ENSAYO.md) describe el ensayo independiente en el puerto 8184. Sigue pendiente desplegar en Contabo.
+Docker Compose en `web/compose.yaml` sigue siendo un entorno aislado de desarrollo en el puerto 8182, sin worker ni conexión SUNAT habilitada. No lo uses para clientes reales. La [guía de MariaDB](../deploy/ENSAYO.md) describe el ensayo independiente en el puerto 8184. La composición distinta de producción ya sirve la instalación vacía en Contabo, con automatización desactivada.
 
 ## Primera instalación en Contabo
 
-Contabo será una instalación nueva con MariaDB vacía, volumen propio, APP_KEY nueva y un administrador creado en el VPS. No copiar la base, el archivo .env, los clientes, usuarios, credenciales SOL, documentos, adjuntos ni lecturas de Windows. El registro de clientes comenzará desde cero. Conservar intacta la instalación local. Aplicar las migraciones de estructura de Laravel en la base nueva y crear el primer administrador con signum:admin. Verificar que no haya clientes ni documentos antes de registrar el primero. La primera sincronización de cada cliente nuevo traerá el historial disponible en SOL. Mantener la programación desactivada hasta su puesta en marcha autorizada.
+Contabo tiene una instalación nueva con MariaDB vacía, volumen propio y APP_KEY nueva. No se copiaron la base, el archivo .env, los clientes, usuarios, credenciales SOL, documentos, adjuntos ni lecturas de Windows. El registro de clientes comenzará desde cero. La instalación local sigue intacta. Las migraciones de estructura se aplicaron en la base nueva; falta crear el primer administrador con signum:admin en la terminal privada. Se verificó que no hay clientes ni documentos. La primera sincronización de cada cliente nuevo traerá el historial disponible en SOL. La programación sigue desactivada.
 
 La composición de producción y su procedimiento están en [Contabo](../deploy/CONTABO.md). Usa MariaDB 10.11 separada de QPOS, el certificado comodín y la red `proxynet` del VPS. El archivo de claves se crea allí una sola vez y queda fuera de Git.
 
