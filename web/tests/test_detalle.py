@@ -4,6 +4,31 @@ from web.detalle import extraer
 
 
 class Detalle(unittest.TestCase):
+    def test_adjunto_externo_y_enlace_de_descarga_en_el_cuerpo(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            page = browser.new_page()
+            html = """<ul><li id="m2" class="selected"><a class="linkMensaje">Dos</a></li></ul>
+                <div id="divArchivosAdjuntos"><ul id="listArchivosAdjuntos">
+                <li><a href="/archivo">Documento</a></li></ul></div>
+                <iframe id="contenedorMensaje" src="/cuerpo"></iframe>"""
+            def responder(route):
+                path = route.request.url.split('.pe')[-1]
+                if path in ('/archivo','/segundo'):
+                    return route.fulfill(body=b'%PDF-1.4\n'+path.encode()+b'\n%%EOF',content_type='application/pdf',
+                        headers={'Content-Disposition':f'attachment; filename="{path[1:]}.pdf"'})
+                body = """<script>function descargarArchivo(){location.href='/segundo'}</script>
+                    <p>Contenido</p><a href="javascript:descargarArchivo()">Documento</a>
+                    <a href="/archivo" title="Descargar copia">Copia</a>"""
+                route.fulfill(content_type='text/html',body=html if path=='/' else body)
+            page.route('**/*',responder)
+            page.goto('https://e-menu.sunat.gob.pe/')
+            text, files, partial = extraer(page.main_frame,page.locator('#m2'),dict(code='m2',attached=True))
+            self.assertIn('Contenido',text)
+            self.assertEqual([(f[0],f[4]) for f in files],[('archivo.pdf','adjunto'),('segundo.pdf','enlace')])
+            self.assertFalse(partial)
+            browser.close()
+
     def test_cambio_y_descarga(self):
         with sync_playwright() as pw:
             browser = pw.chromium.launch()

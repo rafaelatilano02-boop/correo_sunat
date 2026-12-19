@@ -101,7 +101,8 @@ class Contenidos:
             sql = """SELECT d.bandeja, d.codigo,
                      EXISTS(SELECT 1 FROM documento_archivos a WHERE a.documento_id=d.id)
                      FROM documentos d JOIN documento_detalles t ON d.id=t.documento_id
-                     WHERE d.cliente_id=? AND d.entidad='SUNAT' AND t.incompleto=0 AND t.cuerpo<>''"""
+                     WHERE d.cliente_id=? AND d.entidad='SUNAT' AND t.incompleto=0
+                     AND t.enlaces_revisados=1 AND t.cuerpo<>''"""
             cur.execute(sql.replace('?', '%s') if db is not None else sql, (cliente,))
             self.completos = {(b, c): bool(archivos) for b, c, archivos in cur.fetchall()}
 

@@ -175,10 +175,21 @@ dialog::backdrop{background:#0c203480}
 .subject .open-mail { color:inherit; text-decoration:none; font:inherit }
 .subject .open-mail:hover,.subject .open-mail:focus { text-decoration:underline }
 body.reader { display:block; overflow:auto; height:auto }
-.mail-detail { max-width:900px; margin:0 auto; padding:32px 5% 64px; overflow-wrap:anywhere }
-.mail-detail .eyebrow { margin-top:32px }
-.mail-content { padding:clamp(16px,4vw,36px); margin:24px 0 }
-.mail-text { white-space:pre-wrap; line-height:1.65; margin:24px 0 }
+.mail-detail { max-width:924px; margin:0 auto; padding:24px clamp(14px,4vw,42px) 48px; overflow-wrap:anywhere }
+.mail-source,.mail-file { display:flex;align-items:center;gap:10px }
+.mail-source { flex-wrap:wrap;font-size:13px;color:var(--muted) }
+.mail-detail a,.mail-source strong { color:var(--blue);font-weight:650;font-size:14px }
+.mail-source time { margin-left:auto }
+.mail-heading { border-bottom:1px solid var(--line);padding-bottom:18px;font-size:14px }
+.mail-heading h1 { font-size:clamp(19px,3vw,24px);line-height:1.3;letter-spacing:-.02em;margin:12px 0 }
+.mail-content { padding:clamp(18px,4vw,34px); margin:14px 0;border-top:3px solid var(--blue) }
+.mail-text { line-height:1.5; margin:20px 0 }
+.mail-text p { white-space:pre-line;font-size:15px;line-height:1.5;margin:0 0 .65em;color:inherit }
+.mail-content small,.import-mail p { color:var(--muted);font-size:12px }
+.mail-content h2 { font-size:15px;margin:16px 0 0;border-top:1px solid var(--line);padding-top:16px }
+.mail-file { min-width:0;font-size:14px }
+.mail-file b { padding:8px;background:#ffe8e6;color:#a32624;border-radius:6px;font-size:11px }
+.mail-detail a:hover { text-decoration:underline }
 .mail-detail .archived { flex-wrap:wrap; padding:14px 0 }
 .mail-detail .actions { display:flex; gap:18px }
 .import-mail { margin-bottom:20px }

@@ -4,26 +4,40 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mensaje · Signum SOL</title>
 <link rel="stylesheet" href="/panel.css">
+<script>document.documentElement.dataset.theme=localStorage.getItem('signum.theme') || 'Azul';</script>
 </head>
 <body class="reader">
 <section class="mail-detail">
 <a href="/?cliente={{ $doc->cliente_id }}&bandeja={{ $doc->bandeja }}">← Volver a {{ ucfirst($doc->bandeja) }}</a>
-<p class="eyebrow">{{ $cliente }} · {{ $doc->fecha_texto ?: $doc->fecha }}</p>
-<h1>{{ $doc->asunto }}</h1>
 @if(session('estado'))<p class="note" role="status">{{ session('estado') }}</p>@endif
 @if(session('aviso'))<p class="note warn" role="alert">{{ session('aviso') }}</p>@endif
 <section class="card mail-content">
+<div class="mail-heading">
+<div class="mail-source"><strong>SUNAT</strong> · {{ ucfirst($doc->bandeja) }} <time>{{ $doc->fecha_texto ?: $doc->fecha }}</time></div>
+<h1>{{ $doc->asunto }}</h1>
+<div>Para <strong>{{ $cliente }}</strong></div>
+</div>
 @if($detalle)
+@php
+    $texto = preg_replace('/[\h\x{200B}\x{FEFF}]+/u', ' ', $detalle->cuerpo);
+    $texto = preg_replace('/ *\R */u', "\n", $texto);
+    $parrafos = preg_split('/\n{2,}/', trim($texto), -1, PREG_SPLIT_NO_EMPTY);
+@endphp
+<div class="mail-text">
+@foreach($parrafos as $parrafo)
+<p>{{ $parrafo }}</p>
+@endforeach
+</div>
 <small>Importado el {{ \Carbon\Carbon::parse($detalle->importado_at,'UTC')->timezone('America/Lima')->format('d/m/Y H:i') }}</small>
-<div class="mail-text">{{ $detalle->cuerpo }}</div>
 @else
 <p>Contenido pendiente. Se intentará importar en la próxima sincronización.</p>
 @endif
 @if($doc->adjunto || count($archivos) || $detalle?->incompleto)
-<h2>Adjuntos</h2>
+<h2>Adjuntos @if(count($archivos)) · {{ count($archivos) }} @endif</h2>
 @foreach($archivos as $file)
 <div class="archived">
-<div>{{ $file->nombre }}<small>{{ number_format($file->bytes/1024,1) }} KB</small></div>
+<div class="mail-file"><b>{{ strtoupper(pathinfo($file->nombre, PATHINFO_EXTENSION)) }}</b>
+<div>{{ $file->nombre }}<small>{{ $file->origen === 'enlace' ? 'Enlace del mensaje' : 'Adjunto del correo' }} · {{ number_format($file->bytes/1024,1) }} KB</small></div></div>
 <div class="actions">
 @if(str_ends_with(strtolower($file->nombre), '.pdf'))
 <a href="/documentos/{{ $doc->id }}/archivos/{{ $file->id }}?ver=1" target="_blank" rel="noopener">Ver PDF</a>
@@ -31,7 +45,7 @@
 <a href="/documentos/{{ $doc->id }}/archivos/{{ $file->id }}">Descargar</a>
 </div></div>
 @endforeach
-@if($detalle?->incompleto)<p class="note warn">Hay adjuntos pendientes de verificar en SOL. Se conservan los archivos ya importados.</p>
+@if($detalle?->incompleto)<p class="note warn">Quedan adjuntos pendientes. La próxima sincronización volverá a intentarlo. Si los necesitas ahora, comprueba el original en SOL.</p>
 @elseif(!$archivos->count())<p>Pendiente de importación.</p>@endif
 @endif
 </section>

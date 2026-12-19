@@ -30,7 +30,7 @@ class BuzonController extends Controller
         $doc = $this->documento($request, $id);
         $cliente = $this->clientes($request)->where('id', $doc->cliente_id)->value('nombre');
         $detalle = DB::table('documento_detalles')->where('documento_id', $id)->first();
-        $archivos = DB::table('documento_archivos')->where('documento_id', $id)->get(['id','nombre','bytes']);
+        $archivos = DB::table('documento_archivos')->where('documento_id', $id)->orderBy('id')->get(['id','nombre','bytes','origen']);
         $importar = $request->user()->admin && SunatController::habilitado();
         return response()->view('detalle', compact('doc','cliente','detalle','archivos','importar'))
             ->header('Cache-Control','private, no-store');

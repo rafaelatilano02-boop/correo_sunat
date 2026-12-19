@@ -19,14 +19,21 @@ def oficial(url):
 
 
 def archivo(download):
-    nombre = re.sub(r'[/\\:\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]', '_', download.suggested_filename)[-180:]
-    ext = nombre.lower().rsplit('.', 1)[-1]
-    if not oficial(download.url) or ext not in ('pdf','zip','xml','txt'):
+    if not oficial(download.url.removeprefix('blob:')):
         raise ValueError()
     path = download.path()
     if not path or not 0 < path.stat().st_size <= 8 * 1024 * 1024:
         raise ValueError()
-    data = path.read_bytes()
+    return validar_archivo(download.suggested_filename, path.read_bytes())
+
+
+def validar_archivo(nombre, data):
+    nombre = re.sub(r'[/\\:\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]', '_', nombre)[-180:].strip()
+    if data.startswith(b'%PDF-') and not nombre.lower().endswith('.pdf'):
+        nombre = 'adjunto.pdf'
+    ext = nombre.lower().rsplit('.', 1)[-1]
+    if not 0 < len(data) <= 8 * 1024 * 1024 or ext not in ('pdf','zip','xml','txt'):
+        raise ValueError()
     if ext == 'pdf' and (not data.startswith(b'%PDF-') or b'%%EOF' not in data[-1024:]):
         raise ValueError()
     if ext == 'zip' and not data.startswith(b'PK\x03\x04'):
@@ -34,6 +41,51 @@ def archivo(download):
     if ext in ('xml','txt') and (b'\0' in data or re.search(br'<(?:html|!doctype html|script)\b',data[:1024],re.I)):
         raise ValueError()
     return nombre, hashlib.sha256(data).hexdigest(), len(data), base64.b64encode(data).decode('ascii')
+
+
+def descargar(page, control):
+    href = control.evaluate("el => el.href || ''")
+    if href and not href.startswith('javascript:') and not oficial(href.removeprefix('blob:')):
+        raise ValueError()
+    downloads, pdfs, opened = [], [], []
+
+    def popup(p):
+        opened.append(p)
+        p.on('download', downloads.append)
+
+    def respuesta(response):
+        if (response.ok and oficial(response.url)
+                and response.headers.get('content-type','').split(';')[0].strip() == 'application/pdf'
+                and 'attachment' not in response.headers.get('content-disposition','').lower()):
+            pdfs.append(response)
+
+    context = page.context
+    recibir = downloads.append
+    page.on('download', recibir)
+    page.on('popup', popup)
+    context.on('response', respuesta)
+    try:
+        control.click(timeout=4000, no_wait_after=True)
+        deadline = time.monotonic() + 12
+        while time.monotonic() < deadline:
+            if downloads:
+                return archivo(downloads[0])
+            if pdfs:
+                response = pdfs.pop(0)
+                try:
+                    if int(response.headers.get('content-length','0')) <= 8 * 1024 * 1024:
+                        return validar_archivo('adjunto.pdf', response.body())
+                except Error:
+                    pass
+            page.wait_for_timeout(100)
+        raise ValueError()
+    finally:
+        page.remove_listener('download', recibir)
+        page.remove_listener('popup', popup)
+        context.remove_listener('response', respuesta)
+        for p in opened:
+            if not p.is_closed():
+                p.close()
 
 
 def extraer(frame, row, item):
@@ -72,21 +124,26 @@ def extraer(frame, row, item):
     if len(text) > 500000 or row.get_attribute('id') != item['code']:
         raise PortalError('detalle_no_confirmado')
     files = {}
-    controls = detail.locator('a[download], a[href$=".pdf" i], a[href$=".zip" i], a[href$=".xml" i], '
+    controls = detail.locator('a[href^="javascript:" i][href*="descarg" i][href*="archivo" i], '
+                              'a[download], a[href$=".pdf" i], a[href$=".zip" i], a[href$=".xml" i], '
                               'a[href$=".txt" i], :is(a,button)[title*="descargar" i], '
                               ':is(a,button):has(.fa-download), :is(a,button):text-is("Descargar")')
-    candidates = [n for n in controls.all() if n.is_visible()]
-    partial = len(candidates) > 10 or (item['attached'] and not candidates)
-    for n in candidates[:10]:
+    # SOL presenta la lista de archivos en el frame padre, al lado del iframe del texto.
+    externos = frame.locator('ul#listArchivosAdjuntos > li a:visible, ul.listArchivosAdjuntos > li a:visible')
+    if item['attached'] and not externos.count() and not controls.count():
         try:
-            href = n.evaluate("el => el.href || ''")
-            if href and not href.startswith('javascript:') and not oficial(href):
-                partial = True
-                continue
-            with frame.page.expect_download(timeout=12000) as event:
-                n.click(timeout=4000)
-            file = archivo(event.value)
-            files[file[1]] = file
+            externos.first.wait_for(state='visible', timeout=1200)
+        except Error:
+            pass
+    candidates = [(n, 'adjunto') for n in externos.all()]
+    candidates.extend((n, 'enlace') for n in controls.all() if n.is_visible())
+    partial = len(candidates) > 10 or (item['attached'] and not candidates)
+    for n, origen in candidates[:10]:
+        try:
+            if row.evaluate("li => li.classList.contains('selected') && li.id", timeout=2000) != item['code']:
+                raise PortalError('detalle_no_confirmado')
+            file = descargar(frame.page, n)
+            files.setdefault(file[1], (*file, origen))
         except (Error, ValueError, OSError):
             partial = True
     return text, list(files.values()), partial
@@ -124,12 +181,12 @@ def guardar_detalle(conn, maria, cliente, documento, target, result):
             AND c.archivado_at IS NULL""" + (' FOR UPDATE' if maria else ''), (documento,cliente,*target)):
             raise PortalError('documento_no_disponible')
         sql('DELETE FROM documento_detalles WHERE documento_id=?', (documento,))
-        sql('INSERT INTO documento_detalles (documento_id,cuerpo,importado_at,incompleto) VALUES (?,?,CURRENT_TIMESTAMP,?)',
+        sql('INSERT INTO documento_detalles (documento_id,cuerpo,importado_at,incompleto,enlaces_revisados) VALUES (?,?,CURRENT_TIMESTAMP,?,1)',
             (documento,cuerpo,int(partial)))
         for file in files:
             if not sql('SELECT id FROM documento_archivos WHERE documento_id=? AND sha256=?', (documento,file[1])):
-                sql('INSERT INTO documento_archivos (documento_id,nombre,sha256,bytes,contenido) VALUES (?,?,?,?,?)',
-                    (documento,*file))
+                sql('INSERT INTO documento_archivos (documento_id,nombre,sha256,bytes,contenido,origen) VALUES (?,?,?,?,?,?)',
+                    (documento,*file[:4],file[4] if len(file)>4 else 'adjunto'))
         if files:
             sql('UPDATE documentos SET adjunto=1 WHERE id=?', (documento,))
         conn.commit()

@@ -12,7 +12,7 @@ Consulta el [PRD y avance por fases](PRD.md).
 
 La web permite registrar y archivar clientes, restaurarlos desde Configuración, gestionar trabajadores desde Configuración, asignarles clientes y consultar las dos bandejas. El administrador puede sincronizar manualmente o con verificación. La primera lectura se comparte con el equipo y conserva el autor y la hora. El usuario confirmó la sincronización real desde la web local. La [fase 4](deploy/ENSAYO.md) se prueba por separado con MariaDB y datos ficticios.
 
-Para [consultar el mensaje y sus adjuntos](web/README.md#mensaje-y-adjuntos), pulsa el asunto. La sincronización web importa el cuerpo y adjuntos pendientes en la misma sesión. SOL puede marcar como leídos los correos consultados. Falta verificar la extracción del detalle en el portal real.
+Para [consultar el mensaje y sus adjuntos](web/README.md#mensaje-y-adjuntos), pulsa el asunto. La sincronización web importa el cuerpo y adjuntos pendientes en la misma sesión. SOL puede marcar como leídos los correos consultados. Se comprobó una notificación real con un PDF adjunto y un segundo PDF enlazado en el cuerpo.
 
 En la web, [Sincronizar todos](web/README.md#sincronizar-clientes) permite elegir clientes, seguir el avance y activar avisos de finalización. Al registrar o editar un cliente se define si es manual o se programa en el VPS.
 
@@ -196,7 +196,7 @@ python main.py --all --entidad all
 
 El RUC es ilustrativo. El límite cuenta RUC distintos en orden de id antes de distribuirlos por entidad. Dry-run inicia sesión y navega por el listado, genera logs y locks, sin escribir en BD ni solicitar PDF. No garantiza que el portal no registre la visita. El bot no entra al detalle. Solo pulsa descargas directas cuando hay autorización por entidad, falta la ruta y no se usa dry-run. Un adjunto sin control compatible produce estado parcial. Validar el efecto del acceso y de los controles antes de habilitarlos.
 
-Los selectores principales de SUNAT se comprobaron en el portal. Siguen pendientes la validación de SUNAFIL y las descargas reales de adjuntos. La URL empresarial procede del [aviso de SUNAFIL](https://www.gob.pe/institucion/sunafil/noticias/1317003-sunafil-restablece-plataformas-virtuales-de-atencion-a-la-ciudadania). Solo se procesan frames HTTPS de SUNAT y SUNAFIL.
+Los selectores principales de SUNAT se comprobaron en el portal. Siguen pendientes la validación de SUNAFIL y otras variantes de descarga. La URL empresarial procede del [aviso de SUNAFIL](https://www.gob.pe/institucion/sunafil/noticias/1317003-sunafil-restablece-plataformas-virtuales-de-atencion-a-la-ciudadania). Solo se procesan frames HTTPS de SUNAT y SUNAFIL.
 
 En el panel, **Sincronizar** usa el navegador oculto con HEADLESS=True. Si SUNAT ofrece continuar sin código o posponer la confirmación de contacto, el worker puede seleccionar esas opciones. Si requiere intervención, elegir **Con verificación** y completar el acceso directamente en la ventana de SUNAT en un plazo de tres minutos. No compartir códigos ni enlaces de sesión.
 
