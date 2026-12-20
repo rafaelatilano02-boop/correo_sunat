@@ -33,25 +33,16 @@ Comprobar también que `/signum.css`, `/panel.css` y `/panel.js` responden desde
 
 ## Actualizar el código
 
-Publicar primero el commit en GitHub y verificar que `main` apunta al hash esperado. En el VPS, comprobar que `git status --short` esté vacío. La instalación actual tiene clientes y cola vacíos; cuando ya haya clientes reales, probar el respaldo cifrado y su restauración antes de aplicar cambios de esquema. Para una actualización con la cola apagada:
+Publicar primero el commit en GitHub y verificar que `main` apunta al hash esperado. En la instalación existente, ejecutar:
 
 ```bash
 ssh root@89.116.28.143
-cd /opt/signum
-git status --short
-git pull --ff-only origin main
-dc() { docker compose --env-file /root/signum-sol.env -f deploy/compose.prod.yaml "$@"; }
-dc config --quiet
-dc build web
-dc exec -T --user www-data web php artisan down
-dc up -d --no-deps --force-recreate web
-dc exec -T --user www-data web php artisan migrate --force
-dc exec -T --user www-data web php artisan up
-dc ps
-curl -fsS https://buzon.erpfcs.com/up
+bash /opt/signum/web/actualizar_vps.sh
 ```
 
-Si alguna etapa falla después de `artisan down`, mantener el sitio en mantenimiento y resolver el fallo antes de `artisan up`. Con el perfil de automatización activo, detener el programador y esperar el trabajo actual de la cola antes de actualizar; recrear ambos procesos después de migrar y comprobar `schedule:list` y `queue:failed`. Nunca usar `compose down --volumes`: borraría la base y los adjuntos de Signum.
+Para instalar el script por primera vez en un VPS que aún tenga un commit anterior, ejecutar una sola vez `cd /opt/signum && git pull --ff-only origin main`, tras comprobar que el árbol está limpio. Desde entonces basta el comando anterior. El script exige `/opt/signum`, la rama `main`, el remoto esperado, un árbol limpio y el archivo de entorno privado; hace `fetch` y avance rápido, comprueba Compose y la base, construye la imagen, pone la web en mantenimiento, migra y verifica `/up`. Si la cola o el programador estaban activos, los detiene y los vuelve a crear tras la verificación. No activa la automatización por sí mismo.
+
+Cuando existan clientes o documentos, el script exige haber comprobado un respaldo externo cifrado y su restauración. Después de esa comprobación, ejecutar `bash /opt/signum/web/actualizar_vps.sh --respaldo-verificado`. El argumento confirma una comprobación humana; el script no crea ni valida ese respaldo. Si falla después de `artisan down`, deja el sitio en mantenimiento para revisar el error antes de ejecutar `artisan up`. Comprobar el hash publicado, `docker compose ps`, `schedule:list` y `queue:failed` tras una actualización con automatización activa. Nunca usar `compose down --volumes`: borraría la base y los adjuntos de Signum.
 
 ## Programación
 

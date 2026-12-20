@@ -83,6 +83,8 @@ Contabo tiene una instalación nueva con MariaDB vacía, volumen propio, APP_KEY
 
 La composición de producción y su procedimiento están en [Contabo](../deploy/CONTABO.md). Usa MariaDB 10.11 separada de QPOS, el certificado comodín y la red `proxynet` del VPS. El archivo de claves se crea allí una sola vez y queda fuera de Git.
 
+Para actualizar la instalación existente desde el VPS, ejecuta `bash /opt/signum/web/actualizar_vps.sh`. La primera instalación del script y el requisito de respaldo cuando ya hay datos se explican en la guía de Contabo. Ejecutarlo no activa la cola ni inicia una sesión en SUNAT.
+
 ## Cola web del VPS
 
 Preparación para Linux. No se instaló Cron ni se inició la cola. El worker admite SQLite local o MariaDB por TCP con DB_CONNECTION=mariadb, DB_COLLATION=utf8mb4_bin y SIGNUM_WEB_MARIADB=true. Requiere migraciones, entorno Python y Chromium. No ejecutar además deploy/sunat.crontab para las mismas cuentas.
