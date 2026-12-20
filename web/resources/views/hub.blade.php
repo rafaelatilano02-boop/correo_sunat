@@ -2,7 +2,7 @@
 <html lang="es" data-theme="Azul">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Signum SOL · {{ $tipo==='panel'?'Resumen':'Todos los correos' }}</title>
-<link rel="stylesheet" href="/panel.css"><script src="/panel.js" defer></script></head>
+<link rel="stylesheet" href="/panel.css"><script src="/panel.js?v=lectura-vuelta" defer></script></head>
 <body>@include('simbolos')
 <aside><div class="brand"><span>✉</span> Signum SOL</div>
 <nav><a href="/panel" class="{{ $tipo==='panel'?'active':'' }}">Resumen</a><a href="/todos" class="{{ $tipo==='todos'?'active':'' }}">Todos los correos</a></nav>

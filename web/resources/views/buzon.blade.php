@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Signum SOL · {{ request()->routeIs('clientes.editar') ? 'Editar cliente' : ($alta?'Registro':ucfirst($bandeja)) }}</title>
 <link rel="stylesheet" href="/panel.css">
-<script src="/panel.js" defer></script>
+<script src="/panel.js?v=lectura-vuelta" defer></script>
 </head>
 <body>
 @include('simbolos')

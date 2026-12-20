@@ -1,3 +1,8 @@
+// Una vista restaurada desde el historial conserva los contadores anteriores.
+window.addEventListener('pageshow', event => {
+    if (event.persisted) location.reload();
+});
+
 const palette = document.querySelector('#palette');
 palette.value = localStorage.getItem('signum.theme') || 'Azul';
 document.documentElement.dataset.theme = palette.value;
@@ -6,7 +11,8 @@ palette.onchange = () => {
     localStorage.setItem('signum.theme', palette.value);
 };
 const normalize = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-document.querySelector('#clients').oninput = event => {
+const clients = document.querySelector('#clients');
+if (clients) clients.oninput = event => {
     const query = normalize(event.target.value);
     let found = false;
     for (const client of document.querySelectorAll('.client')) {

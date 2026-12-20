@@ -16,8 +16,10 @@ class ExampleTest extends TestCase
         $this->artisan('signum:demo')->expectsQuestion('Elige una contraseña local para la demo (mínimo 12 caracteres)', 'clave-ficticia')->assertSuccessful();
         $equipo = User::where('admin', false)->first();
         $admin = User::where('admin', true)->first();
-        $this->actingAs($equipo)->get('/panel')->assertOk();
-        $this->get('/todos')->assertOk();
+        $this->actingAs($equipo)->get('/panel')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->get('/todos')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->get('/?cliente=1')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSee('Aviso de vencimiento');
         $this->assertDatabaseHas('documentos', ['id'=>1, 'leido_at'=>null]);
         $this->get('/documentos/1')->assertOk()->assertSee('Leído por el equipo')
             ->assertSee('primera lectura:')->assertSee('Usuarios que abrieron este correo');
@@ -25,6 +27,9 @@ class ExampleTest extends TestCase
         $this->assertSame($equipo->id, $primera->lector_id);
         $this->assertNotNull($primera->leido_at);
         $this->assertDatabaseHas('documento_lecturas', ['documento_id'=>1, 'user_id'=>$equipo->id]);
+        $this->get('/?cliente=1&q=Aviso%20de%20vencimiento')->assertOk()
+            ->assertDontSee('class="unread"', false)->assertSee('Leído por '.$equipo->name);
+        $this->get('/?cliente=1&filtro=pendientes')->assertDontSee('Aviso de vencimiento');
         $this->get('/documentos/1')->assertOk();
         $this->assertSame(1, DB::table('documento_lecturas')->where('documento_id', 1)->count());
         $this->travel(5)->minutes();

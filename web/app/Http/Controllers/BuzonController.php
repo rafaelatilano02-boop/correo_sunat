@@ -22,7 +22,8 @@ class BuzonController extends Controller
         $recientes = DB::table('revisiones as r')->join('clientes as c','c.id','=','r.cliente_id')
             ->whereIn('r.cliente_id',$permitidos)->whereIn('r.estado',['error','parcial'])
             ->orderByDesc('r.id')->limit(20)->get(['r.cliente_id','c.nombre','r.fecha','r.estado','r.motivo','r.nuevas']);
-        return view('hub', ['tipo'=>'panel','clientes'=>$clientes,'pendientes'=>$pendientes,'recientes'=>$recientes]);
+        return response()->view('hub', ['tipo'=>'panel','clientes'=>$clientes,'pendientes'=>$pendientes,'recientes'=>$recientes])
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function unificado(Request $request)
@@ -44,7 +45,8 @@ class BuzonController extends Controller
             ->when(in_array($request->query('bandeja'),['mensajes','notificaciones'],true),fn($q)=>$q->where('documentos.bandeja',$request->query('bandeja')))
             ->orderByRaw('documentos.leido_at IS NULL DESC')->orderByDesc('documentos.fecha')
             ->orderByDesc('documentos.id')->paginate(30)->withQueryString();
-        return view('hub',['tipo'=>'todos','filas'=>$filas,'pendientes'=>(clone $filas)->total()]);
+        return response()->view('hub',['tipo'=>'todos','filas'=>$filas,'pendientes'=>(clone $filas)->total()])
+            ->header('Cache-Control', 'private, no-store');
     }
 
     private function clientes(Request $request): Builder
@@ -233,7 +235,8 @@ class BuzonController extends Controller
         $porDocumento = DB::table('documento_etiquetas')->whereIn('documento_id', $filas->pluck('id'))
             ->orderBy('nombre')->get()->groupBy('documento_id');
         $totalContenidoPendiente = $contenidoPendiente->count();
-        return view('buzon', compact('clientes', 'cliente', 'bandeja', 'totales', 'filas', 'alta', 'trabajadores', 'config', 'archivados', 'sunat', 'revision', 'etiquetas', 'porDocumento', 'hasta', 'historial', 'totalContenidoPendiente', 'horarioDisponible', 'horarioDiario'));
+        return response()->view('buzon', compact('clientes', 'cliente', 'bandeja', 'totales', 'filas', 'alta', 'trabajadores', 'config', 'archivados', 'sunat', 'revision', 'etiquetas', 'porDocumento', 'hasta', 'historial', 'totalContenidoPendiente', 'horarioDisponible', 'horarioDiario'))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     private function registrarCambio(Request $request, int $id, string $campos): void

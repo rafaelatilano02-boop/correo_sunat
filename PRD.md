@@ -1,6 +1,6 @@
 # Signum SOL · Requisitos del producto
 
-El estudio necesita revisar varios clientes en una sola web, separar Notificaciones y Mensajes y saber qué documentos faltan por atender. Abrir el detalle local marca el correo como leído para el equipo y registra la primera apertura de cada usuario. El primer lector compartido se conserva. El historial por usuario comienza con la nueva migración; no se infieren aperturas anteriores. Una vista previa en SOL no equivale a lectura interna.
+El estudio necesita revisar varios clientes en una sola web, separar Notificaciones y Mensajes y saber qué documentos faltan por atender. Abrir el detalle local marca el correo como leído para el equipo y registra la primera apertura de cada usuario. El primer lector compartido se conserva. El historial por usuario comienza con la nueva migración; no se infieren aperturas anteriores. Una vista previa en SOL no equivale a lectura interna. Al volver del detalle, la bandeja, Todos y Resumen deben reflejar inmediatamente la lectura y los contadores actuales, incluso si el navegador restaura una página del historial. Se añadieron respuestas sin caché y recarga de vistas restauradas; la prueba usa páginas ficticias y queda pendiente la comprobación visual con la sesión local del usuario.
 
 ## Fase 1 · Sincronización y bandejas
 
