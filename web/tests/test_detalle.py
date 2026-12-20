@@ -1,13 +1,28 @@
 import unittest
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 from playwright.sync_api import sync_playwright
-from web.detalle import extraer
+from web.detalle import extraer, importar, PortalError
 from web import sunat_local
 
 
 class Detalle(unittest.TestCase):
+    def test_fallo_del_correo_objetivo_detiene_el_barrido(self):
+        class Proveedor:
+            continuo = False
+
+            def fetch_notifications(self, user, opts):
+                opts.on_row(None, None, {'tipo_bandeja': 'mensajes', 'code': 'm2'})
+                self.continuo = True
+
+        proveedor = Proveedor()
+        with patch('web.detalle.extraer', side_effect=PortalError('detalle_no_confirmado:documento_anterior')):
+            with self.assertRaisesRegex(PortalError, 'documento_anterior'):
+                importar(proveedor, {}, SimpleNamespace(on_row=None), ('mensajes', 'm2'))
+        self.assertFalse(proveedor.continuo)
+
     def test_cuerpo_cambia_sin_navegar_el_iframe(self):
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
@@ -38,6 +53,9 @@ class Detalle(unittest.TestCase):
             self.assertIn('RuntimeError@test_detalle.py:', registro)
             self.assertNotIn('secreto', registro)
             self.assertNotIn('https://', registro)
+            self.assertEqual(sunat_local.codigo_portal_seguro(
+                'notificaciones:detalle_no_confirmado:documento_anterior,mensajes:claveprivada'),
+                'notificaciones:detalle_no_confirmado:documento_anterior')
 
     def test_adjunto_externo_y_enlace_de_descarga_en_el_cuerpo(self):
         with sync_playwright() as pw:

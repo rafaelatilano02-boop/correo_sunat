@@ -1,6 +1,7 @@
 """Sincronización de Signum Web en SQLite o MariaDB."""
 import json
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -15,6 +16,30 @@ from contextlib import contextmanager
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "web/database/signum.sqlite"
 
+CODIGOS_PORTAL = {
+    'detalle_no_confirmado', 'documento_no_encontrado', 'carpeta_no_confirmada',
+    'cambio_no_confirmado', 'control_no_encontrado', 'pagina_sol_vacia',
+    'paginacion_repetida', 'paginacion_sol_sin_verificar', 'rango_sol_incompleto',
+    'contador_sol_inconsistente', 'codigo_sol_inconsistente', 'siguiente_sol_deshabilitado',
+}
+ETAPAS_DETALLE = {
+    'iframe_ausente', 'iframe_ambiguo', 'fila_sin_seleccionar',
+    'frame_sin_contenido', 'cuerpo_vacio', 'documento_anterior',
+}
+
+
+def codigo_portal_seguro(mensaje):
+    seguros = []
+    for fragmento in mensaje.split(','):
+        match = re.fullmatch(r'(?:(notificaciones|mensajes):)?([a-z_]+)(?::([a-z_]+))?', fragmento)
+        if not match:
+            continue
+        bandeja, codigo, etapa = match.groups()
+        if codigo not in CODIGOS_PORTAL or (etapa and (codigo != 'detalle_no_confirmado' or etapa not in ETAPAS_DETALLE)):
+            continue
+        seguros.append(':'.join(parte for parte in (bandeja, codigo, etapa) if parte))
+    return ','.join(seguros)
+
 
 def registrar_fallo_detalle(exc):
     """Diagnóstico local sin URL, credenciales ni texto devuelto por el portal."""
@@ -24,8 +49,10 @@ def registrar_fallo_detalle(exc):
         ubicacion = traceback.extract_tb(actual.__traceback__)
         punto = ubicacion[-1] if ubicacion else None
         nombre = type(actual).__name__
-        if type(actual).__name__ == 'PortalError' and str(actual).startswith('detalle_no_confirmado:'):
-            nombre += ':' + str(actual).split(':', 1)[1][:40]
+        if type(actual).__name__ == 'PortalError':
+            codigo = codigo_portal_seguro(str(actual))
+            if codigo:
+                nombre += ':' + codigo
         partes.append(f"{nombre}@{Path(punto.filename).name}:{punto.lineno}" if punto else nombre)
         actual = actual.__cause__
     destino = ROOT / 'web/storage/logs'

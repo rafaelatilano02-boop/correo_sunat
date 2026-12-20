@@ -209,17 +209,23 @@ def extraer(frame, row, item):
 
 def importar(provider, user, opts, target):
     result = None
+    fallo = None
 
     def visitar(frame, row, item):
-        nonlocal result
+        nonlocal result, fallo
         if (item['tipo_bandeja'], item['code']) == target:
-            result = extraer(frame, row, item)
+            try:
+                result = extraer(frame, row, item)
+            except Exception as exc:
+                fallo = exc
             raise Encontrado()
 
     opts.on_row = visitar
     try:
         provider.fetch_notifications(user, opts)
     except Encontrado:
+        if fallo is not None:
+            raise fallo
         return result
     raise PortalError('documento_no_encontrado')
 

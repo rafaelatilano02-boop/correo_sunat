@@ -59,6 +59,7 @@ class Sunat(BaseProvider):
         first, frame, listing, _ = self.folder_view(inbox_page)
         second = next(name for name in self.folders if name != first)
         errors = []
+        first_error = None
         for folder in (first, second):
             try:
                 if folder == second:
@@ -75,9 +76,11 @@ class Sunat(BaseProvider):
             except PortalError as exc:
                 if str(exc) == "paginacion_sol_pausada":
                     raise
+                if first_error is None:
+                    first_error = exc
                 errors.append(folder + ":" + str(exc))
         if errors:
-            raise PortalError(",".join(errors))
+            raise PortalError(",".join(errors)) from first_error
 
     @staticmethod
     def page_counter(frame: Frame) -> tuple[int, int, int] | None:
