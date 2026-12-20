@@ -158,7 +158,10 @@ def extraer(frame, row, item):
                 except Error as exc:
                     ultima_excepcion = exc
                     previous = None
+            etapa = 'consulta_iframe_fallida'
             cantidad_iframes = container.count()
+            if cantidad_iframes == 0:
+                etapa = 'iframe_ausente'
             if cantidad_iframes > 1:
                 etapa = 'iframe_ambiguo'
             if cantidad_iframes == 1:

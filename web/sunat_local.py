@@ -24,8 +24,21 @@ CODIGOS_PORTAL = {
 }
 ETAPAS_DETALLE = {
     'iframe_ausente', 'iframe_ambiguo', 'fila_sin_seleccionar',
-    'frame_sin_contenido', 'cuerpo_vacio', 'documento_anterior',
+    'frame_sin_contenido', 'cuerpo_vacio', 'documento_anterior', 'consulta_iframe_fallida',
 }
+
+
+def error_playwright_seguro(mensaje):
+    for frase, codigo in (
+        ('Execution context was destroyed', 'contexto_destruido'),
+        ('Frame was detached', 'frame_desconectado'),
+        ('Cannot find context with specified id', 'contexto_perdido'),
+        ('Target closed', 'navegador_cerrado'),
+        ('Timeout', 'tiempo_agotado'),
+    ):
+        if frase.lower() in mensaje.lower():
+            return codigo
+    return ''
 
 
 def codigo_portal_seguro(mensaje):
@@ -51,6 +64,10 @@ def registrar_fallo_detalle(exc):
         nombre = type(actual).__name__
         if type(actual).__name__ == 'PortalError':
             codigo = codigo_portal_seguro(str(actual))
+            if codigo:
+                nombre += ':' + codigo
+        elif type(actual).__name__ in ('Error', 'TimeoutError'):
+            codigo = error_playwright_seguro(str(actual))
             if codigo:
                 nombre += ':' + codigo
         partes.append(f"{nombre}@{Path(punto.filename).name}:{punto.lineno}" if punto else nombre)

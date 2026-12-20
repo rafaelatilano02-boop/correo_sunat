@@ -2,13 +2,25 @@ import unittest
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
-from playwright.sync_api import sync_playwright
+from unittest.mock import Mock, patch
+from playwright.sync_api import Error, sync_playwright
 from web.detalle import extraer, importar, PortalError
 from web import sunat_local
 
 
 class Detalle(unittest.TestCase):
+    def test_fallo_al_consultar_iframe_no_se_confunde_con_iframe_ausente(self):
+        frame, row = Mock(), Mock()
+        frame.url = 'https://e-menu.sunat.gob.pe/buzon'
+        frame.locator.return_value.count.side_effect = Error('Execution context was destroyed')
+        row.get_attribute.return_value = 'm2'
+        row.evaluate.return_value = True
+        with patch('web.detalle.time.monotonic', side_effect=[0, 0, 16]), \
+             patch('web.detalle.time.sleep'):
+            with self.assertRaisesRegex(PortalError, 'consulta_iframe_fallida') as fallo:
+                extraer(frame, row, dict(code='m2', attached=False))
+        self.assertIsInstance(fallo.exception.__cause__, Error)
+
     def test_fallo_del_correo_objetivo_detiene_el_barrido(self):
         class Proveedor:
             continuo = False
@@ -56,6 +68,9 @@ class Detalle(unittest.TestCase):
             self.assertEqual(sunat_local.codigo_portal_seguro(
                 'notificaciones:detalle_no_confirmado:documento_anterior,mensajes:claveprivada'),
                 'notificaciones:detalle_no_confirmado:documento_anterior')
+            self.assertEqual(sunat_local.error_playwright_seguro(
+                'Execution context was destroyed; https://ejemplo.invalid/?clave=secreto'),
+                'contexto_destruido')
 
     def test_adjunto_externo_y_enlace_de_descarga_en_el_cuerpo(self):
         with sync_playwright() as pw:
