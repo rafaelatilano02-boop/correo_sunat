@@ -21,13 +21,14 @@ CODIGOS_PORTAL = {
     'cambio_no_confirmado', 'control_no_encontrado', 'pagina_sol_vacia',
     'paginacion_repetida', 'paginacion_sol_sin_verificar', 'rango_sol_incompleto',
     'contador_sol_inconsistente', 'contador_sol_invalido', 'codigo_sol_inconsistente',
-    'siguiente_sol_deshabilitado',
+    'siguiente_sol_deshabilitado', 'listado_no_confirmado',
 }
 ETAPAS_DETALLE = {
     'iframe_ausente', 'iframe_ambiguo', 'fila_sin_seleccionar',
     'frame_sin_contenido', 'cuerpo_vacio', 'documento_anterior', 'consulta_iframe_fallida',
     'contenedor_directo_sin_codigo', 'cuerpo_directo_vacio',
 }
+ETAPAS_LISTADO = {'sin_marco_sunat', 'seguridad', 'menu', 'otro_portal'}
 
 
 def error_playwright_seguro(mensaje):
@@ -50,7 +51,10 @@ def codigo_portal_seguro(mensaje):
         if not match:
             continue
         bandeja, codigo, etapa = match.groups()
-        if codigo not in CODIGOS_PORTAL or (etapa and (codigo != 'detalle_no_confirmado' or etapa not in ETAPAS_DETALLE)):
+        if codigo not in CODIGOS_PORTAL or (etapa and etapa not in {
+            'detalle_no_confirmado': ETAPAS_DETALLE,
+            'listado_no_confirmado': ETAPAS_LISTADO,
+        }.get(codigo, set())):
             continue
         seguros.append(':'.join(parte for parte in (bandeja, codigo, etapa) if parte))
     return ','.join(seguros)

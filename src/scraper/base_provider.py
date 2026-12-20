@@ -191,12 +191,22 @@ class BaseProvider:
         pending_error = "listado_no_confirmado"
         login_seen = False
         menu_seen = False
+        ultima_pantalla = "sin_marco_sunat"
         while time.monotonic() < deadline:
             # Inspeccionar también ventanas nuevas y frames anidados del portal.
+            pantalla = "sin_marco_sunat"
             for tab in reversed(page.context.pages):
                 for frame in tab.frames:
                     if not trusted(frame.url):
                         continue
+                    if self.entity == "sunat" and not login and previous is None:
+                        host = urlsplit(frame.url).hostname
+                        if host == "api-seguridad.sunat.gob.pe":
+                            pantalla = "seguridad"
+                        elif host == "e-menu.sunat.gob.pe" and pantalla != "seguridad":
+                            pantalla = "menu"
+                        elif pantalla == "sin_marco_sunat":
+                            pantalla = "otro_portal"
                     try:
                         if login and visible(frame, "#txtRuc"):
                             return frame, None
@@ -287,6 +297,8 @@ class BaseProvider:
                                 break
                     except Error:
                         continue  # El portal puede reemplazar el frame durante la carga.
+            if self.entity == "sunat" and not login and previous is None:
+                ultima_pantalla = pantalla
             time.sleep(.25)
         if login:
             raise PortalError("login_no_encontrado")
@@ -296,6 +308,8 @@ class BaseProvider:
             raise PortalError("buzon_no_cargado")
         if menu_seen:
             raise PortalError("menu_buzon_no_abierto")
+        if self.entity == "sunat" and previous is None and pending_error == "listado_no_confirmado":
+            raise PortalError(f"listado_no_confirmado:{ultima_pantalla}")
         raise PortalError(pending_error)
 
     @staticmethod

@@ -11,6 +11,20 @@ from src.security.crypto import decrypt
 import panel
 
 class PanelTest(TestCase):
+    def test_find_identifica_pantalla_sol_sin_leer_contenido(self):
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page()
+            sol = Sunat()
+            sol.timeout = 500
+            page.route("**/*", lambda r: r.fulfill(content_type="text/html", body="<div>Pantalla sin controles</div>"))
+            for host, codigo in (("api-seguridad.sunat.gob.pe", "seguridad"),
+                                 ("e-menu.sunat.gob.pe", "menu")):
+                page.goto(f"https://{host}/")
+                with self.assertRaisesRegex(PortalError, f"listado_no_confirmado:{codigo}"):
+                    sol.find(page)
+            browser.close()
+
     def test_find_distinguishes_expired_session_from_unloaded_inbox(self):
         with sync_playwright() as p:
             browser = p.chromium.launch()
