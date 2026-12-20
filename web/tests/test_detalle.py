@@ -8,13 +8,33 @@ from web import sunat_local
 
 
 class Detalle(unittest.TestCase):
+    def test_cuerpo_cambia_sin_navegar_el_iframe(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            page = browser.new_page()
+            html = '''<li id="m2"><a class="linkMensaje" onclick="
+                this.parentNode.className='selected';
+                const cuerpo = document.getElementById('contenedorMensaje').contentDocument.body;
+                cuerpo.textContent='Cargando...';
+                setTimeout(() => cuerpo.textContent='Contenido nuevo', 1100);
+                ">Dos</a></li><iframe id="contenedorMensaje" src="/anterior"></iframe>'''
+            page.route('**/*', lambda route: route.fulfill(content_type='text/html',
+                body=html if route.request.url.endswith('.pe/') else 'Contenido anterior'))
+            page.goto('https://e-menu.sunat.gob.pe/')
+            text, files, partial = extraer(page.main_frame, page.locator('#m2'),
+                dict(code='m2', attached=False))
+            self.assertEqual(text, 'Contenido nuevo')
+            self.assertEqual(files, [])
+            self.assertFalse(partial)
+            browser.close()
+
     def test_diagnostico_privado_no_guarda_mensaje_de_excepcion(self):
         with tempfile.TemporaryDirectory() as temporal, patch.object(sunat_local, 'ROOT', Path(temporal)):
             try:
                 raise RuntimeError('https://ejemplo.invalid/sesion?clave=secreto')
             except RuntimeError as exc:
                 sunat_local.registrar_fallo_detalle(exc)
-            registro = (Path(temporal) / 'storage/logs/detalle_worker.log').read_text()
+            registro = (Path(temporal) / 'web/storage/logs/detalle_worker.log').read_text()
             self.assertIn('RuntimeError@test_detalle.py:', registro)
             self.assertNotIn('secreto', registro)
             self.assertNotIn('https://', registro)

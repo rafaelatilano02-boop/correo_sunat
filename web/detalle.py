@@ -127,23 +127,34 @@ def extraer(frame, row, item):
     container = frame.locator('iframe#contenedorMensaje')
     selected = row.evaluate("li => li.classList.contains('selected')")
     previous = None
+    texto_anterior = ''
     if not selected:
         if container.count() == 1:
             old = container.element_handle().content_frame()
             if old:
                 previous = old.evaluate_handle('document')
+                texto_anterior = old.evaluate("document.body?.innerText || ''").strip()
         row.locator('a.linkMensaje').first.click(timeout=4000)
     deadline = time.monotonic() + 15
     etapa = 'iframe_ausente'
     ultima_excepcion = None
+    candidato = None
+    cambio_desde = None
     while time.monotonic() < deadline:
         try:
             if previous:
                 try:
                     if previous.evaluate('d => d === document'):
                         etapa = 'documento_anterior'
-                        time.sleep(.1)
-                        continue
+                        actual = previous.evaluate("d => document.body?.innerText || ''").strip()
+                        if not actual or actual == texto_anterior or re.match(r'^cargando\b', actual, re.I):
+                            time.sleep(.1)
+                            continue
+                        if actual != candidato:
+                            candidato, cambio_desde = actual, time.monotonic()
+                        if time.monotonic() - cambio_desde < .8:
+                            time.sleep(.1)
+                            continue
                 except Error as exc:
                     ultima_excepcion = exc
                     previous = None

@@ -28,7 +28,7 @@ def registrar_fallo_detalle(exc):
             nombre += ':' + str(actual).split(':', 1)[1][:40]
         partes.append(f"{nombre}@{Path(punto.filename).name}:{punto.lineno}" if punto else nombre)
         actual = actual.__cause__
-    destino = ROOT / 'storage/logs'
+    destino = ROOT / 'web/storage/logs'
     destino.mkdir(parents=True, exist_ok=True)
     with (destino / 'detalle_worker.log').open('a', encoding='utf-8') as log:
         log.write(datetime.now(timezone.utc).isoformat() + ' ' + ' <- '.join(partes) + '\n')
