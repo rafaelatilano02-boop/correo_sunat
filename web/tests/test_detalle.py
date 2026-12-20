@@ -9,6 +9,36 @@ from web import sunat_local
 
 
 class Detalle(unittest.TestCase):
+    def test_cuerpo_directo_confirmado_por_codigo(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            page = browser.new_page()
+            html = '''<ul><li id="m2"><a class="linkMensaje" onclick="
+                this.parentNode.className='selected';
+                const cuerpo = document.getElementById('contenedorMensaje');
+                cuerpo.textContent='Contenido ajeno';
+                setTimeout(() => {
+                    document.getElementById('idCodigoDetalle').value='m2';
+                    cuerpo.textContent='Contenido nuevo';
+                }, 1100);
+                ">Dos</a></li></ul>
+                <input type="hidden" id="idCodigoDetalle" value="m1">
+                <ul id="listArchivosAdjuntos"><li><a href="/archivo.pdf">Adjunto</a></li></ul>
+                <div id="contenedorMensaje" class="contentDiv">Contenido anterior</div>'''
+            def responder(route):
+                if route.request.url.endswith('/archivo.pdf'):
+                    return route.fulfill(body=b'%PDF-1.4\n%%EOF', content_type='application/pdf',
+                        headers={'Content-Disposition': 'attachment; filename="archivo.pdf"'})
+                route.fulfill(content_type='text/html', body=html)
+            page.route('**/*', responder)
+            page.goto('https://e-menu.sunat.gob.pe/')
+            text, files, partial = extraer(page.main_frame, page.locator('#m2'),
+                dict(code='m2', attached=True))
+            self.assertEqual(text, 'Contenido nuevo')
+            self.assertEqual([(archivo[0], archivo[4]) for archivo in files], [('archivo.pdf', 'adjunto')])
+            self.assertFalse(partial)
+            browser.close()
+
     def test_fallo_al_consultar_iframe_no_se_confunde_con_iframe_ausente(self):
         frame, row = Mock(), Mock()
         frame.url = 'https://e-menu.sunat.gob.pe/buzon'

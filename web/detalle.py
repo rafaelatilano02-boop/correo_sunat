@@ -106,7 +106,7 @@ def posicion_enlace(control, texto):
         try {
             el.prepend(inicio);
             el.append(fin);
-            return document.body.innerText;
+            return (el.closest('#contenedorMensaje') || document.body).innerText;
         } finally { inicio.remove(); fin.remove(); }
     }""", marca)
     partes = marcado.split(marca)
@@ -125,10 +125,17 @@ def extraer(frame, row, item):
     if not oficial(frame.url) or row.get_attribute('id') != item['code']:
         raise PortalError('detalle_no_confirmado')
     container = frame.locator('iframe#contenedorMensaje')
+    directo = frame.locator('div#contenedorMensaje.contentDiv')
     selected = row.evaluate("li => li.classList.contains('selected')")
     previous = None
     texto_anterior = ''
+    directo_anterior = ''
     if not selected:
+        try:
+            if directo.count() == 1:
+                directo_anterior = directo.inner_text(timeout=1000).strip()
+        except Error:
+            pass
         if container.count() == 1:
             old = container.element_handle().content_frame()
             if old:
@@ -162,6 +169,18 @@ def extraer(frame, row, item):
             cantidad_iframes = container.count()
             if cantidad_iframes == 0:
                 etapa = 'iframe_ausente'
+                if directo.count() == 1 and row.evaluate("li => li.classList.contains('selected')"):
+                    etapa = 'contenedor_directo_sin_codigo'
+                    codigo_detalle = frame.locator('input#idCodigoDetalle')
+                    if codigo_detalle.count() == 1 and codigo_detalle.input_value() == item['code']:
+                        etapa = 'cuerpo_directo_vacio'
+                        actual = directo.inner_text(timeout=1000).strip()
+                        if actual and (selected or actual != directo_anterior) and not re.match(r'^cargando\b', actual, re.I):
+                            if actual != candidato:
+                                candidato, cambio_desde = actual, time.monotonic()
+                            if time.monotonic() - cambio_desde >= .8:
+                                text, detail = actual, directo
+                                break
             if cantidad_iframes > 1:
                 etapa = 'iframe_ambiguo'
             if cantidad_iframes == 1:

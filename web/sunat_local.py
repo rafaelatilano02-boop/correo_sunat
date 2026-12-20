@@ -25,6 +25,7 @@ CODIGOS_PORTAL = {
 ETAPAS_DETALLE = {
     'iframe_ausente', 'iframe_ambiguo', 'fila_sin_seleccionar',
     'frame_sin_contenido', 'cuerpo_vacio', 'documento_anterior', 'consulta_iframe_fallida',
+    'contenedor_directo_sin_codigo', 'cuerpo_directo_vacio',
 }
 
 
