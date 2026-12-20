@@ -20,7 +20,8 @@ CODIGOS_PORTAL = {
     'detalle_no_confirmado', 'documento_no_encontrado', 'carpeta_no_confirmada',
     'cambio_no_confirmado', 'control_no_encontrado', 'pagina_sol_vacia',
     'paginacion_repetida', 'paginacion_sol_sin_verificar', 'rango_sol_incompleto',
-    'contador_sol_inconsistente', 'codigo_sol_inconsistente', 'siguiente_sol_deshabilitado',
+    'contador_sol_inconsistente', 'contador_sol_invalido', 'codigo_sol_inconsistente',
+    'siguiente_sol_deshabilitado',
 }
 ETAPAS_DETALLE = {
     'iframe_ausente', 'iframe_ambiguo', 'fila_sin_seleccionar',
@@ -253,8 +254,6 @@ def ejecutar(payload):
                 motivo = str(exc)
             except Exception:
                 motivo = "error_navegador"
-            if opts.warnings and not motivo:
-                motivo = "contador_sol_inconsistente"
             if contenidos.pendientes:
                 pendiente = f"Contenido pendiente: {contenidos.pendientes}"
                 motivo = f"{motivo[:200]} · {pendiente}" if motivo else pendiente

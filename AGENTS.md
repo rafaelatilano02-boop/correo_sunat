@@ -44,7 +44,7 @@ El contador por cliente se probó con MariaDB portátil 10.11.20 y datos fictici
 - La búsqueda y la paginación de 25 filas se ejecutan en el navegador sobre toda la carpeta importada. No confundirlas con la navegación remota de SOL. Al marcar leído, la respuesta JSON del servidor actualiza el contador sin perder el filtro. Verificar también el envío tradicional del formulario. Para historiales grandes queda pendiente evaluar paginación desde la BD.
 - En el worker, una página posterior vacía genera `pagina_sol_vacia` y una repetida, `paginacion_repetida`. Se usan los identificadores de fila para distinguir páginas con texto similar. La corrección se probó con simulaciones. No se ha recuperado la información que SUNAT omitió en el caso B.
 - El usuario acepta la vista previa automática de SOL. La app móvil y las notificaciones push son una etapa futura. El estado interno y el indicador de aviso enviado son independientes. No dar por enviado un aviso al importar una fila.
-- Decisión de despliegue vigente: preparar frecuencias por cliente (manual por defecto, 15, 30 o 60 minutos) exclusivamente para el VPS sin instalar tareas en Windows. No activar el Cron ni conectar cuentas reales por el mero hecho de clonar este repositorio.
+- Decisión de despliegue vigente: preparar frecuencias por cliente (manual por defecto, 15, 30 o 60 minutos) y una opción diaria global a hora de Perú, exclusivamente para el VPS sin instalar tareas en Windows. La opción diaria, desactivada por defecto, sustituye las frecuencias individuales mientras esté activa. No activar el Cron ni conectar cuentas reales por el mero hecho de clonar este repositorio.
 
 ## Otra PC
 

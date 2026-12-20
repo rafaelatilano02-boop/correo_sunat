@@ -5,4 +5,5 @@
 @endforeach
 </select></label>
 <p>Siempre puedes sincronizar a mano, incluso en grupo.
+@if($horarioDiario) El horario diario común está activo y sustituye esta frecuencia mientras permanezca habilitado.@endif
 @if(!config('signum.automatico')) La programación está desactivada en este equipo. La frecuencia queda guardada para el VPS.@endif</p>

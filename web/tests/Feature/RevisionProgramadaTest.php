@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Jobs\RevisarSunat;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -11,6 +12,33 @@ use Tests\TestCase;
 class RevisionProgramadaTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_horario_diario_global_en_hora_peru(): void
+    {
+        $admin = User::factory()->create(['admin'=>true]);
+        $trabajador = User::factory()->create(['admin'=>false]);
+        $this->travelTo(Carbon::parse('2026-12-20 15:00:00', 'UTC'));
+        foreach ([1,2,3] as $id) {
+            DB::table('clientes')->insert(['id'=>$id, 'nombre'=>'Prueba', 'ruc'=>sprintf('%011d', $id),
+                'usuario_sol'=>'ficticio', 'clave_sol_enc'=>'ficticia',
+                'intervalo_minutos'=>$id === 1 ? 0 : 15,
+                'archivado_at'=>$id === 3 ? now('UTC') : null]);
+        }
+        $this->actingAs($trabajador)->post('/configuracion/horario', ['activo'=>1, 'hora'=>'23:00'])->assertForbidden();
+        $this->actingAs($admin)->post('/configuracion/horario', ['activo'=>1, 'hora'=>'25:00'])
+            ->assertSessionHasErrors('hora');
+        $this->post('/configuracion/horario', ['activo'=>1, 'hora'=>'23:00'])->assertRedirect();
+        $this->get('/configuracion')->assertSee('23:00');
+        $this->assertFalse(RevisarSunat::candidatos()->exists());
+        $this->travelTo(Carbon::parse('2026-12-21 04:00:00', 'UTC')); // 23:00 en Perú.
+        $this->assertSame([1,2], RevisarSunat::candidatos()->orderBy('id')->pluck('id')->all());
+        DB::table('revisiones')->insert(['cliente_id'=>1, 'user_id'=>$admin->id,
+            'fecha'=>now('UTC')->addMinute(), 'estado'=>'ok', 'nuevas'=>0]);
+        $this->travelTo(Carbon::parse('2026-12-21 05:00:00', 'UTC')); // El trabajo puede cruzar medianoche.
+        $this->assertSame([2], RevisarSunat::candidatos()->orderBy('id')->pluck('id')->all());
+        $this->post('/configuracion/horario', ['hora'=>'23:00'])->assertRedirect();
+        $this->assertSame([2], RevisarSunat::candidatos()->orderBy('id')->pluck('id')->all());
+    }
 
     public function test_frecuencia_y_edicion_manual(): void
     {

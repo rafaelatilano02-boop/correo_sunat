@@ -91,8 +91,13 @@ class TestWorker(unittest.TestCase):
             self.assertIn("80 códigos", surplus.warnings[0])
             frame.locator(".nextCorreo").evaluate("button => button.disabled = true")
             self.assertIsNone(provider.list_next(frame, 79))
-            with self.assertRaisesRegex(PortalError, "rango_sol_incompleto"):
+            diferencia = Options(True, {})
+            self.assertIsNone(provider.list_next(frame, 4, diferencia, "mensajes"))
+            self.assertIn("4 códigos", diferencia.warnings[0])
+            frame.locator('#page-range').evaluate("node => node.textContent = '5-4 de 4'")
+            with self.assertRaisesRegex(PortalError, 'contador_sol_invalido'):
                 provider.list_next(frame, 4)
+            frame.locator('#page-range').evaluate("node => node.textContent = '1-4 de 4'")
             frame.evaluate("""() => {
                 const list = document.querySelector('#listaMensajes');
                 const first = list.firstElementChild;

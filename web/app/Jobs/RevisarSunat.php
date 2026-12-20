@@ -9,6 +9,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Carbon\Carbon;
 
 class RevisarSunat implements ShouldQueue, ShouldBeUnique
 {
@@ -38,9 +39,26 @@ class RevisarSunat implements ShouldQueue, ShouldBeUnique
 
     public static function candidatos(): Builder
     {
-        return DB::table('clientes')->whereNull('archivado_at')
-            ->where('usuario_sol', '<>', '')->where('clave_sol_enc', '<>', '')
-            ->where(function (Builder $query) {
+        $query = DB::table('clientes')->whereNull('archivado_at')
+            ->where('usuario_sol', '<>', '')->where('clave_sol_enc', '<>', '');
+        $diaria = DB::table('programacion_diaria')->where('id', 1)->first();
+        if ($diaria) {
+            $ahora = now('America/Lima');
+            $turno = $ahora->copy()->setTimeFromTimeString($diaria->hora);
+            if ($ahora->lt($turno)) {
+                $turno->subDay();
+            }
+            $desde = $turno->utc();
+            if ($desde->lte(Carbon::parse($diaria->updated_at, 'UTC'))) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereNotExists(function (Builder $r) use ($desde) {
+                    $r->selectRaw('1')->from('revisiones')->whereColumn('cliente_id', 'clientes.id')
+                        ->where('fecha', '>', $desde->format('Y-m-d H:i:s'));
+                });
+            }
+        } else {
+            $query->where(function (Builder $query) {
                 foreach ([15,30,60] as $minutos) {
                     $query->orWhere(function (Builder $q) use ($minutos) {
                         $q->where('intervalo_minutos', $minutos)->whereNotExists(function (Builder $r) use ($minutos) {
@@ -49,8 +67,9 @@ class RevisarSunat implements ShouldQueue, ShouldBeUnique
                         });
                     });
                 }
-            })
-            ->whereRaw("COALESCE((SELECT estado FROM revisiones WHERE cliente_id = clientes.id
+            });
+        }
+        return $query->whereRaw("COALESCE((SELECT estado FROM revisiones WHERE cliente_id = clientes.id
                 ORDER BY id DESC LIMIT 1), 'nuevo') <> 'error'");
     }
 

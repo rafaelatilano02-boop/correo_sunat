@@ -76,6 +76,11 @@ class PaginationTest(unittest.TestCase):
         self.assertEqual(len(self.opts.rows), 38)
         self.assertTrue(self.opts.warnings)
 
+    def test_contador_mayor_que_codigos_visibles_no_es_error_de_carga(self):
+        self.scan(24, 30, "show(26,5)")
+        self.assertEqual(len(self.opts.rows), 29)
+        self.assertTrue(self.opts.warnings)
+
     def test_empty_first_page(self):
         self.page.route("**/*", lambda r:r.fulfill(content_type="text/html",
                         body='<ul id="listaMensajes">Sin registros</ul>'))

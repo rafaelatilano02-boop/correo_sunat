@@ -3,6 +3,7 @@
 use App\Http\Controllers\BuzonController;
 use App\Http\Controllers\SunatController;
 use App\Http\Controllers\EquipoController;
+use App\Http\Controllers\HorarioController;
 use App\Http\Middleware\AccesoVigente;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -34,6 +35,7 @@ Route::middleware(['auth', AccesoVigente::class])->group(function () {
     Route::patch('/clientes/{id}', [BuzonController::class, 'actualizar'])->whereNumber('id');
     Route::post('/clientes/{id}/sincronizar', [SunatController::class, 'sincronizar'])->whereNumber('id');
     Route::get('/configuracion', [BuzonController::class, 'index'])->name('configuracion');
+    Route::post('/configuracion/horario', [HorarioController::class, 'guardar']);
     Route::delete('/clientes/{id}', [BuzonController::class, 'archivar'])->whereNumber('id');
     Route::post('/clientes/{id}/restaurar', [BuzonController::class, 'restaurar'])->whereNumber('id');
     Route::post('/leer/{id}', [BuzonController::class, 'leer'])->whereNumber('id');

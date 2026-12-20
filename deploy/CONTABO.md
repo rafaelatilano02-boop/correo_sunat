@@ -46,7 +46,7 @@ Cuando existan clientes o documentos, el script exige haber comprobado un respal
 
 ## Programación
 
-La instalación inicial usa `SIGNUM_VPS_SYNC=false` y no inicia el perfil `automatizacion`. Después de validar un cliente autorizado en Linux, establecer el ID interno del administrador en `SIGNUM_VPS_ADMIN_ID` y activar `SIGNUM_VPS_SYNC=true` en el archivo privado. Reiniciar `web` y arrancar **una sola** instancia de `cola` y `programador` con el perfil `automatizacion`. Comprobar `php artisan schedule:list` y `php artisan queue:failed`. No instalar el Cron de escritorio. La revisión automática usa la frecuencia elegida por cliente; de inicio todos quedan en manual.
+La instalación inicial usa `SIGNUM_VPS_SYNC=false` y no inicia el perfil `automatizacion`. Después de validar un cliente autorizado en Linux, establecer el ID interno del administrador en `SIGNUM_VPS_ADMIN_ID` y activar `SIGNUM_VPS_SYNC=true` en el archivo privado. Reiniciar `web` y arrancar **una sola** instancia de `cola` y `programador` con el perfil `automatizacion`. Comprobar `php artisan schedule:list` y `php artisan queue:failed`. No instalar el Cron de escritorio. La revisión automática usa la frecuencia elegida por cliente; de inicio todos quedan en manual. El administrador también puede activar desde Configuración un horario diario común en hora de Perú para todos los clientes activos con credenciales; mientras esté activo, sustituye las frecuencias individuales. Guardar el horario no activa por sí mismo el perfil de automatización.
 
 ## Respaldo y operación
 

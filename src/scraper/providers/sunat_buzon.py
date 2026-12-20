@@ -109,11 +109,9 @@ class Sunat(BaseProvider):
         button = frame.locator("button.nextCorreo")
         start, end, total = counter
         if not 1 <= start <= end <= total:
-            raise PortalError("rango_sol_incompleto")
+            raise PortalError("contador_sol_invalido")
         if end == total:
-            if processed < end:
-                raise PortalError("rango_sol_incompleto")
-            if processed > total and options is not None:
+            if processed != total and options is not None:
                 options.warnings.append(f"En {folder} SUNAT indica {total}, pero se encontraron {processed} códigos distintos.")
             return None
         # Algunas páginas intermedias entregan 24 filas para 25 posiciones.

@@ -146,4 +146,12 @@ echo $worker->run();
                     self.assertEqual(conn.execute('SELECT count(*) FROM documento_archivos').fetchone()[0],3)
                     self.assertEqual(conn.execute('SELECT count(*),count(lector_id),sum(notificado_usuario) FROM documentos').fetchone(),(4,1,0))
                     self.assertEqual(conn.execute('SELECT estado,nuevas FROM revisiones ORDER BY id DESC LIMIT 1').fetchone(),('ok',0))
+                def solo_aviso(user, opts):
+                    opts.warnings.append('El contador SOL no coincide con los códigos visibles.')
+                    opts.rows.append(dict(tipo_bandeja='mensajes', code='1', subject='Aviso', date=None,
+                                          raw=None, attached=False, status='leido', etiquetas={}))
+                with patch.object(Sunat, 'fetch_notifications', side_effect=solo_aviso):
+                    self.assertEqual(sunat_local.ejecutar(payload), 0)
+                    self.assertEqual(conn.execute('SELECT estado,motivo FROM revisiones ORDER BY id DESC LIMIT 1').fetchone(),
+                                     ('ok', None))
                 conn.close()
