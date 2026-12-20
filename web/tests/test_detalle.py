@@ -1,9 +1,24 @@
 import unittest
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
 from playwright.sync_api import sync_playwright
 from web.detalle import extraer
+from web import sunat_local
 
 
 class Detalle(unittest.TestCase):
+    def test_diagnostico_privado_no_guarda_mensaje_de_excepcion(self):
+        with tempfile.TemporaryDirectory() as temporal, patch.object(sunat_local, 'ROOT', Path(temporal)):
+            try:
+                raise RuntimeError('https://ejemplo.invalid/sesion?clave=secreto')
+            except RuntimeError as exc:
+                sunat_local.registrar_fallo_detalle(exc)
+            registro = (Path(temporal) / 'storage/logs/detalle_worker.log').read_text()
+            self.assertIn('RuntimeError@test_detalle.py:', registro)
+            self.assertNotIn('secreto', registro)
+            self.assertNotIn('https://', registro)
+
     def test_adjunto_externo_y_enlace_de_descarga_en_el_cuerpo(self):
         with sync_playwright() as pw:
             browser = pw.chromium.launch()

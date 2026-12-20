@@ -132,28 +132,39 @@ def extraer(frame, row, item):
             old = container.element_handle().content_frame()
             if old:
                 previous = old.evaluate_handle('document')
-        row.locator('a.linkMensaje').first.click()
+        row.locator('a.linkMensaje').first.click(timeout=4000)
     deadline = time.monotonic() + 15
+    etapa = 'iframe_ausente'
+    ultima_excepcion = None
     while time.monotonic() < deadline:
         try:
             if previous:
                 try:
                     if previous.evaluate('d => d === document'):
+                        etapa = 'documento_anterior'
                         time.sleep(.1)
                         continue
-                except Error:
+                except Error as exc:
+                    ultima_excepcion = exc
                     previous = None
-            if container.count() == 1 and row.evaluate("li => li.classList.contains('selected')"):
+            cantidad_iframes = container.count()
+            if cantidad_iframes > 1:
+                etapa = 'iframe_ambiguo'
+            if cantidad_iframes == 1:
+                etapa = 'fila_sin_seleccionar'
+            if cantidad_iframes == 1 and row.evaluate("li => li.classList.contains('selected')"):
+                etapa = 'frame_sin_contenido'
                 detail = container.element_handle().content_frame()
                 if detail and oficial(detail.url) and detail.evaluate("document.readyState === 'complete'"):
+                    etapa = 'cuerpo_vacio'
                     text = detail.locator('body').inner_text(timeout=1000).strip()
                     if text and not detail.locator('input[type=password]').count():
                         break
-        except Error:
-            pass
+        except Error as exc:
+            ultima_excepcion = exc
         time.sleep(.1)
     else:
-        raise PortalError('detalle_no_confirmado')
+        raise PortalError(f'detalle_no_confirmado:{etapa}') from ultima_excepcion
     if len(text) > 500000 or row.get_attribute('id') != item['code']:
         raise PortalError('detalle_no_confirmado')
     files = {}

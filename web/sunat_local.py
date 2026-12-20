@@ -4,6 +4,7 @@ import os
 import sqlite3
 import sys
 import time
+import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -13,6 +14,24 @@ from contextlib import contextmanager
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "web/database/signum.sqlite"
+
+
+def registrar_fallo_detalle(exc):
+    """Diagnóstico local sin URL, credenciales ni texto devuelto por el portal."""
+    partes = []
+    actual = exc
+    while actual is not None and len(partes) < 3:
+        ubicacion = traceback.extract_tb(actual.__traceback__)
+        punto = ubicacion[-1] if ubicacion else None
+        nombre = type(actual).__name__
+        if type(actual).__name__ == 'PortalError' and str(actual).startswith('detalle_no_confirmado:'):
+            nombre += ':' + str(actual).split(':', 1)[1][:40]
+        partes.append(f"{nombre}@{Path(punto.filename).name}:{punto.lineno}" if punto else nombre)
+        actual = actual.__cause__
+    destino = ROOT / 'storage/logs'
+    destino.mkdir(parents=True, exist_ok=True)
+    with (destino / 'detalle_worker.log').open('a', encoding='utf-8') as log:
+        log.write(datetime.now(timezone.utc).isoformat() + ' ' + ' <- '.join(partes) + '\n')
 
 
 def progreso(etapa, hechos=0, total=0):
@@ -172,7 +191,11 @@ def ejecutar(payload):
                     return 12 if result[2] else 0
                 except (sqlite3.Error, pymysql.MySQLError):
                     return 6
-                except Exception:
+                except Exception as exc:
+                    try:
+                        registrar_fallo_detalle(exc)
+                    except OSError:
+                        pass
                     return 11
             motivo = None
             if payload.get('progreso'):
