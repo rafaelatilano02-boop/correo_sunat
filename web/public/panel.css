@@ -215,6 +215,7 @@ body.reader { display:block; overflow:auto; height:auto }
 .mail-detail .actions { display:flex; gap:18px }
 .import-mail { margin-bottom:20px }
 .mail-detail button { margin:4px 6px 4px 0 }
+.mail-readers{margin:8px 0 0;padding-left:20px;color:var(--muted);font-size:13px;line-height:1.7}
 #batch { width:560px;max-width:94vw;max-height:90dvh;overflow:auto;color:#192d46;background:white;text-align:left }
 #batch h2 { font-size:21px;margin:0 0 14px }
 #batch p,#batch small,.notify-option { font-size:13px;line-height:1.5 }

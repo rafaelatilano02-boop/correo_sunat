@@ -11,6 +11,31 @@ class ExampleTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_abrir_correo_registra_primera_lectura_sin_afectar_otras_vistas(): void
+    {
+        $this->artisan('signum:demo')->expectsQuestion('Elige una contraseña local para la demo (mínimo 12 caracteres)', 'clave-ficticia')->assertSuccessful();
+        $equipo = User::where('admin', false)->first();
+        $admin = User::where('admin', true)->first();
+        $this->actingAs($equipo)->get('/panel')->assertOk();
+        $this->get('/todos')->assertOk();
+        $this->assertDatabaseHas('documentos', ['id'=>1, 'leido_at'=>null]);
+        $this->get('/documentos/1')->assertOk()->assertSee('Leído por el equipo')
+            ->assertSee('primera lectura:')->assertSee('Usuarios que abrieron este correo');
+        $primera = DB::table('documentos')->find(1);
+        $this->assertSame($equipo->id, $primera->lector_id);
+        $this->assertNotNull($primera->leido_at);
+        $this->assertDatabaseHas('documento_lecturas', ['documento_id'=>1, 'user_id'=>$equipo->id]);
+        $this->get('/documentos/1')->assertOk();
+        $this->assertSame(1, DB::table('documento_lecturas')->where('documento_id', 1)->count());
+        $this->travel(5)->minutes();
+        $this->actingAs($admin)->get('/documentos/1')->assertOk()->assertSee($equipo->name)->assertSee($admin->name);
+        $this->assertEquals($primera, DB::table('documentos')->find(1));
+        $this->assertSame(2, DB::table('documento_lecturas')->where('documento_id', 1)->count());
+        $this->actingAs($equipo)->get('/documentos/6')->assertNotFound();
+        $this->assertDatabaseHas('documentos', ['id'=>6, 'leido_at'=>null]);
+        $this->assertSame(0, DB::table('documento_lecturas')->where('documento_id', 6)->count());
+    }
+
     public function test_lectura_masiva_solo_en_la_bandeja_autorizada(): void
     {
         $this->artisan('signum:demo')->expectsQuestion('Elige una contraseña local para la demo (mínimo 12 caracteres)', 'clave-ficticia')->assertSuccessful();
@@ -136,7 +161,7 @@ class ExampleTest extends TestCase
         $this->get($url)->assertDownload('aviso.pdf')->assertContent($pdf);
         $this->get($url.'?ver=1')->assertHeader('Content-Type','application/pdf');
         $this->get('/documentos/2/archivos/1')->assertNotFound();
-        $this->assertDatabaseHas('documentos',['id'=>1,'leido_at'=>null]);
+        $this->assertDatabaseHas('documentos',['id'=>1,'lector_id'=>$equipo->id]);
         $this->post('/documentos/1/importar')->assertForbidden();
         $this->actingAs($otro)->get($url)->assertNotFound();
         $this->get('/documentos/1')->assertNotFound();

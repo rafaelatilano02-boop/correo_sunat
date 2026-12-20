@@ -66,6 +66,21 @@ class BuzonController extends Controller
     public function detalle(Request $request, int $id)
     {
         $doc = $this->documento($request, $id);
+        // Abrir registra la primera lectura compartida y la primera apertura de cada usuario.
+        DB::transaction(function () use ($request, $id) {
+            $ahora = now('UTC');
+            DB::table('documentos')->where('id', $id)->whereNull('leido_at')->update([
+                'lector_id'=>$request->user()->id, 'leido_at'=>$ahora,
+            ]);
+            DB::table('documento_lecturas')->insertOrIgnore([
+                'documento_id'=>$id, 'user_id'=>$request->user()->id, 'abierto_at'=>$ahora,
+            ]);
+        });
+        $doc = $this->documento($request, $id);
+        $primerLector = $doc->lector_id ? DB::table('users')->where('id', $doc->lector_id)->value('name') : null;
+        $lectores = DB::table('documento_lecturas as l')->join('users as u', 'u.id', '=', 'l.user_id')
+            ->where('l.documento_id', $id)->orderBy('l.abierto_at')->orderBy('l.user_id')
+            ->get(['u.name', 'l.abierto_at']);
         $cliente = $this->clientes($request)->where('id', $doc->cliente_id)->value('nombre');
         $detalle = DB::table('documento_detalles')->where('documento_id', $id)->first();
         $archivos = DB::table('documento_archivos')->where('documento_id', $id)->orderBy('id')->get(['id','nombre','bytes','origen','sha256']);
@@ -97,7 +112,7 @@ class BuzonController extends Controller
             }
         }
         $importar = $request->user()->admin && SunatController::habilitado();
-        return response()->view('detalle', compact('doc','cliente','detalle','archivos','importar','parrafos','enlazados'))
+        return response()->view('detalle', compact('doc','cliente','detalle','archivos','importar','parrafos','enlazados','lectores','primerLector'))
             ->header('Cache-Control','private, no-store');
     }
 

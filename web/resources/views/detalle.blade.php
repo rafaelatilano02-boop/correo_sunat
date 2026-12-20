@@ -57,12 +57,16 @@ endforeach; ?></p>
 </section>
 @if($importar)
 <form method="post" action="/documentos/{{ $doc->id }}/importar" class="import-mail">@csrf
-<p>Consultar este correo en SOL puede marcarlo como leído allí. La lectura del equipo se mantiene.</p>
+<p>Consultar este correo en SOL puede marcarlo como leído allí. El primer lector registrado en Signum se conserva.</p>
 <button class="primary">{{ $detalle && !$detalle->incompleto ? 'Actualizar desde SUNAT' : 'Reintentar ahora' }}</button>
 @if(PHP_OS_FAMILY === 'Windows')<button class="assisted" name="asistida" value="1">Con verificación</button>@endif
 </form>
 @endif
-@if(!$doc->leido_at)
-<form method="post" action="/leer/{{ $doc->id }}">@csrf<button class="assisted">Marcar leído para el equipo</button></form>
-@else<p>Leído por el equipo</p>@endif
+<p>Leído por el equipo @if($primerLector)· primera lectura: {{ $primerLector }} · {{ \Carbon\Carbon::parse($doc->leido_at, 'UTC')->timezone('America/Lima')->format('d/m/Y H:i') }}@endif</p>
+<h2>Usuarios que abrieron este correo</h2>
+<ul class="mail-readers">
+@foreach($lectores as $lector)
+<li>{{ $lector->name }} · {{ \Carbon\Carbon::parse($lector->abierto_at, 'UTC')->timezone('America/Lima')->format('d/m/Y H:i') }}</li>
+@endforeach
+</ul>
 </section></body></html>
