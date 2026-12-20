@@ -6,6 +6,8 @@ En la barra lateral abre **Resumen** para ver los correos pendientes, tus client
 
 En esta PC abre `web/iniciar_web.cmd`. El primer arranque solicita el correo del administrador y una contraseña propia de 12 caracteres como mínimo, con confirmación. Cuando la consola indique que el servidor está listo, abre http://127.0.0.1:8183. Para detenerlo usa Ctrl+C. No se necesita Docker.
 
+Después de actualizar el código local, cierra el servidor y vuelve a iniciarlo con `web/iniciar_web.cmd` para aplicar las migraciones nuevas. Si una versión anterior sigue abierta, Configuración pedirá reiniciarla y el buzón seguirá accesible. Resumen ocupa el ancho disponible en escritorio y se adapta al celular.
+
 El lanzador configura Laravel en production, depuración desactivada y sesiones cifradas. Usa el servidor integrado de PHP solo en loopback. No lo expongas a la red ni a Internet. El usuario confirmó que la sincronización real funciona en esta instalación local. No es el servidor de producción del VPS.
 
 ## Trabajadores y actividad

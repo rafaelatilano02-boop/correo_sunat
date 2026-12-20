@@ -50,6 +50,7 @@ header{padding:18px 4%;background:white;border-bottom:1px solid var(--line)}
 button.primary:not(:disabled):hover{background:#1745ac;color:white}
 .assisted,.pager button{border-color:#d8e1ee;color:#3c536f}
 .workspace{margin:30px auto;max-width:1440px;padding:0 4%}
+main.workspace{width:100%;min-width:0}
 h1{letter-spacing:-1px;margin:0;font-size:30px;line-height:1.25}
 .title{gap:14px;flex-wrap:wrap}
 .pill{font-size:13px;font-weight:600;background:#e2ebff;color:#1b4fae;padding:4px 10px;border-radius:24px}

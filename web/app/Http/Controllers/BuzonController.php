@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Validation\Rule;
 
@@ -125,7 +126,8 @@ class BuzonController extends Controller
         $alta = $editar || $request->routeIs('clientes.nuevo');
         $config = $request->routeIs('configuracion');
         abort_if(($config || $alta) && !$request->user()->admin, 403);
-        $horarioDiario = DB::table('programacion_diaria')->where('id', 1)->first();
+        $horarioDisponible = Schema::hasTable('programacion_diaria');
+        $horarioDiario = $horarioDisponible ? DB::table('programacion_diaria')->where('id', 1)->first() : null;
         $archivados = $config ? DB::table('clientes')->whereNotNull('archivado_at')
             ->orderByDesc('archivado_at')->get() : [];
         $trabajadores = ($alta || $config) ? DB::table('users')->where('admin', 0)
@@ -216,7 +218,7 @@ class BuzonController extends Controller
         $porDocumento = DB::table('documento_etiquetas')->whereIn('documento_id', $filas->pluck('id'))
             ->orderBy('nombre')->get()->groupBy('documento_id');
         $totalContenidoPendiente = $contenidoPendiente->count();
-        return view('buzon', compact('clientes', 'cliente', 'bandeja', 'totales', 'filas', 'alta', 'trabajadores', 'config', 'archivados', 'sunat', 'revision', 'etiquetas', 'porDocumento', 'hasta', 'historial', 'totalContenidoPendiente', 'horarioDiario'));
+        return view('buzon', compact('clientes', 'cliente', 'bandeja', 'totales', 'filas', 'alta', 'trabajadores', 'config', 'archivados', 'sunat', 'revision', 'etiquetas', 'porDocumento', 'hasta', 'historial', 'totalContenidoPendiente', 'horarioDisponible', 'horarioDiario'));
     }
 
     private function registrarCambio(Request $request, int $id, string $campos): void

@@ -48,6 +48,9 @@
 <p>Administración del estudio · {{ auth()->user()->name }}</p>
 @if(session('estado'))<p class="note" role="status">{{ session('estado') }}</p>@endif
 <h2>Sincronización diaria</h2>
+@if(!$horarioDisponible)
+<p class="note warn">Cierra y vuelve a iniciar Signum Web para aplicar la actualización de la base.</p>
+@else
 <form method="post" action="/configuracion/horario" class="card">@csrf
 @if($errors->has('hora') || $errors->has('activo'))<p class="note warn" role="alert">{{ $errors->first() }}</p>@endif
 <label class="assignment"><input type="checkbox" name="activo" value="1" @checked(old('activo', $horarioDiario !== null))> Sincronizar todos los clientes activos cada día</label>
@@ -55,6 +58,7 @@
 <p>Al activar este horario se sustituyen las frecuencias por cliente. La sincronización manual sigue disponible. Solo funciona cuando el programador del VPS está activo.</p>
 <button class="primary">Guardar horario</button>
 </form>
+@endif
 <h2>Trabajadores</h2>
 <p>Desactivar bloquea las sesiones abiertas. Al reactivar, el trabajador deberá iniciar sesión de nuevo y recuperará las asignaciones que conserve.</p>
 <div class="card">

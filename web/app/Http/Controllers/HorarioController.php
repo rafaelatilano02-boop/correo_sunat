@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class HorarioController extends Controller
 {
     public function guardar(Request $request)
     {
         abort_unless($request->user()->admin, 403);
+        abort_unless(Schema::hasTable('programacion_diaria'), 503);
         $datos = $request->validate([
             'activo' => 'nullable|boolean',
             'hora' => 'required|date_format:H:i',

@@ -63,6 +63,7 @@ En curso. La instalación de Windows conserva SQLite. El dominio `buzon.erpfcs.c
 Implementadas en Laravel:
 
 - **Resumen** con total de correos pendientes, clientes asignados y las 20 revisiones recientes que terminaron con error o quedaron parciales.
+- Resumen debe ocupar el ancho disponible en escritorio. Una prueba visual ficticia reprodujo que se contraía a unos 259 px a 1440 px y confirmó la corrección en escritorio y celular. Después de una actualización local con migraciones pendientes, el buzón debe seguir accesible y Configuración pedir reiniciar el lanzador; la migración real de la nueva tabla ya se aplicó en la base local existente sin borrar datos.
 - **Todos los correos** reúne mensajes y notificaciones de los clientes visibles para el usuario. Permite buscar por asunto, nombre o RUC, filtrar por bandeja, pendientes y adjuntos y navegar por páginas.
 - El resumen y la bandeja unificada aplican la lista de clientes autorizados del buzón individual. Visitar la bandeja no cambia la lectura compartida.
 - Verificación visual y de permisos pendiente.

@@ -7,11 +7,30 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class RevisionProgramadaTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_buzon_sigue_disponible_si_falta_la_migracion_diaria(): void
+    {
+        $admin = User::factory()->create(['admin'=>true]);
+        $this->actingAs($admin)->post('/clientes', ['ruc'=>'00000000088'])->assertRedirect();
+        Schema::drop('programacion_diaria');
+        try {
+            $this->get('/?cliente=1')->assertOk();
+            $this->get('/configuracion')->assertOk()->assertSee('Cierra y vuelve a iniciar Signum Web');
+            $this->post('/configuracion/horario', ['activo'=>1, 'hora'=>'23:00'])->assertStatus(503);
+        } finally {
+            Schema::create('programacion_diaria', function ($t) {
+                $t->unsignedTinyInteger('id')->primary();
+                $t->string('hora', 5);
+                $t->dateTime('updated_at');
+            });
+        }
+    }
 
     public function test_horario_diario_global_en_hora_peru(): void
     {
