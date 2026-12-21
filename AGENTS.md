@@ -10,6 +10,8 @@ Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio d
 
 - La revisión posterior de KUYCHI dio `buzon_no_cargado:respuesta_sin_iframe`. Para evitar atribuir una respuesta secundaria al buzón, esa categoría se dividió en `documento_sin_iframe` y `datos_sin_iframe`. Las pruebas son simuladas. No inferir que el recurso respondido era necesariamente el buzón.
 
+- KUYCHI mostró `buzon_no_cargado:documento_sin_iframe`. La nueva clasificación estructural se ejecuta solo tras esa categoría y usa selectores fijos para aviso, otro iframe y menú. El login persistente ya da `sesion_sol_no_iniciada`. La validación real de la pantalla alternativa está pendiente. Evitar más intentos repetidos antes de actualizar y planificar una sola revisión autorizada.
+
 - Las pruebas locales de ese cambio concluyeron con PHPUnit 16/16, 245 aserciones, pruebas simuladas de Chromium y lote web satisfactorias. Para `web.tests.test_lote` habilitar las extensiones SQLite en el PHP del proceso. La vista Linux aún requiere comprobación después de actualizar el VPS; no se realizó una sincronización real nueva.
 
 - Corrección de diagnóstico. Desde Windows local, una comprobación posterior de la página pública SUNAT también dio `ERR_CONNECTION_RESET` en Chromium y reset en curl. La sincronización local satisfactoria ocurrió antes. No atribuir el fallo al VPS, a Docker o a una IP bloqueada sin una comparación simultánea y más evidencia. No iniciar sesiones reales para diagnosticar la página pública.

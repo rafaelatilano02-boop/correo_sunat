@@ -35,7 +35,8 @@ ETAPAS_BUZON = {'lista_sin_confirmar', 'lista_oculta', 'iframe_sin_lista',
                 'seguridad', 'sin_iframe', 'sin_marco_sunat', 'sin_solicitud',
                 'solicitud_reset', 'solicitud_fallida', 'solicitud_http_4xx',
                 'solicitud_http_5xx', 'solicitud_pendiente', 'respuesta_sin_iframe',
-                'documento_sin_iframe', 'datos_sin_iframe'}
+                'documento_sin_iframe', 'datos_sin_iframe', 'pantalla_acceso',
+                'pantalla_aviso', 'otro_iframe', 'menu_sin_iframe', 'pantalla_sin_controles'}
 
 
 def error_playwright_seguro(mensaje):

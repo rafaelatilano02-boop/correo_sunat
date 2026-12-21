@@ -18,7 +18,9 @@ class PanelTest(TestCase):
             for modo, esperado in (("reset", "solicitud_reset"),
                                    ("error", "solicitud_http_5xx"),
                                    ("respuesta", "datos_sin_iframe"),
-                                   ("documento", "documento_sin_iframe")):
+                                   ("documento", "pantalla_sin_controles"),
+                                   ("aviso", "pantalla_aviso"),
+                                   ("marco", "otro_iframe")):
                 with self.subTest(modo=modo):
                     page = browser.new_page()
                     sol = Sunat()
@@ -28,10 +30,15 @@ class PanelTest(TestCase):
                             if modo == 'reset':
                                 route.abort('connectionreset')
                             else:
+                                body = {
+                                    'acceso': '<input id="txtRuc">',
+                                    'aviso': '<div role="alert"></div>',
+                                    'marco': '<iframe id="otro"></iframe>',
+                                }.get(modo, '<p>Sin marco</p>')
                                 route.fulfill(status=503 if modo == 'error' else 200,
-                                              content_type='text/html', body='<p>Sin marco</p>')
+                                              content_type='text/html', body=body)
                         else:
-                            action = "location.href='/carga'" if modo == 'documento' else "fetch('/carga')"
+                            action = "location.href='/carga'" if modo in {'documento','acceso','aviso','marco'} else "fetch('/carga')"
                             route.fulfill(content_type='text/html',
                                           body=f'<a id="aOpcionBuzon" onclick="{action}">Buzón</a>')
                     page.route('**/*', simular)

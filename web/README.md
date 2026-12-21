@@ -51,6 +51,8 @@ Si el menú abre pero no aparece el iframe del buzón, el diagnóstico informa `
 
 Las revisiones nuevas distinguen `documento_sin_iframe` si respondió algún recurso de página y `datos_sin_iframe` si solo respondieron solicitudes de datos. El código anterior `respuesta_sin_iframe` no indicaba cuál de los dos ocurrió. La respuesta puede pertenecer a un recurso secundario de SUNAT.
 
+Cuando se recibe un documento sin el iframe, la revisión siguiente puede indicar `pantalla_aviso`, `otro_iframe`, `menu_sin_iframe` o `pantalla_sin_controles`. Son señales de estructura, no del contenido. Un formulario de acceso que persiste tiene el código `sesion_sol_no_iniciada`. Ninguno de estos resultados debe interpretarse como buzón vacío.
+
 Las revisiones nuevas distinguen `seguridad_marco` (marco secundario), `seguridad_tras_opcion` (espera tras la opción ofrecida por SOL), `seguridad_reset` (conexión reiniciada) y `seguridad_http_4xx` o `seguridad_http_5xx`. Las incidencias de red reflejan la última categoría observada en documentos o solicitudes de datos del menú o seguridad durante el acceso. No demuestran por sí mismas la causa. La detección de un campo de código visible requiere intervención. Estos diagnósticos no guardan URL, respuestas, cabeceras ni códigos de verificación.
 
 Como administrador, usa **Sincronizar** para un cliente o **Sincronizar todos** para abrir la selección. Desmarca Todos los disponibles para elegir desde cero. La búsqueda por nombre o RUC no cambia las casillas. Los clientes sin credenciales quedan deshabilitados. Los archivados quedan fuera. La ejecución en grupo es manual e incluye los de frecuencia manual si se marcan. Si uno requiere verificación, usa después su botón individual.

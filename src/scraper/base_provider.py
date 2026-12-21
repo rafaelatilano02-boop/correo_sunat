@@ -341,6 +341,10 @@ class BaseProvider:
                 estado = self.estado_buzon(page)
                 if estado == "sin_iframe":
                     estado = self.estado_solicitudes_buzon()
+                    if estado == "documento_sin_iframe":
+                        estructura = self.estructura_sin_buzon(page)
+                        if estructura:
+                            estado = estructura
                 raise PortalError(f"buzon_no_cargado:{estado}")
             raise PortalError("buzon_no_cargado")
         if menu_seen:
@@ -398,6 +402,30 @@ class BaseProvider:
         if any(request.resource_type == "document" for request in self.respuestas_buzon):
             return "documento_sin_iframe"
         return "datos_sin_iframe"
+
+    def estructura_sin_buzon(self, page: Page) -> str | None:
+        """Identifica solo controles fijos, sin leer texto ni direcciones completas."""
+        menu = aviso = otro_iframe = acceso = False
+        for tab in page.context.pages:
+            for frame in tab.frames:
+                if not trusted(frame.url):
+                    continue
+                try:
+                    acceso |= frame.locator("#txtRuc, #txtContrasena, input[autocomplete='one-time-code']").count() > 0
+                    aviso |= frame.locator(".alert-danger, #divMensajeError, [role=alert], .mensajeError").count() > 0
+                    otro_iframe |= frame.locator("iframe:not(#iframeApplication)").count() > 0
+                    menu |= frame.locator(self.menu).count() > 0
+                except Error:
+                    continue
+        if acceso:
+            return "pantalla_acceso"
+        if aviso:
+            return "pantalla_aviso"
+        if otro_iframe:
+            return "otro_iframe"
+        if menu:
+            return "menu_sin_iframe"
+        return "pantalla_sin_controles"
 
     def estado_buzon(self, page: Page) -> str:
         """Solo estructura observable; nunca conserva URL, texto ni datos de SOL."""
