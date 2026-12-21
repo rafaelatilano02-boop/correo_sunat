@@ -48,7 +48,7 @@ sys.exit(4 if p['id']==3 else 0)
 """)
             router = root/'router.php'
             router.write_text(r"""<?php
-if (in_array($_SERVER['REQUEST_URI'], ['/panel.css','/panel.js','/signum.css'])) return false;
+if (in_array(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), ['/panel.css','/panel.js','/signum.css'])) return false;
 require getenv('TEST_WEB').'/vendor/autoload.php';
 $app = require getenv('TEST_WEB').'/bootstrap/app.php';
 $app->useDatabasePath(__DIR__);
