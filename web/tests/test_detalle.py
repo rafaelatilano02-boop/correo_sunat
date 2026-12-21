@@ -100,6 +100,8 @@ class Detalle(unittest.TestCase):
                 'notificaciones:detalle_no_confirmado:documento_anterior')
             self.assertEqual(sunat_local.codigo_portal_seguro('listado_no_confirmado:seguridad'),
                              'listado_no_confirmado:seguridad')
+            self.assertEqual(sunat_local.codigo_portal_seguro('buzon_no_cargado:iframe_sin_lista'),
+                             'buzon_no_cargado:iframe_sin_lista')
             self.assertEqual(sunat_local.error_playwright_seguro(
                 'Execution context was destroyed; https://ejemplo.invalid/?clave=secreto'),
                 'contexto_destruido')

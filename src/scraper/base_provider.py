@@ -293,6 +293,8 @@ class BaseProvider:
                                 menu_seen = True
                                 link.click(timeout=3000)
                                 opened = True
+                                # La aplicación del buzón puede tardar más que el menú en el VPS.
+                                deadline = max(deadline, time.monotonic() + 2 * self.timeout / 1000)
                                 pause()
                                 break
                     except Error:
@@ -305,12 +307,42 @@ class BaseProvider:
         if login_seen:
             raise PortalError("sesion_sol_no_iniciada")
         if opened:
+            if self.entity == "sunat":
+                raise PortalError(f"buzon_no_cargado:{self.estado_buzon(page)}")
             raise PortalError("buzon_no_cargado")
         if menu_seen:
             raise PortalError("menu_buzon_no_abierto")
         if self.entity == "sunat" and previous is None and pending_error == "listado_no_confirmado":
             raise PortalError(f"listado_no_confirmado:{ultima_pantalla}")
         raise PortalError(pending_error)
+
+    def estado_buzon(self, page: Page) -> str:
+        """Solo estructura observable; nunca conserva URL, texto ni datos de SOL."""
+        confiable = seguridad = aplicacion = listado = visible_lista = False
+        for tab in page.context.pages:
+            for frame in tab.frames:
+                if not trusted(frame.url):
+                    continue
+                confiable = True
+                try:
+                    if urlsplit(frame.url).hostname == "api-seguridad.sunat.gob.pe":
+                        seguridad = True
+                    aplicacion |= frame.locator("iframe#iframeApplication").count() > 0
+                    lista = frame.locator(self.inbox).first
+                    if lista.count():
+                        listado = True
+                        visible_lista |= lista.is_visible()
+                except Error:
+                    continue
+        if visible_lista:
+            return "lista_sin_confirmar"
+        if listado:
+            return "lista_oculta"
+        if aplicacion:
+            return "iframe_sin_lista"
+        if seguridad:
+            return "seguridad"
+        return "sin_iframe" if confiable else "sin_marco_sunat"
 
     @staticmethod
     def list_signature(listing: Locator) -> str:

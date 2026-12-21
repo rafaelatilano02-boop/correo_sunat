@@ -11,6 +11,27 @@ from src.security.crypto import decrypt
 import panel
 
 class PanelTest(TestCase):
+    @patch("src.scraper.base_provider.pause")
+    def test_menu_lento_espera_listado_y_clasifica_iframe_sin_lista(self, pause):
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page()
+            sol = Sunat()
+            sol.timeout = 500
+            page.route("**/*", lambda r: r.fulfill(content_type="text/html", body='''
+                <a id="aOpcionBuzon" onclick="setTimeout(() =>
+                    document.body.innerHTML='<ul id=listaMensajes><li id=m1><a class=linkMensaje>Prueba</a></li></ul>', 650)">Buzón</a>'''))
+            page.goto("https://e-menu.sunat.gob.pe/")
+            self.assertEqual(sol.find(page)[1].locator('li').count(), 1)
+            page.close()
+            page = browser.new_page()
+            page.route("**/*", lambda r: r.fulfill(content_type="text/html", body='''
+                <a id="aOpcionBuzon" onclick="document.body.innerHTML='<iframe id=iframeApplication></iframe>'">Buzón</a>'''))
+            page.goto("https://e-menu.sunat.gob.pe/")
+            with self.assertRaisesRegex(PortalError, 'buzon_no_cargado:iframe_sin_lista'):
+                sol.find(page)
+            browser.close()
+
     def test_find_identifica_pantalla_sol_sin_leer_contenido(self):
         with sync_playwright() as p:
             browser = p.chromium.launch()
