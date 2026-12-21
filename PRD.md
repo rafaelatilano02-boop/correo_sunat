@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- Diagnóstico posterior a los reinicios del VPS. Ambas IP públicas probadas desde Contabo devolvieron `curl` HTTP 000 con reinicio tras el GET. Una comprobación posterior desde Windows local también devolvió reinicio con `curl` y Chromium headless en la URL pública, sin credenciales. La sincronización local satisfactoria fue anterior y no es una comparación simultánea. El reset no demuestra un problema exclusivo del VPS ni identifica al responsable. Repetir las comprobaciones públicas en el mismo momento desde ambas redes antes de modificar el worker.
+
 - Incidencia comunicada en Contabo el 20/12/2026 a las 20:30. El resultado `listado_no_confirmado:seguridad` indica que al vencer la espera se observó el dominio de seguridad sin confirmar la bandeja. Cero altas no acredita que no haya correos. El registro anterior no distingue un marco secundario ni permite atribuir el fallo a credenciales, red o verificación.
 - Diagnóstico local con páginas ficticias. Diferenciar un marco secundario, espera tras la opción oficial, campo de código, reinicio de conexión y respuestas HTTP 4xx/5xx durante el acceso. Mostrar una advertencia también para el código previo. Sin reintentos, URL ni cuerpos en el diagnóstico. Pendientes la comparación pública TLS/redirecciones y la validación autorizada en Linux. No se ha demostrado una corrección de la incidencia real.
 
