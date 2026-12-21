@@ -159,7 +159,7 @@
 <div class="actions">
 @if($sunat)
 <form class="actions" id="sync" data-current="{{ $cliente->id }}" method="post" action="/clientes/{{ $cliente->id }}/sincronizar">@csrf
-<button class="assisted" name="asistida" value="1" @disabled(!$cliente->sincronizable)>Con verificación</button>
+@if(PHP_OS_FAMILY === 'Windows')<button class="assisted" name="asistida" value="1" @disabled(!$cliente->sincronizable)>Con verificación</button>@endif
 <button class="primary" @disabled(!$cliente->sincronizable)>Sincronizar</button>
 <button type="button" class="assisted" id="sync-many">Sincronizar todos</button>
 </form>

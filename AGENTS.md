@@ -4,6 +4,8 @@ Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio d
 
 ## Retomar la web Laravel
 
+- El modo «Con verificación» solo se ofrece en Windows con ventana local. El contenedor Linux lo rechaza antes de iniciar el worker. En el VPS, una cuenta completó 19 altas y KUYCHI terminó en `listado_no_confirmado:seguridad`. La conectividad intermitente o una pantalla distinta siguen como hipótesis. Revisar el estado pasivo antes de otra sesión autorizada.
+
 - Corrección de diagnóstico. Desde Windows local, una comprobación posterior de la página pública SUNAT también dio `ERR_CONNECTION_RESET` en Chromium y reset en curl. La sincronización local satisfactoria ocurrió antes. No atribuir el fallo al VPS, a Docker o a una IP bloqueada sin una comparación simultánea y más evidencia. No iniciar sesiones reales para diagnosticar la página pública.
 
 - Última incidencia comunicada desde Contabo: `listado_no_confirmado:seguridad`. No inferir un bloqueo ni un error de clave. La versión previa daba prioridad al dominio de seguridad incluso en subframes. La nueva clasificación y la advertencia se comprueban localmente con simulaciones, incluida `web.tests.test_lote`. No asociar el reset previo a esta revisión sin evidencia nueva. Mantener pendiente la comparación pública de TLS y redirecciones. No iniciar sesiones reales por diagnóstico.

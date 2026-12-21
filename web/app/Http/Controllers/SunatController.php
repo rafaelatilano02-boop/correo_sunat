@@ -103,6 +103,9 @@ class SunatController extends Controller
 
     public static function ejecutar(int $id, int $admin, bool $asistida = false, ?int $documento = null, ?callable $send = null): int
     {
+        if ($asistida && PHP_OS_FAMILY !== 'Windows') {
+            return 13;
+        }
         $root = dirname(base_path());
         $python = $root.'/.venv/'.(PHP_OS_FAMILY === 'Windows' ? 'Scripts/python.exe' : 'bin/python');
         if (!is_file($python)) {
@@ -141,6 +144,7 @@ class SunatController extends Controller
     private static function mensaje(int $code): string
     {
         return match ($code) {
+            13 => 'Con verificación requiere una ventana local de Windows. No está disponible en este servidor.',
             9 => 'La revisión superó los 15 minutos y fue interrumpida.',
             10 => 'No se encontró Python en el entorno .venv del proyecto.',
             0 => 'Revisión finalizada.',

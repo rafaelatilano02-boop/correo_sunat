@@ -43,6 +43,8 @@ La base de escritorio, la antigua demo database.sqlite y la base signum.sqlite s
 
 ## Sincronizar clientes
 
+«Con verificación» requiere Chromium visible y se ofrece solo en Windows local. En el VPS Linux, la solicitud se rechaza antes de abrir SUNAT. Si una cuenta termina con `listado_no_confirmado:seguridad`, revisar el resultado guardado y la conectividad pública; una cuenta distinta puede sincronizar correctamente en el mismo VPS. No reintentar automáticamente ni interpretar cero altas como buzón vacío.
+
 Si ves **0 nuevos** junto a **error**, la revisión no acredita que el buzón esté al día. En particular, `listado_no_confirmado:seguridad` significa que al agotarse la espera se detectó el dominio de seguridad de SUNAT. En versiones anteriores podía ser un marco secundario. Evita reintentar en lote o cambiar la clave basándote solo en este aviso.
 
 Las revisiones nuevas distinguen `seguridad_marco` (marco secundario), `seguridad_tras_opcion` (espera tras la opción ofrecida por SOL), `seguridad_reset` (conexión reiniciada) y `seguridad_http_4xx` o `seguridad_http_5xx`. Las incidencias de red reflejan la última categoría observada en documentos o solicitudes de datos del menú o seguridad durante el acceso. No demuestran por sí mismas la causa. La detección de un campo de código visible requiere intervención. Estos diagnósticos no guardan URL, respuestas, cabeceras ni códigos de verificación.
