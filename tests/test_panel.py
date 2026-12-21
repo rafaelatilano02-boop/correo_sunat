@@ -11,6 +11,35 @@ from src.security.crypto import decrypt
 import panel
 
 class PanelTest(TestCase):
+    @patch("src.scraper.base_provider.pause")
+    def test_fallo_de_carga_del_buzon_clasifica_eventos_sin_datos(self, pause):
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            for modo, esperado in (("reset", "solicitud_reset"),
+                                   ("error", "solicitud_http_5xx"),
+                                   ("respuesta", "respuesta_sin_iframe")):
+                with self.subTest(modo=modo):
+                    page = browser.new_page()
+                    sol = Sunat()
+                    sol.timeout = 700
+                    def simular(route):
+                        if route.request.url.endswith('/carga'):
+                            if modo == 'reset':
+                                route.abort('connectionreset')
+                            else:
+                                route.fulfill(status=503 if modo == 'error' else 200,
+                                              content_type='text/html', body='<p>Sin marco</p>')
+                        else:
+                            route.fulfill(content_type='text/html', body='''
+                                <a id="aOpcionBuzon" onclick="fetch('/carga')">Buzón</a>''')
+                    page.route('**/*', simular)
+                    page.goto('https://e-menu.sunat.gob.pe/')
+                    with self.assertRaises(PortalError) as error:
+                        sol.find(page)
+                    self.assertEqual(str(error.exception), 'buzon_no_cargado:' + esperado)
+                    page.close()
+            browser.close()
+
     def test_seguridad_sol_distingue_red_marco_y_verificacion(self):
         with sync_playwright() as p:
             browser = p.chromium.launch()

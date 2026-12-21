@@ -319,6 +319,8 @@ class BaseProvider:
                             link = visible(frame, self.menu)
                             if link:
                                 menu_seen = True
+                                if self.entity == "sunat":
+                                    self.observar_carga_buzon(page)
                                 link.click(timeout=3000)
                                 opened = True
                                 # La aplicación del buzón puede tardar más que el menú en el VPS.
@@ -336,7 +338,10 @@ class BaseProvider:
             raise PortalError("sesion_sol_no_iniciada")
         if opened:
             if self.entity == "sunat":
-                raise PortalError(f"buzon_no_cargado:{self.estado_buzon(page)}")
+                estado = self.estado_buzon(page)
+                if estado == "sin_iframe":
+                    estado = self.estado_solicitudes_buzon()
+                raise PortalError(f"buzon_no_cargado:{estado}")
             raise PortalError("buzon_no_cargado")
         if menu_seen:
             raise PortalError("menu_buzon_no_abierto")
@@ -349,6 +354,48 @@ class BaseProvider:
                     ultima_pantalla = "seguridad_tras_opcion"
             raise PortalError(f"listado_no_confirmado:{ultima_pantalla}")
         raise PortalError(pending_error)
+
+    def observar_carga_buzon(self, page: Page) -> None:
+        """Cuenta solo eventos de red SUNAT posteriores al clic del menú."""
+        self.solicitudes_buzon = set()
+        self.respuestas_buzon = set()
+        self.fallos_buzon = set()
+        self.http_buzon = None
+
+        def relevante(request):
+            return (request.resource_type in {"document", "xhr", "fetch"}
+                    and trusted(request.url))
+
+        def inicio(request):
+            if relevante(request):
+                self.solicitudes_buzon.add(request)
+
+        def respuesta(response):
+            if relevante(response.request):
+                self.respuestas_buzon.add(response.request)
+                if response.status >= 400:
+                    self.http_buzon = "solicitud_http_5xx" if response.status >= 500 else "solicitud_http_4xx"
+
+        def fallo(request):
+            if relevante(request):
+                self.fallos_buzon.add(request)
+                self.fallo_red_buzon = ("solicitud_reset" if request.failure == "net::ERR_CONNECTION_RESET"
+                                         else "solicitud_fallida")
+
+        page.context.on("request", inicio)
+        page.context.on("response", respuesta)
+        page.context.on("requestfailed", fallo)
+
+    def estado_solicitudes_buzon(self) -> str:
+        if not hasattr(self, "solicitudes_buzon") or not self.solicitudes_buzon:
+            return "sin_solicitud"
+        if self.fallos_buzon:
+            return self.fallo_red_buzon
+        if self.http_buzon:
+            return self.http_buzon
+        if self.solicitudes_buzon - self.respuestas_buzon:
+            return "solicitud_pendiente"
+        return "respuesta_sin_iframe"
 
     def estado_buzon(self, page: Page) -> str:
         """Solo estructura observable; nunca conserva URL, texto ni datos de SOL."""
