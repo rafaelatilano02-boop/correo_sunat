@@ -262,4 +262,17 @@ class ExampleTest extends TestCase
         $this->get('/?bandeja=mensajes')->assertSee('Comunicación informativa');
         $this->post('/salir')->assertRedirect('/ingresar');
     }
+
+    public function test_administrador_por_consola(): void
+    {
+        $this->artisan('signum:admin --falta')->assertExitCode(3);
+        $this->artisan('signum:admin')->expectsQuestion('Correo del administrador', 'admin@example.test')
+            ->expectsQuestion('Contraseña (mínimo 12 caracteres)', 'clave-ficticia')
+            ->expectsQuestion('Repite la contraseña', 'clave-distinta')->assertExitCode(1);
+        $this->artisan('signum:admin')->expectsQuestion('Correo del administrador', 'admin@example.test')
+            ->expectsQuestion('Contraseña (mínimo 12 caracteres)', 'clave-ficticia')
+            ->expectsQuestion('Repite la contraseña', 'clave-ficticia')->assertSuccessful();
+        $this->artisan('signum:admin --falta')->assertSuccessful();
+        $this->assertTrue((bool) User::sole()->admin);
+    }
 }

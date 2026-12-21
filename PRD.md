@@ -76,6 +76,13 @@ En curso. La instalación de Windows conserva SQLite. El dominio `buzon.erpfcs.c
 - La nueva tabla de programación diaria y la selección de candidatos se probaron con SQLite en PHPUnit. Falta repetir la migración y consulta en MariaDB antes de activar el horario global en el VPS; Docker no estaba disponible en esta PC durante este avance.
 - Falta validar la cola y los tiempos reales del navegador en Linux con una cuenta autorizada, la capacidad compartida durante la revisión, monitoreo, respaldos externos cifrados y recuperación antes de registrar clientes en producción. Ver [guía de ensayo](deploy/ENSAYO.md) y [despliegue Contabo](deploy/CONTABO.md).
 
+## Instalador para otras PC
+
+- Un solo `.exe` instala Signum Web en Windows de 64 bits para el usuario actual, sin permisos de administrador ni programas previos. Cada PC guarda sus propios clientes y correos.
+- Actualizar conserva los datos y deja una copia `signum.sqlite.anterior`. Desinstalar conserva los datos salvo que se elija borrarlos.
+- La prueba automática cubre instalación, primer arranque, ingreso, arranque del worker con Chromium, actualización y desinstalación en una carpeta temporal, sin acceder a SUNAT.
+- Pendiente: probarlo en otra PC, sincronizar allí con una cuenta autorizada y firmar el ejecutable para evitar el aviso de Windows SmartScreen. Incluye el Chromium que distribuye Playwright; revisar su licencia antes de entregarlo a terceros.
+
 ## Etapas posteriores
 
 5. Probar SUNAFIL en modo resumen con autorización independiente.

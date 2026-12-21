@@ -2,6 +2,17 @@
 
 La revisión visual temporal del VPS mostró que, tras la elección del método de autenticación en SUNAT, el proceso se detenía antes de pulsar el buzón. Se corrigió la espera asistida para reconocer el menú en un marco de SUNAT. El caso se probó con una página ficticia; la corrección aún requiere validación real en el VPS.
 
+## Instalador para otras PC
+
+Desde la raíz, con los cambios ya confirmados en Git:
+
+```powershell
+.\.venv\Scripts\python.exe instalador\construir.py
+.\.venv\Scripts\python.exe instalador\probar.py dist\Instalar-SignumSOL.exe
+```
+
+Copia `dist\Instalar-SignumSOL.exe` a la otra PC y ábrelo. Instala en `%LOCALAPPDATA%\Programs\SignumSOL` y pide crear un administrador en el primer uso. Para actualizar, abre un instalador más nuevo. El respaldo y la desinstalación se explican en [LEEME.txt](../instalador/LEEME.txt). Los datos de cada PC son independientes.
+
 ## Resumen y bandeja unificada
 
 En la barra lateral abre **Resumen** para ver los correos pendientes, tus clientes visibles y sus revisiones recientes con errores o estado parcial. **Todos los correos** combina Notificaciones y Mensajes de esos clientes. Busca por asunto, nombre o RUC, filtra por bandeja, pendientes o adjuntos y navega por páginas. La consulta respeta las asignaciones del usuario. Abrir la vista unificada no marca correos como leídos.

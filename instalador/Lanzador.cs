@@ -23,6 +23,7 @@ static class Lanzador
     static Process servidor;
     static IntPtr trabajo;
     static bool silencioso;
+    static Form espera;
 
     [STAThread]
     static int Main(string[] args)
@@ -62,12 +63,14 @@ static class Lanzador
                 salir.Reset();
                 try
                 {
+                    Esperar(true);
                     if (!Preparar()) { return 1; }
                     Servir(salir);
                     return 0;
                 }
                 catch (Exception e)
                 {
+                    Esperar(false);
                     Anotar(e.ToString());
                     if (!silencioso)
                     {
@@ -83,6 +86,20 @@ static class Lanzador
                 }
             }
         }
+    }
+
+    // El primer arranque puede tardar: mostrar que el programa ya se está abriendo.
+    static void Esperar(bool ver)
+    {
+        if (silencioso) { return; }
+        if (espera != null) { espera.Dispose(); espera = null; }
+        if (!ver) { return; }
+        espera = new Form { FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.CenterScreen,
+            ClientSize = new Size(320, 90), BackColor = Color.FromArgb(20, 92, 120), ShowInTaskbar = false };
+        espera.Controls.Add(new Label { Text = "Abriendo Signum SOL…", ForeColor = Color.White, Dock = DockStyle.Fill,
+            Font = new Font("Segoe UI", 13f), TextAlign = ContentAlignment.MiddleCenter });
+        espera.Show();
+        espera.Refresh();
     }
 
     static bool Preparar()
@@ -125,13 +142,14 @@ static class Lanzador
         if (falta == 0) { return true; }
         if (falta != 3) { throw new InvalidOperationException("No se pudo revisar el usuario administrador."); }
         if (silencioso) { return true; }
+        Esperar(false);
         while (true)
         {
             using (VentanaAdmin v = new VentanaAdmin())
             {
                 if (v.ShowDialog() != DialogResult.OK) { return false; }
                 string json = new JavaScriptSerializer().Serialize(new { email = v.Correo, password = v.Clave });
-                if (Artisan("signum:admin --entrada", json) == 0) { return true; }
+                if (Artisan("signum:admin --entrada", json) == 0) { Esperar(true); return true; }
                 MessageBox.Show("No se pudo crear el administrador. Revisa el correo y la contraseña.", Comun.Nombre,
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
@@ -162,6 +180,7 @@ static class Lanzador
             while (!salir.WaitOne(500)) { if (servidor.HasExited) { throw new InvalidOperationException("El panel se cerró."); } }
             return;
         }
+        Esperar(false);
         Process.Start(url);
         using (NotifyIcon icono = new NotifyIcon())
         using (System.Windows.Forms.Timer reloj = new System.Windows.Forms.Timer())

@@ -2,6 +2,13 @@
 
 Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio del usuario tras verificar el remoto. Comprobar el hash publicado. Distinguir las pruebas simuladas de la validación real.
 
+## Instalador de Windows
+
+- `instalador/construir.py` crea `dist/Instalar-SignumSOL.exe` (fuera de Git) con el último commit, PHP, Python y Chromium ya presentes en la PC de desarrollo. No descarga nada. Confirmar los cambios en Git antes de construir. `instalador/probar.py` instala en una carpeta temporal y corta el acceso a SUNAT; ejecutarlo tras cada construcción.
+- Cada instalación es independiente: base SQLite, `APP_KEY` y administrador propios, sin datos de esta PC. Compartir datos entre PC no está implementado; consultar al usuario antes de cambiarlo.
+- `Comun.cs` lista las rutas de código que se reemplazan o borran. `web/.env`, `web/database/signum.sqlite` y `web/storage` son datos y no deben añadirse allí. Al agregar una carpeta de código, incluirla también en `CODIGO` de `construir.py`.
+- Los `.cs` se compilan con el csc de .NET Framework 4, limitado a C# 5.
+
 ## Retomar la web Laravel
 
 - En una sesión visual autorizada del VPS, el usuario pasó la pantalla oficial de método de autenticación, pero el proceso no pulsó el buzón y terminó con código 4. La espera asistida se corrigió para reconocer el menú en marcos confiables. La prueba local usa un iframe ficticio; falta actualizar el VPS y validar allí. No repetir la sesión SOL solo por el cambio de código sin autorización del usuario.
