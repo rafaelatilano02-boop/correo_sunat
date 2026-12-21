@@ -135,6 +135,8 @@ def probar(exe, dir_):
         assert not (dir_ / '_viejo').exists() and not (dir_ / '_nuevo').exists()
         assert (dir_ / 'web/.env').read_text() == env
         p, url = abrir(dir_)
+        # La sesión sigue abierta tras actualizar; borrarla para probar también la contraseña.
+        page.context.clear_cookies()
         ingresar(page, url)
         assert page.get_by_text('Cliente ficticio').count()
         paso('actualizar con el programa abierto conserva usuario, clientes y clave')
