@@ -395,7 +395,9 @@ class BaseProvider:
             return self.http_buzon
         if self.solicitudes_buzon - self.respuestas_buzon:
             return "solicitud_pendiente"
-        return "respuesta_sin_iframe"
+        if any(request.resource_type == "document" for request in self.respuestas_buzon):
+            return "documento_sin_iframe"
+        return "datos_sin_iframe"
 
     def estado_buzon(self, page: Page) -> str:
         """Solo estructura observable; nunca conserva URL, texto ni datos de SOL."""

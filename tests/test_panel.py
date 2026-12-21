@@ -17,7 +17,8 @@ class PanelTest(TestCase):
             browser = p.chromium.launch()
             for modo, esperado in (("reset", "solicitud_reset"),
                                    ("error", "solicitud_http_5xx"),
-                                   ("respuesta", "respuesta_sin_iframe")):
+                                   ("respuesta", "datos_sin_iframe"),
+                                   ("documento", "documento_sin_iframe")):
                 with self.subTest(modo=modo):
                     page = browser.new_page()
                     sol = Sunat()
@@ -30,8 +31,9 @@ class PanelTest(TestCase):
                                 route.fulfill(status=503 if modo == 'error' else 200,
                                               content_type='text/html', body='<p>Sin marco</p>')
                         else:
-                            route.fulfill(content_type='text/html', body='''
-                                <a id="aOpcionBuzon" onclick="fetch('/carga')">Buzón</a>''')
+                            action = "location.href='/carga'" if modo == 'documento' else "fetch('/carga')"
+                            route.fulfill(content_type='text/html',
+                                          body=f'<a id="aOpcionBuzon" onclick="{action}">Buzón</a>')
                     page.route('**/*', simular)
                     page.goto('https://e-menu.sunat.gob.pe/')
                     with self.assertRaises(PortalError) as error:
