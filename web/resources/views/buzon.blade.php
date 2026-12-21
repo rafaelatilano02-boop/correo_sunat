@@ -187,6 +187,20 @@
 @endif
 @if($revision)
 <p class="note {{ $revision->estado==='ok'?'':'warn' }}">Última revisión · {{ \Carbon\Carbon::parse($revision->fecha)->timezone('America/Lima')->format('d/m/Y H:i') }} · {{ $revision->estado }} · {{ $revision->nuevas }} nuevos · {{ $revision->motivo }}</p>
+@php
+$explicacion = match ($revision->motivo) {
+    'listado_no_confirmado:seguridad' => 'Al terminar la espera todavía se detectaba una pantalla de seguridad de SUNAT.',
+    'listado_no_confirmado:seguridad_marco' => 'Se detectó seguridad de SUNAT en un marco secundario.',
+    'listado_no_confirmado:seguridad_reset' => 'Durante el acceso se interrumpió una conexión con SUNAT.',
+    'listado_no_confirmado:seguridad_http_4xx' => 'Durante el acceso SUNAT respondió con un error HTTP 4xx.',
+    'listado_no_confirmado:seguridad_http_5xx' => 'Durante el acceso SUNAT respondió con un error HTTP 5xx.',
+    'listado_no_confirmado:seguridad_tras_opcion' => 'El acceso no avanzó al buzón después de elegir la opción ofrecida por SUNAT.',
+    default => null,
+};
+@endphp
+@if($explicacion)
+<p class="note warn">{{ $explicacion }} No se pudo comprobar si hay correos nuevos. Evita repetir el acceso hasta revisar la incidencia.</p>
+@endif
 @else<p class="status">Sin revisiones todavía</p>@endif
 @endif
 <div class="title"><h1>{{ ucfirst($bandeja) }}</h1><span class="pill">{{ $totales[$bandeja]??0 }} sin leer</span>

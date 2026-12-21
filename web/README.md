@@ -43,6 +43,10 @@ La base de escritorio, la antigua demo database.sqlite y la base signum.sqlite s
 
 ## Sincronizar clientes
 
+Si ves **0 nuevos** junto a **error**, la revisión no acredita que el buzón esté al día. En particular, `listado_no_confirmado:seguridad` significa que al agotarse la espera se detectó el dominio de seguridad de SUNAT. En versiones anteriores podía ser un marco secundario. Evita reintentar en lote o cambiar la clave basándote solo en este aviso.
+
+Las revisiones nuevas distinguen `seguridad_marco` (marco secundario), `seguridad_tras_opcion` (espera tras la opción ofrecida por SOL), `seguridad_reset` (conexión reiniciada) y `seguridad_http_4xx` o `seguridad_http_5xx`. Las incidencias de red reflejan la última categoría observada en documentos o solicitudes de datos del menú o seguridad durante el acceso. No demuestran por sí mismas la causa. La detección de un campo de código visible requiere intervención. Estos diagnósticos no guardan URL, respuestas, cabeceras ni códigos de verificación.
+
 Como administrador, usa **Sincronizar** para un cliente o **Sincronizar todos** para abrir la selección. Desmarca Todos los disponibles para elegir desde cero. La búsqueda por nombre o RUC no cambia las casillas. Los clientes sin credenciales quedan deshabilitados. Los archivados quedan fuera. La ejecución en grupo es manual e incluye los de frecuencia manual si se marcan. Si uno requiere verificación, usa después su botón individual.
 
 Mantén abierta la pestaña hasta terminar. Se procesa un cliente por vez y puedes detener el lote después del cliente actual. El porcentaje superior representa clientes procesados, incluidos los que terminaron con incidencias. La otra barra usa el total informado por SOL para cada bandeja y vuelve a empezar al cambiar de carpeta. Si se desconoce el total, la barra es indeterminada. Tras 60 segundos sin avance se avisa de la espera, sin asumir que el proceso falló. El límite por cliente es de 15 minutos.

@@ -100,6 +100,11 @@ class Detalle(unittest.TestCase):
                 'notificaciones:detalle_no_confirmado:documento_anterior')
             self.assertEqual(sunat_local.codigo_portal_seguro('listado_no_confirmado:seguridad'),
                              'listado_no_confirmado:seguridad')
+            for etapa in ('seguridad_marco', 'seguridad_reset', 'seguridad_http_4xx',
+                          'seguridad_http_5xx', 'seguridad_tras_opcion'):
+                codigo = 'listado_no_confirmado:' + etapa
+                self.assertEqual(sunat_local.codigo_portal_seguro(codigo), codigo)
+            self.assertEqual(sunat_local.codigo_portal_seguro('listado_no_confirmado:seguridad_privado'), '')
             self.assertEqual(sunat_local.codigo_portal_seguro('buzon_no_cargado:iframe_sin_lista'),
                              'buzon_no_cargado:iframe_sin_lista')
             self.assertEqual(sunat_local.error_playwright_seguro(

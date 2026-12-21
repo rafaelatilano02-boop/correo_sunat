@@ -182,7 +182,30 @@ class BaseProvider:
                 raise PortalError("origen_invalido")
             frame.locator(selector).fill(value)
         pause()
+        if self.entity == "sunat":
+            self.observar_acceso(page)
         frame.locator("#btnAceptar").click()
+
+    def observar_acceso(self, page: Page) -> None:
+        """Conservar solo categorías del acceso, sin URL, cabeceras ni contenido."""
+        self.incidencia_acceso = None
+
+        def relevante(request):
+            return (request.resource_type in {"document", "xhr", "fetch"}
+                    and urlsplit(request.url).hostname in {
+                        "api-seguridad.sunat.gob.pe", "e-menu.sunat.gob.pe"})
+
+        def fallo(request):
+            if relevante(request) and request.failure == "net::ERR_CONNECTION_RESET":
+                self.incidencia_acceso = "seguridad_reset"
+
+        def respuesta(response):
+            if response.status >= 400 and relevante(response.request):
+                self.incidencia_acceso = ("seguridad_http_5xx" if response.status >= 500
+                                          else "seguridad_http_4xx")
+
+        page.context.on("requestfailed", fallo)
+        page.context.on("response", respuesta)
 
     def find(self, page: Page, login: bool = False, previous: str | None = None) -> tuple[Frame, Locator | None]:
         deadline = time.monotonic() + self.timeout / 1000
@@ -202,8 +225,11 @@ class BaseProvider:
                     if self.entity == "sunat" and not login and previous is None:
                         host = urlsplit(frame.url).hostname
                         if host == "api-seguridad.sunat.gob.pe":
-                            pantalla = "seguridad"
-                        elif host == "e-menu.sunat.gob.pe" and pantalla != "seguridad":
+                            if frame == tab.main_frame:
+                                pantalla = "seguridad"
+                            elif pantalla != "seguridad":
+                                pantalla = "seguridad_marco"
+                        elif host == "e-menu.sunat.gob.pe" and not pantalla.startswith("seguridad"):
                             pantalla = "menu"
                         elif pantalla == "sin_marco_sunat":
                             pantalla = "otro_portal"
@@ -239,7 +265,9 @@ class BaseProvider:
                                 skip.click(timeout=3500)
                                 pause()
                             continue
-                        if visible(frame, 'iframe[src*="captcha" i],input[name*=otp i],#captcha'):
+                        if (visible(frame, 'iframe[src*="captcha" i],input[name*=otp i],#captcha')
+                                or (self.entity == "sunat" and not login and previous is None
+                                    and visible(frame, 'input[autocomplete="one-time-code"]'))):
                             raise PortalError("validacion_adicional")
                         alert = visible(frame, '.alert-danger:visible,#divMensajeError:visible,[role=alert]:visible,.mensajeError:visible')
                         if alert:
@@ -313,6 +341,12 @@ class BaseProvider:
         if menu_seen:
             raise PortalError("menu_buzon_no_abierto")
         if self.entity == "sunat" and previous is None and pending_error == "listado_no_confirmado":
+            if ultima_pantalla.startswith("seguridad"):
+                incidencia = getattr(self, "incidencia_acceso", None)
+                if incidencia:
+                    ultima_pantalla = incidencia
+                elif chosen:
+                    ultima_pantalla = "seguridad_tras_opcion"
             raise PortalError(f"listado_no_confirmado:{ultima_pantalla}")
         raise PortalError(pending_error)
 

@@ -4,6 +4,8 @@ Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio d
 
 ## Retomar la web Laravel
 
+- Última incidencia comunicada desde Contabo: `listado_no_confirmado:seguridad`. No inferir un bloqueo ni un error de clave. La versión previa daba prioridad al dominio de seguridad incluso en subframes. La nueva clasificación y la advertencia se comprueban localmente con simulaciones, incluida `web.tests.test_lote`. No asociar el reset previo a esta revisión sin evidencia nueva. Mantener pendiente la comparación pública de TLS y redirecciones. No iniciar sesiones reales por diagnóstico.
+
 - Decisión de despliegue vigente. Contabo tiene una instalación nueva con MariaDB vacía, volumen propio, APP_KEY nueva y un administrador creado desde la terminal privada del usuario. No copiar la base, el archivo .env, los clientes, usuarios, credenciales SOL, documentos, adjuntos ni lecturas de Windows. El registro de clientes comenzará desde cero. Conservar intacta la instalación local. No ejecutar signum:importar-sqlite ni cargar la demo en producción.
 
 - El administrador sincroniza clientes individuales o seleccionados desde el panel. Mantener la transmisión de progreso limitada a etapas y recuentos. Para probar usar web.tests.test_lote con servidor, base y entorno Python temporales. No sustituir el worker mediante PYTHONPATH. El proceso debe comprobar que la ruta SQLite que le pasa Laravel coincide con su base antes de acceder a ella. Nunca usar credenciales reales en pruebas.

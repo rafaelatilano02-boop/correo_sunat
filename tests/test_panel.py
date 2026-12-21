@@ -11,6 +11,45 @@ from src.security.crypto import decrypt
 import panel
 
 class PanelTest(TestCase):
+    def test_seguridad_sol_distingue_red_marco_y_verificacion(self):
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            for caso, codigo in [
+                ("marco", "listado_no_confirmado:seguridad_marco"),
+                ("reset", "listado_no_confirmado:seguridad_reset"),
+                ("403", "listado_no_confirmado:seguridad_http_4xx"),
+                ("503", "listado_no_confirmado:seguridad_http_5xx"),
+                ("opcion", "listado_no_confirmado:seguridad_tras_opcion"),
+                ("otp", "validacion_adicional"),
+            ]:
+                with self.subTest(caso=caso):
+                    page = browser.new_page()
+                    sol = Sunat()
+                    sol.timeout = 650
+                    sol.observar_acceso(page)
+                    def simular(route):
+                        if route.request.url.endswith("/consulta"):
+                            if caso == "reset":
+                                return route.abort("connectionreset")
+                            return route.fulfill(status=int(caso), body="privado")
+                        html = {
+                            "marco": '<iframe src="https://api-seguridad.sunat.gob.pe/marco"></iframe>',
+                            "otp": '<input autocomplete="one-time-code">',
+                            "opcion": '<button>Continuar sin código</button>',
+                        }.get(caso, '<script>fetch("/consulta")</script>')
+                        if route.request.url.endswith("/marco"):
+                            html = "<p>Marco</p>"
+                        route.fulfill(content_type="text/html; charset=utf-8", body=html)
+                    page.route("**/*", simular)
+                    host = "e-menu" if caso == "marco" else "api-seguridad"
+                    path = "oauth2/proceso-seguridad" if caso == "opcion" else ""
+                    page.goto(f"https://{host}.sunat.gob.pe/{path}")
+                    with self.assertRaises(PortalError) as error:
+                        sol.find(page)
+                    self.assertEqual(str(error.exception), codigo)
+                    page.close()
+            browser.close()
+
     @patch("src.scraper.base_provider.pause")
     def test_menu_lento_espera_listado_y_clasifica_iframe_sin_lista(self, pause):
         with sync_playwright() as p:

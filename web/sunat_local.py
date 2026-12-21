@@ -28,7 +28,9 @@ ETAPAS_DETALLE = {
     'frame_sin_contenido', 'cuerpo_vacio', 'documento_anterior', 'consulta_iframe_fallida',
     'contenedor_directo_sin_codigo', 'cuerpo_directo_vacio',
 }
-ETAPAS_LISTADO = {'sin_marco_sunat', 'seguridad', 'menu', 'otro_portal'}
+ETAPAS_LISTADO = {'sin_marco_sunat', 'seguridad', 'menu', 'otro_portal',
+                  'seguridad_marco', 'seguridad_reset', 'seguridad_http_4xx',
+                  'seguridad_http_5xx', 'seguridad_tras_opcion'}
 ETAPAS_BUZON = {'lista_sin_confirmar', 'lista_oculta', 'iframe_sin_lista',
                 'seguridad', 'sin_iframe', 'sin_marco_sunat'}
 
@@ -49,7 +51,7 @@ def error_playwright_seguro(mensaje):
 def codigo_portal_seguro(mensaje):
     seguros = []
     for fragmento in mensaje.split(','):
-        match = re.fullmatch(r'(?:(notificaciones|mensajes):)?([a-z_]+)(?::([a-z_]+))?', fragmento)
+        match = re.fullmatch(r'(?:(notificaciones|mensajes):)?([a-z_]+)(?::([a-z_45]+))?', fragmento)
         if not match:
             continue
         bandeja, codigo, etapa = match.groups()

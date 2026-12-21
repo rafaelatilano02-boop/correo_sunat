@@ -32,6 +32,8 @@ class Lote(unittest.TestCase):
                 for i in range(1,5):
                     conn.execute("INSERT INTO clientes(ruc,nombre,usuario_sol,clave_sol_enc) VALUES(?,?,'demo',?)",
                                  (f'{i:011d}',f'Cliente {i}',None if i == 4 else 'simulado'))
+                conn.execute("""INSERT INTO revisiones(cliente_id,user_id,fecha,estado,nuevas,motivo)
+                    VALUES(1,1,CURRENT_TIMESTAMP,'error',0,'listado_no_confirmado:seguridad')""")
             conn.close()
             (root/'web').mkdir()
             subprocess.run([os.sys.executable,'-m','venv','--without-pip',str(root/'.venv')],check=True)
@@ -78,6 +80,7 @@ $app->handleRequest(Illuminate\Http\Request::capture());
                     page.fill('input[name=email]','demo@example.test')
                     page.fill('input[name=password]','clave-local-demo')
                     page.click('button')
+                    expect(page.get_by_text('No se pudo comprobar si hay correos nuevos', exact=False)).to_be_visible()
                     page.check('#sync-notify')
                     page.click('#sync-many')
                     expect(page.locator('#batch-count')).to_have_text('3 de 3')
