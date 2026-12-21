@@ -22,14 +22,26 @@ if (config('signum.automatico')) {
     Schedule::command('signum:revisar')->everyMinute()->withoutOverlapping(15);
 }
 
-Artisan::command('signum:admin', function () {
+// El programa instalado en Windows usa --falta y --entrada; la consola pregunta los datos.
+Artisan::command('signum:admin {--falta} {--entrada}', function () {
+    if ($this->option('falta')) {
+        return User::exists() ? 0 : 3;
+    }
     if (User::exists()) {
         return 0;
     }
-    $email = trim((string) $this->ask('Correo del administrador'));
-    $password = (string) $this->secret('Contraseña (mínimo 12 caracteres)');
+    if ($this->option('entrada')) {
+        $datos = json_decode((string) stream_get_contents(STDIN), true);
+        $email = is_string($datos['email'] ?? null) ? trim($datos['email']) : '';
+        $password = is_string($datos['password'] ?? null) ? $datos['password'] : '';
+        $repetida = $password;
+    } else {
+        $email = trim((string) $this->ask('Correo del administrador'));
+        $password = (string) $this->secret('Contraseña (mínimo 12 caracteres)');
+        $repetida = (string) $this->secret('Repite la contraseña');
+    }
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($password) < 12 ||
-        !hash_equals($password, (string) $this->secret('Repite la contraseña'))) {
+        !hash_equals($password, $repetida)) {
         $this->error('Revisa el correo, la longitud y la confirmación de la contraseña.');
         return 1;
     }

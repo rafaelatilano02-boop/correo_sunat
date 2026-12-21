@@ -1,0 +1,17 @@
+SIGNUM SOL
+
+Abrir      Usa el icono Signum SOL del escritorio. El panel se abre en tu navegador.
+Cerrar     Clic derecho en el icono junto al reloj y elige Salir.
+Quitar     Configuración de Windows > Aplicaciones > Signum SOL > Desinstalar.
+
+Los clientes, claves SOL y correos de esta PC se guardan solo en esta PC.
+No se comparten con otras PC que tengan el programa.
+
+COPIA DE SEGURIDAD
+Cierra Signum SOL y copia juntos estos archivos de la carpeta del programa:
+  web\.env
+  web\database\signum.sqlite
+Sin el archivo .env no se pueden recuperar las claves SOL. Guárdalos en un lugar
+privado: juntos permiten leer las claves de tus clientes.
+
+Los errores se anotan en web\storage\logs.
