@@ -4,6 +4,8 @@ Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio d
 
 ## Retomar la web Laravel
 
+- Visor temporal preparado en `deploy/visual.Dockerfile`, `deploy/visual.sh` y el perfil `diagnostico` de Compose. Acceso noVNC solo mediante túnel SSH al puerto 6080 ligado a loopback. El comando `signum:ver-acceso` se rechaza fuera de ese servicio, usa el worker asistido y puede cambiar lecturas remotas. La sintaxis PHP y Compose se verificaron localmente; Docker Desktop no tenía motor activo, por lo que la imagen y la sesión Linux siguen sin probar. Leer `deploy/CONTABO.md` antes de desplegar. Apagar el servicio al terminar.
+
 - El modo «Con verificación» solo se ofrece en Windows con ventana local. El contenedor Linux lo rechaza antes de iniciar el worker. En el VPS, una cuenta completó 19 altas y KUYCHI terminó en `listado_no_confirmado:seguridad`. La conectividad intermitente o una pantalla distinta siguen como hipótesis. Revisar el estado pasivo antes de otra sesión autorizada.
 
 - Tras actualizar, el usuario confirmó que «Con verificación» desapareció. Una revisión normal de KUYCHI terminó en `buzon_no_cargado:sin_iframe`. El diagnóstico nuevo observa solo eventos de solicitud SUNAT posteriores al clic del menú y devuelve categorías seguras. Está probado con páginas ficticias; falta el resultado de una revisión autorizada en el VPS. No guardar URL ni respuesta privada.

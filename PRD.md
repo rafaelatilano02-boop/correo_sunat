@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- Se preparó un visor temporal de Chromium mediante Xvfb, x11vnc y noVNC dentro de un servicio Docker con perfil `diagnostico`. Solo se publica en loopback del VPS y se abre mediante túnel SSH. Un comando de consola restringido al servicio invoca una revisión asistida puntual; el visor está apagado por defecto. Pendiente construir y probar la imagen en Linux y observar una sesión autorizada. No desplegar ni iniciar SOL sin comprobar antes el visor y el respaldo.
+
 - KUYCHI terminó con `listado_no_confirmado:seguridad` después de que otra cuenta del mismo VPS completó 19 altas. «Con verificación» terminó en dos segundos dentro del contenedor, que no dispone de ventana de escritorio para intervenir. Ocultar ese control en Linux y rechazarlo en el controlador. La revisión de KUYCHI queda pendiente; no interpretar cero altas como buzón vacío ni iniciar reintentos automáticos.
 
 - Una revisión normal posterior de KUYCHI terminó en `buzon_no_cargado:sin_iframe`. Se añadió observación de eventos de red después del clic del menú para distinguir solicitud ausente, pendiente, fallida, reiniciada, respuesta HTTP 4xx/5xx o respuesta sin iframe. Solo se guardan esos códigos. Tres escenarios se probaron con Chromium simulado. Falta validar el código observado en una próxima sincronización autorizada en Linux; no atribuir aún la causa a red o al portal.

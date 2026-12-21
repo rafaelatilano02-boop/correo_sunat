@@ -103,7 +103,9 @@ class SunatController extends Controller
 
     public static function ejecutar(int $id, int $admin, bool $asistida = false, ?int $documento = null, ?callable $send = null): int
     {
-        if ($asistida && PHP_OS_FAMILY !== 'Windows') {
+        if ($asistida && PHP_OS_FAMILY !== 'Windows'
+            && !(app()->runningInConsole() && getenv('SIGNUM_VISUAL_DIAG') === 'true'
+                 && getenv('DISPLAY') === ':99')) {
             return 13;
         }
         $root = dirname(base_path());

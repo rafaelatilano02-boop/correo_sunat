@@ -50,4 +50,23 @@ La instalación inicial usa `SIGNUM_VPS_SYNC=false` y no inicia el perfil `autom
 
 ## Respaldo y operación
 
+### Visor temporal del acceso SUNAT
+
+El servicio `visual` permanece apagado por defecto y no se anuncia en el proxy. Publica noVNC únicamente en `127.0.0.1:6080` del VPS. La conexión se hace por túnel SSH desde la PC. El visor permite ver e intervenir en una sesión real de Chromium; no inicia una sesión al arrancar el servicio. Evitar grabaciones y cerrar el visor al terminar. Cualquier persona con acceso local al VPS mientras esté activo podría ver la ventana.
+
+Tras publicar y actualizar el commit del visor, comprobar el respaldo y preparar el servicio desde `/opt/signum`:
+
+```bash
+docker compose --env-file /root/signum-sol.env -f deploy/compose.prod.yaml --profile diagnostico build visual
+docker compose --env-file /root/signum-sol.env -f deploy/compose.prod.yaml --profile diagnostico up -d --no-deps visual
+```
+
+En una terminal PowerShell de la PC, mantener abierto `ssh -N -L 6080:127.0.0.1:6080 root@89.116.28.143` y abrir `http://127.0.0.1:6080/vnc.html?autoconnect=true`. En otra sesión SSH, cuando la pantalla del visor sea visible, ejecutar una sola vez el comando siguiente con el ID interno del cliente de la URL del panel. El administrador configurado en `SIGNUM_VPS_ADMIN_ID` debe existir y estar activo.
+
+```bash
+docker compose --env-file /root/signum-sol.env -f deploy/compose.prod.yaml --profile diagnostico exec -T visual php artisan signum:ver-acceso ID_INTERNO
+```
+
+No compartir capturas, códigos ni contenido de la sesión. El comando usa el worker habitual y puede modificar lecturas en SOL. Al terminar, detener el servicio con `docker compose --env-file /root/signum-sol.env -f deploy/compose.prod.yaml --profile diagnostico stop visual` y cerrar el túnel SSH. No usar `down --volumes`.
+
 Antes de registrar clientes reales, definir destino externo cifrado, retención y una restauración de prueba de la base, el volumen `storage` y `/root/signum-sol.env`. Sin la misma `SIGNUM_APP_KEY`, las claves SOL cifradas no se recuperan. Restringir el acceso al archivo de entorno y a las copias. Vigilar disco, memoria, cola, errores de revisión y caducidad del certificado. Mantener una sola revisión de SUNAT a la vez hasta medir la carga junto a QPOS.

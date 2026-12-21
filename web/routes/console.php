@@ -3,6 +3,7 @@
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use App\Http\Controllers\SunatController;
 use Illuminate\Support\Facades\Schedule;
 use App\Jobs\RevisarSunat;
 
@@ -37,6 +38,25 @@ Artisan::command('signum:admin', function () {
     $user->save();
     $this->info('Administrador creado.');
 });
+
+Artisan::command('signum:ver-acceso {cliente}', function () {
+    if (getenv('SIGNUM_VISUAL_DIAG') !== 'true' || getenv('DISPLAY') !== ':99') {
+        $this->error('El visor temporal no está activo.');
+        return 1;
+    }
+    $id = (int) $this->argument('cliente');
+    $admin = (int) getenv('SIGNUM_VPS_ADMIN_ID');
+    if ($id < 1 || $admin < 1 || !DB::table('users')->where('id', $admin)->where('admin', 1)->exists()
+        || !DB::table('clientes')->where('id', $id)->whereNull('archivado_at')
+            ->whereNotNull('clave_sol_enc')->exists()) {
+        $this->error('Revisa el ID del cliente y el administrador configurado.');
+        return 1;
+    }
+    $this->warn('La ventana es una sesión real de SUNAT. Puede cambiar lecturas remotas.');
+    $code = SunatController::ejecutar($id, $admin, true);
+    $this->info($code === 0 ? 'Revisión completada.' : 'Revisión no completada. Código '.$code.'.');
+    return $code === 0 ? 0 : 1;
+})->purpose('Revisión visual puntual mediante el visor temporal de Docker');
 
 if (!app()->environment('testing')) {
     return;

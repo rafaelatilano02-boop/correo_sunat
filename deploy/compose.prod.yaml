@@ -89,6 +89,23 @@ services:
     user: www-data
     command: ["php", "artisan", "schedule:work"]
 
+  visual:
+    <<: *app
+    profiles: [diagnostico]
+    image: signum-sol-visual:local
+    build:
+      context: ..
+      dockerfile: deploy/visual.Dockerfile
+    user: www-data
+    environment:
+      <<: *app-env
+      DISPLAY: ":99"
+      SIGNUM_VISUAL_DIAG: "true"
+    ports:
+      - "127.0.0.1:6080:6080"
+    command: ["/usr/local/bin/signum-visual"]
+    restart: "no"
+
 networks:
   private:
     driver: bridge
