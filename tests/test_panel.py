@@ -11,6 +11,22 @@ from src.security.crypto import decrypt
 import panel
 
 class PanelTest(TestCase):
+    def test_espera_asistida_encuentra_menu_en_marco(self):
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page()
+            def simular(route):
+                html = ('<a id="aOpcionBuzon">Buzón Electrónico</a>'
+                        if route.request.url.endswith('/menu')
+                        else '<iframe src="/menu"></iframe>')
+                route.fulfill(content_type='text/html', body=html)
+            page.route('**/*', simular)
+            page.goto('https://e-menu.sunat.gob.pe/')
+            self.assertEqual(page.locator('#aOpcionBuzon').count(), 0)
+            Sunat().esperar_menu_asistido(page)
+            self.assertEqual(page.frame_locator('iframe').locator('#aOpcionBuzon').count(), 1)
+            browser.close()
+
     @patch("src.scraper.base_provider.pause")
     def test_fallo_de_carga_del_buzon_clasifica_eventos_sin_datos(self, pause):
         with sync_playwright() as p:

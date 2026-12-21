@@ -4,7 +4,9 @@ Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio d
 
 ## Retomar la web Laravel
 
-- Visor temporal preparado en `deploy/visual.Dockerfile`, `deploy/visual.sh` y el perfil `diagnostico` de Compose. Acceso noVNC solo mediante túnel SSH al puerto 6080 ligado a loopback. El comando `signum:ver-acceso` se rechaza fuera de ese servicio, usa el worker asistido y puede cambiar lecturas remotas. La sintaxis PHP y Compose se verificaron localmente; Docker Desktop no tenía motor activo, por lo que la imagen y la sesión Linux siguen sin probar. Leer `deploy/CONTABO.md` antes de desplegar. Apagar el servicio al terminar.
+- En una sesión visual autorizada del VPS, el usuario pasó la pantalla oficial de método de autenticación, pero el proceso no pulsó el buzón y terminó con código 4. La espera asistida se corrigió para reconocer el menú en marcos confiables. La prueba local usa un iframe ficticio; falta actualizar el VPS y validar allí. No repetir la sesión SOL solo por el cambio de código sin autorización del usuario.
+
+- Visor temporal preparado en `deploy/visual.Dockerfile`, `deploy/visual.sh` y el perfil `diagnostico` de Compose. Acceso noVNC solo mediante túnel SSH al puerto 6080 ligado a loopback. El comando `signum:ver-acceso` se rechaza fuera de ese servicio, usa el worker asistido y puede cambiar lecturas remotas. El usuario construyó la imagen en Linux, comprobó el visor HTTP y observó la pantalla de autenticación y luego el menú SOL en una sesión autorizada. Leer `deploy/CONTABO.md` antes de desplegar. Apagar el servicio al terminar.
 
 - El modo «Con verificación» solo se ofrece en Windows con ventana local. El contenedor Linux lo rechaza antes de iniciar el worker. En el VPS, una cuenta completó 19 altas y KUYCHI terminó en `listado_no_confirmado:seguridad`. La conectividad intermitente o una pantalla distinta siguen como hipótesis. Revisar el estado pasivo antes de otra sesión autorizada.
 

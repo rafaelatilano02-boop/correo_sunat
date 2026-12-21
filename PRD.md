@@ -4,7 +4,9 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
-- Se preparó un visor temporal de Chromium mediante Xvfb, x11vnc y noVNC dentro de un servicio Docker con perfil `diagnostico`. Solo se publica en loopback del VPS y se abre mediante túnel SSH. Un comando de consola restringido al servicio invoca una revisión asistida puntual; el visor está apagado por defecto. Pendiente construir y probar la imagen en Linux y observar una sesión autorizada. No desplegar ni iniciar SOL sin comprobar antes el visor y el respaldo.
+- En la sesión visual autorizada del VPS, SUNAT mostró «Método de Autenticación». Tras elegir la opción oficial sin código, el usuario observó que el menú no avanzó y el comando terminó con código 4. La espera asistida buscaba el enlace solo en la página principal; ahora lo busca también en marcos y ventanas confiables. La prueba con un menú dentro de un iframe es simulada. Falta actualizar el VPS y confirmar el resultado real de este cambio.
+
+- Se preparó un visor temporal de Chromium mediante Xvfb, x11vnc y noVNC dentro de un servicio Docker con perfil `diagnostico`. Solo se publica en loopback del VPS y se abre mediante túnel SSH. El usuario construyó la imagen en Linux, comprobó el visor HTTP y observó una sesión autorizada. El servicio se apaga al terminar el diagnóstico.
 
 - KUYCHI terminó con `listado_no_confirmado:seguridad` después de que otra cuenta del mismo VPS completó 19 altas. «Con verificación» terminó en dos segundos dentro del contenedor, que no dispone de ventana de escritorio para intervenir. Ocultar ese control en Linux y rechazarlo en el controlador. La revisión de KUYCHI queda pendiente; no interpretar cero altas como buzón vacío ni iniciar reintentos automáticos.
 

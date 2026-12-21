@@ -1,5 +1,7 @@
 # Signum SOL Web · uso local con SUNAT
 
+La revisión visual temporal del VPS mostró que, tras la elección del método de autenticación en SUNAT, el proceso se detenía antes de pulsar el buzón. Se corrigió la espera asistida para reconocer el menú en un marco de SUNAT. El caso se probó con una página ficticia; la corrección aún requiere validación real en el VPS.
+
 ## Resumen y bandeja unificada
 
 En la barra lateral abre **Resumen** para ver los correos pendientes, tus clientes visibles y sus revisiones recientes con errores o estado parcial. **Todos los correos** combina Notificaciones y Mensajes de esos clientes. Busca por asunto, nombre o RUC, filtra por bandeja, pendientes o adjuntos y navega por páginas. La consulta respeta las asignaciones del usuario. Abrir la vista unificada no marca correos como leídos.

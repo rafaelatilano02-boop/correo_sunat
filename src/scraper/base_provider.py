@@ -132,10 +132,7 @@ class BaseProvider:
                         self.login(page, contribuyente)
                         if options.assisted:
                             # El usuario elige el método y completa la verificación en SOL.
-                            try:
-                                page.locator(self.menu).first.wait_for(state="visible", timeout=180000)
-                            except TimeoutError:
-                                raise PortalError("verificacion_pendiente") from None
+                            self.esperar_menu_asistido(page)
                         self.scan_all(page, contribuyente, options)
                     except Exception:
                         if not options.assisted and flag("DEBUG_CAPTURE", False):
@@ -147,6 +144,21 @@ class BaseProvider:
             finally:
                 browser.close()
         return options.rows
+
+    def esperar_menu_asistido(self, page: Page) -> None:
+        limite = time.monotonic() + 180
+        while time.monotonic() < limite:
+            for tab in page.context.pages:
+                for frame in tab.frames:
+                    if not trusted(frame.url):
+                        continue
+                    try:
+                        if visible(frame, self.menu) or (self.inbox and visible(frame, self.inbox)):
+                            return
+                    except Error:
+                        continue
+            time.sleep(.25)
+        raise PortalError("verificacion_pendiente")
 
     def capture(self, page: Page, ruc: str) -> None:
         # Omitir formularios y conservar únicamente la estructura del HTML.
