@@ -56,6 +56,8 @@ El servicio `visual` permanece apagado por defecto y no se anuncia en el proxy. 
 
 Xvfb no escucha por TCP. `-ac` permite a x11vnc, dentro del mismo contenedor, abrir su socket Unix; no expone el display a la red. Si noVNC muestra `Failed to connect to server`, revisar `docker compose ... logs --tail=40 visual`: un `Connection refused` hacia `127.0.0.1:5900` indica que x11vnc no arrancó y debe corregirse antes de ejecutar `signum:ver-acceso`.
 
+El navegador del visor recibe la política `TranslateEnabled=false` desde su imagen. Se puede comprobar en `chrome://policy` en una pestaña del navegador remoto. Si hay una revisión asistida abierta, esperar a que termine antes de reconstruir el visor.
+
 Tras publicar y actualizar el commit del visor, comprobar el respaldo y preparar el servicio desde `/opt/signum`:
 
 ```bash

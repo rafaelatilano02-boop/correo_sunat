@@ -4,9 +4,11 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- En una revisión asistida posterior, el cliente 2 llegó a «Método de Autenticación». El usuario eligió la opción oficial y la revisión avanzó a la búsqueda de mensajes. El navegador volvió a mostrar el cuadro de traducción. La imagen del visor aplica la política `TranslateEnabled=false` en las rutas de Chrome for Testing y Chromium. Queda pendiente verificar en Contabo que el navegador cargue la política y confirmar el resultado de la revisión.
+
 - El retorno a «Bienvenidos a SUNAT» también apareció de forma intermitente en una cuenta que había completado una revisión. Se reprodujo con un formulario ficticio que el worker podía rellenar campos antes del evento de carga. Se desconoce si esto causa el fallo real. El worker espera la carga del formulario y, ante la bienvenida aislada y estable durante cinco segundos, abre una vez la entrada pública en la misma pestaña. No reenvía credenciales ni reutiliza enlaces de autorización. Si no logra confirmar la sesión conserva el estado de error. La validación en Contabo sigue pendiente.
 
-- Evidencia visual autorizada reciente en Contabo: el cliente 2 terminó con `verificacion_pendiente` tras 180 segundos sin detectar el menú y mostró una página de retorno de SUNAT en blanco. Los clientes 1 y 3 completaron revisiones. En una sesión del cliente 1, el usuario cerró el cuadro de traducción nativo de Chromium y pulsó «Buzón»; la revisión terminó correctamente. El worker desactiva ahora la función de traducción de Chromium para evitar ese cuadro. Falta validar el cambio en el VPS; la observación no demuestra que la traducción causara la página de retorno en blanco.
+- En revisiones visuales anteriores en Contabo, el cliente 2 terminó con `verificacion_pendiente` tras 180 segundos sin detectar el menú y mostró una página de retorno de SUNAT en blanco. Los clientes 1 y 3 completaron revisiones. En una sesión del cliente 1, el usuario cerró manualmente el cuadro de traducción y pulsó «Buzón». El acceso terminó correctamente y se añadió un argumento de arranque para desactivar la traducción. La causa del retorno en blanco sigue sin confirmarse.
 
 - El worker conserva como entrada `MenuInternet.htm`, que redirige al endpoint de autenticación de `api-seguridad.sunat.gob.pe`. La raíz de ese host muestra «Bienvenidos a SUNAT» y no es el formulario de acceso. No fijar una URL capturada que incluya `state` o `code` de autorización.
 
