@@ -1,1 +1,2 @@
 deploy/*.crontab text eol=lf
+deploy/visual.sh text eol=lf

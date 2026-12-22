@@ -1,3 +1,4 @@
 **
 !deploy/
 !deploy/visual.sh
+!deploy/visual-chrome-policy.json
