@@ -58,6 +58,8 @@ Xvfb usa un socket Unix en un volumen que solo comparten `visual` y `web`. Escuc
 
 El navegador del visor recibe la política `TranslateEnabled=false` desde su imagen. Se puede comprobar en `chrome://policy` en una pestaña del navegador remoto. Si hay una revisión asistida abierta, esperar a que termine antes de reconstruir el visor.
 
+x11vnc usa `-noshm` y completa el arranque antes de que se inicie websockify. Si el visor falla al arrancar, `logs visual` conserva el error de inicio.
+
 Tras actualizar la web con `web/actualizar_vps.sh`, reconstruir el visor desde `/opt/signum` con la imagen base actualizada:
 
 ```bash

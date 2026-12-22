@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- En Contabo, noVNC respondió HTTP 200, pero websockify registró `Connection refused` al conectar al puerto interno 5900. El visor ahora inicia x11vnc con `-noshm`, coherente con MIT-SHM desactivado en Xvfb, y espera su arranque antes de iniciar websockify. Queda comprobar la conexión VNC y la página ficticia en Contabo.
+
 - La prueba ficticia con Chromium visible desde `web` abrió una ventana, pero noVNC solo mostró blanco incluso con fondo negro y texto grande. Esto aísla el problema visual del acceso SOL. `web` y `visual` comparten el socket X11, pero no el espacio de memoria IPC; Xvfb ahora anuncia la extensión MIT-SHM desactivada para forzar el dibujo por el protocolo X11. Es una hipótesis técnica sustentada por el montaje y la prueba visual; falta reconstruir el visor en Contabo y repetir la página ficticia antes de otra sincronización real. Docker local no estaba disponible para ensayar el cambio.
 
 - La revisión web con visor del cliente 1 terminó a las 14:40 con `error_navegador:tiempo_agotado`; noVNC estuvo blanco mientras el panel indicaba «Ingresando a SOL». El registro seguro solo señaló `zones.py:58`, una línea interna de Playwright que no identifica el paso. Se cambia para preferir la línea más profunda de Signum en la traza. La comprobación es simulada; no se ha identificado aún si venció el arranque, una navegación o un selector. Antes de otra sesión SOL, comprobar el navegador visible contra una página ficticia en el contenedor web.
