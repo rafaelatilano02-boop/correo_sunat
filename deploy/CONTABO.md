@@ -54,6 +54,8 @@ La instalación inicial usa `SIGNUM_VPS_SYNC=false` y no inicia el perfil `autom
 
 El servicio `visual` permanece apagado por defecto y no se anuncia en el proxy. Publica noVNC únicamente en `127.0.0.1:6080` del VPS. La conexión se hace por túnel SSH desde la PC. El visor permite ver e intervenir en una sesión real de Chromium; no inicia una sesión al arrancar el servicio. Evitar grabaciones y cerrar el visor al terminar. Cualquier persona con acceso local al VPS mientras esté activo podría ver la ventana.
 
+Xvfb no escucha por TCP. `-ac` permite a x11vnc, dentro del mismo contenedor, abrir su socket Unix; no expone el display a la red. Si noVNC muestra `Failed to connect to server`, revisar `docker compose ... logs --tail=40 visual`: un `Connection refused` hacia `127.0.0.1:5900` indica que x11vnc no arrancó y debe corregirse antes de ejecutar `signum:ver-acceso`.
+
 Tras publicar y actualizar el commit del visor, comprobar el respaldo y preparar el servicio desde `/opt/signum`:
 
 ```bash

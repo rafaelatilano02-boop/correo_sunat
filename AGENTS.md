@@ -8,6 +8,8 @@ Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio d
 
 - Visor temporal preparado en `deploy/visual.Dockerfile`, `deploy/visual.sh` y el perfil `diagnostico` de Compose. Acceso noVNC solo mediante túnel SSH al puerto 6080 ligado a loopback. El comando `signum:ver-acceso` se rechaza fuera de ese servicio, usa el worker asistido y puede cambiar lecturas remotas. El usuario construyó la imagen en Linux, comprobó el visor HTTP y observó la pantalla de autenticación y luego el menú SOL en una sesión autorizada. Leer `deploy/CONTABO.md` antes de desplegar. Apagar el servicio al terminar.
 
+- En una reconexión posterior, noVNC abrió pero `x11vnc` no conectó con Xvfb por autorización X11. `deploy/visual.sh` añade ahora `-ac` a Xvfb, que usa socket Unix y tiene TCP deshabilitado. La corrección está pendiente de reconstrucción/verificación en Contabo. No iniciar `signum:ver-acceso` hasta que noVNC conecte; la sesión puede cambiar lecturas remotas.
+
 - El modo «Con verificación» solo se ofrece en Windows con ventana local. El contenedor Linux lo rechaza antes de iniciar el worker. En el VPS, una cuenta completó 19 altas y KUYCHI terminó en `listado_no_confirmado:seguridad`. La conectividad intermitente o una pantalla distinta siguen como hipótesis. Revisar el estado pasivo antes de otra sesión autorizada.
 
 - Tras actualizar, el usuario confirmó que «Con verificación» desapareció. Una revisión normal de KUYCHI terminó en `buzon_no_cargado:sin_iframe`. El diagnóstico nuevo observa solo eventos de solicitud SUNAT posteriores al clic del menú y devuelve categorías seguras. Está probado con páginas ficticias; falta el resultado de una revisión autorizada en el VPS. No guardar URL ni respuesta privada.
