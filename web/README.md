@@ -4,6 +4,10 @@ En el acceso normal y asistido, Signum espera a que cargue el documento del form
 
 En **Última revisión**, `formulario_sol_incompleto` indica que falló la carga antes de rellenar los campos. `retorno_sol_incompleto` indica que persistió la bienvenida o falló la navegación de recuperación. `sesion_sol_no_iniciada` indica que se detectó el formulario sin confirmar la sesión. No se debe inferir que la clave sea incorrecta. La recuperación se ha probado con páginas ficticias y queda pendiente de confirmación en Contabo.
 
+En modo asistido, Signum pulsa **Continuar sin código** si SUNAT ofrece esa opción en su pantalla de método de autenticación. Completa los otros avisos que aparezcan en el visor. Signum espera a que el menú lleve dos segundos visible y sin avisos antes de pulsar **Buzón Electrónico**.
+
+Si la última página anuncia correos y queda vacía, Signum amplía una vez la espera sin volver a pulsar la flecha. Si persiste vacía, conserva el avance y muestra `pagina_sol_vacia`.
+
 ## Resumen y bandeja unificada
 
 En la barra lateral abre **Resumen** para ver los correos pendientes, tus clientes visibles y sus revisiones recientes con errores o estado parcial. **Todos los correos** combina Notificaciones y Mensajes de esos clientes. Busca por asunto, nombre o RUC, filtra por bandeja, pendientes o adjuntos y navega por páginas. La consulta respeta las asignaciones del usuario. Abrir la vista unificada no marca correos como leídos.

@@ -66,6 +66,11 @@ class PaginationTest(unittest.TestCase):
         self.assertEqual(len(self.opts.rows), 30)
         self.assertEqual(self.page.evaluate("clicks"), 1)
 
+    def test_ultima_pagina_vacia_tarda_mas_que_la_espera_inicial(self):
+        self.scan(25, 30, "list.innerText='Sin registros'; setTimeout(()=>show(26,5),1300)")
+        self.assertEqual(len(self.opts.rows), 30)
+        self.assertEqual(self.page.evaluate("clicks"), 1)
+
     def test_repeated_page(self):
         with self.assertRaisesRegex(PortalError, "paginacion_repetida"):
             self.scan(25, 30, "show(1,25)")

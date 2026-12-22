@@ -193,13 +193,16 @@ $explicacion = match ($revision->motivo) {
     'retorno_sol_incompleto' => 'SUNAT quedó en la bienvenida y Signum no pudo recuperar el menú en la misma sesión.',
     'sesion_sol_no_iniciada' => 'Volvió a aparecer el formulario de SUNAT. Signum no volvió a enviar la clave.',
     'verificacion_pendiente' => 'Se agotó la espera de la revisión asistida sin detectar el menú ni el buzón.',
+    'menu_buzon_no_abierto' => 'Signum encontró «Buzón Electrónico», pero no pudo abrirlo.',
     'listado_no_confirmado:seguridad' => 'Al terminar la espera todavía se detectaba una pantalla de seguridad de SUNAT.',
     'listado_no_confirmado:seguridad_marco' => 'Se detectó seguridad de SUNAT en un marco secundario.',
     'listado_no_confirmado:seguridad_reset' => 'Durante el acceso se interrumpió una conexión con SUNAT.',
     'listado_no_confirmado:seguridad_http_4xx' => 'Durante el acceso SUNAT respondió con un error HTTP 4xx.',
     'listado_no_confirmado:seguridad_http_5xx' => 'Durante el acceso SUNAT respondió con un error HTTP 5xx.',
     'listado_no_confirmado:seguridad_tras_opcion' => 'El acceso no avanzó al buzón después de elegir la opción ofrecida por SUNAT.',
-    default => null,
+    default => str_contains($revision->motivo ?? '', 'mensajes:pagina_sol_vacia')
+        ? 'La página de Mensajes quedó vacía después de avanzar. Se conservó lo que Signum pudo guardar.'
+        : null,
 };
 @endphp
 @if($explicacion)

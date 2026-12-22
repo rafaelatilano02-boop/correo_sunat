@@ -4,6 +4,10 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- En Contabo el usuario vio dos avisos sucesivos tras elegir el método de autenticación y observó que el worker intentó abrir el buzón cuando todavía estaban encima. Las pruebas simuladas reprodujeron el clic prematuro y también un menú con la primera coincidencia oculta. En modo asistido Signum espera a que el enlace visible se mantenga dos segundos sin avisos y vuelve a comprobarlo antes de abrir. El panel explica cuándo se detectó el control pero no se pudo abrir. Falta validar el cambio en Contabo.
+
+- El usuario autorizó elegir «Continuar sin código» cuando la pantalla oficial de método de autenticación ofrece esa opción. La espera asistida la usa una vez en las cuentas que la muestran y deja al usuario los otros avisos o verificaciones. La revisión de Contabo confirmó acceso al buzón y terminó parcial con `mensajes:pagina_sol_vacia`. Si el contador anuncia filas en la última página vacía, Signum amplía la espera una vez y conserva lo ya leído si persiste el vacío. Los escenarios se simulan sin conexión a SOL.
+
 - En una revisión asistida posterior, el cliente 2 llegó a «Método de Autenticación». El usuario eligió la opción oficial y la revisión avanzó a la búsqueda de mensajes. El navegador volvió a mostrar el cuadro de traducción. La imagen del visor aplica la política `TranslateEnabled=false` en las rutas de Chrome for Testing y Chromium. Queda pendiente verificar en Contabo que el navegador cargue la política y confirmar el resultado de la revisión.
 
 - La imagen del visor compiló en Docker Desktop y noVNC respondió HTTP 200. Chrome 161.0.8219.4 en modo visible mostró `TranslateEnabled=false` en `chrome://policy` dentro de un contenedor sin red externa. El contexto de compilación incluye el JSON y el script conserva saltos de línea Linux al obtenerlo con Git en Windows.
