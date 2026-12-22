@@ -8,6 +8,8 @@ En modo asistido, Signum pulsa **Continuar sin código** si SUNAT ofrece esa opc
 
 En Contabo, **Sincronizar con visor** ejecuta la sincronización normal en una ventana visible. El botón aparece para administradores cuando el visor está activo. Conserva abierto el túnel SSH y usa **Abrir visor noVNC** para ver la ventana mientras avanza la revisión. Consulta la [guía del visor](../deploy/CONTABO.md#visor-temporal-del-acceso-sunat).
 
+Si «Sincronizar con visor» termina con `error_navegador` y noVNC estuvo blanco durante el proceso, revisar la última línea de `web/storage/logs/navegador_worker.log` dentro del contenedor web. El registro guarda solo tipo de excepción, ubicación en el código y una categoría fija para algunos fallos de Chromium; no contiene mensajes de Playwright, URLs ni datos de la cuenta. La pantalla blanca después de terminar una revisión es normal porque Chromium se cierra.
+
 Si la última página anuncia correos y queda vacía, Signum amplía una vez la espera sin volver a pulsar la flecha. Si persiste vacía, conserva el avance y muestra `pagina_sol_vacia`.
 
 ## Resumen y bandeja unificada

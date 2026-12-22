@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- El usuario confirmó en Contabo que la sincronización normal del cliente 1 terminó correctamente, mientras que «Sincronizar con visor» produjo `error_navegador` y noVNC quedó blanco durante el intento. El modo visible se ejecuta desde el contenedor web mediante el socket X11 compartido; aún no se identificó la excepción. El worker ahora clasifica fallos de red conocidos y registra solo tipo de excepción y ubicación del código en `navegador_worker.log`, sin mensaje, URL ni datos SOL. Las pruebas de este diagnóstico son simuladas; falta obtener el resultado en el VPS antes de modificar Chromium o Xvfb.
+
 - El cliente 4 completó la revisión asistida en Contabo. La sincronización normal terminó con `buzon_no_cargado:pantalla_aviso`. Se añade «Sincronizar con visor» para administradores, con el flujo normal en Chromium visible, el progreso del panel y el mismo guardado de resultados. El visor usa el túnel SSH y comparte un bloqueo con el comando de diagnóstico. La prueba con el portal real queda pendiente.
 
 - Después de actualizar Contabo a `080e8ba`, el usuario confirmó en una revisión real del cliente 2 que Signum pulsó «Continuar sin código» y abrió el buzón automáticamente. La revisión terminó con código 4 y `mensajes:pagina_sol_vacia`, igual que antes de la ampliación de la espera. El acceso asistido quedó confirmado para esa cuenta. La última página sigue pendiente y la revisión permanece parcial.

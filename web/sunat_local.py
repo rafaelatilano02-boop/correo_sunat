@@ -42,6 +42,10 @@ ETAPAS_BUZON = {'lista_sin_confirmar', 'lista_oculta', 'iframe_sin_lista',
 
 def error_playwright_seguro(mensaje):
     for frase, codigo in (
+        ('net::ERR_CONNECTION_RESET', 'conexion_reiniciada'),
+        ('net::ERR_TIMED_OUT', 'conexion_agotada'),
+        ('net::ERR_NAME_NOT_RESOLVED', 'dns_no_resuelto'),
+        ('net::ERR_CERT_', 'certificado_rechazado'),
         ('Execution context was destroyed', 'contexto_destruido'),
         ('Frame was detached', 'frame_desconectado'),
         ('Cannot find context with specified id', 'contexto_perdido'),
@@ -70,7 +74,7 @@ def codigo_portal_seguro(mensaje):
     return ','.join(seguros)
 
 
-def registrar_fallo_detalle(exc):
+def registrar_fallo_detalle(exc, archivo='detalle_worker.log'):
     """Diagnóstico local sin URL, credenciales ni texto devuelto por el portal."""
     partes = []
     actual = exc
@@ -90,7 +94,7 @@ def registrar_fallo_detalle(exc):
         actual = actual.__cause__
     destino = ROOT / 'web/storage/logs'
     destino.mkdir(parents=True, exist_ok=True)
-    with (destino / 'detalle_worker.log').open('a', encoding='utf-8') as log:
+    with (destino / archivo).open('a', encoding='utf-8') as log:
         log.write(datetime.now(timezone.utc).isoformat() + ' ' + ' <- '.join(partes) + '\n')
 
 
@@ -273,8 +277,13 @@ def ejecutar(payload):
                 Sunat().fetch_notifications(dict(row), opts)
             except PortalError as exc:
                 motivo = str(exc)
-            except Exception:
-                motivo = "error_navegador"
+            except Exception as exc:
+                categoria = error_playwright_seguro(str(exc))
+                motivo = 'error_navegador' + (':' + categoria if categoria else '')
+                try:
+                    registrar_fallo_detalle(exc, 'navegador_worker.log')
+                except OSError:
+                    pass
             if contenidos.pendientes:
                 pendiente = f"Contenido pendiente: {contenidos.pendientes}"
                 motivo = f"{motivo[:200]} · {pendiente}" if motivo else pendiente

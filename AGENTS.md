@@ -4,6 +4,8 @@ Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio d
 
 ## Retomar la web Laravel
 
+- El usuario corrigió la comparación del cliente 1: «Sincronizar» normal funcionó; «Sincronizar con visor» falló con `error_navegador` y el visor quedó blanco durante el intento. No atribuir la incidencia al modo oculto. El diagnóstico del fallo visible registra categoría de red conocida y tipo/ubicación de excepción en `web/storage/logs/navegador_worker.log`, sin mensaje ni URL. Pruebas locales simuladas; falta observar el próximo resultado autorizado en Contabo.
+
 - El administrador puede iniciar «Sincronizar con visor» desde la bandeja en Contabo cuando noVNC está activo. El botón ejecuta el flujo normal con Chromium visible y conserva el progreso del panel. Web y visor comparten el socket Unix de Xvfb mediante un volumen privado. Las revisiones visibles desde la web y la terminal comparten un bloqueo. El visor sigue ligado al loopback del VPS y se usa por el túnel SSH. Ver `deploy/CONTABO.md` y el ensayo con datos ficticios en `web.tests.ensayo_visor`.
 
 - Contabo confirmó que el cliente llegó al buzón y terminó parcial con `mensajes:pagina_sol_vacia`. Si el contador anuncia filas en una última página vacía, extender una sola vez la espera sin pulsar de nuevo la flecha. En modo asistido pulsar «Continuar sin código» una vez si SUNAT ofrece esa opción en su pantalla oficial. El usuario resuelve otros avisos y verificaciones. Antes de abrir «Buzón Electrónico», esperar el enlace visible y estable sin avisos.
