@@ -116,6 +116,11 @@ def main():
     p.add_argument('--vendor', type=Path, default=RAIZ / 'web/vendor')
     p.add_argument('--salida', type=Path, default=RAIZ / 'dist/Instalar-SignumSOL.exe')
     a = p.parse_args()
+    pendientes = subprocess.check_output(['git', 'status', '--porcelain', '--', *(c.rstrip('/') for c in CODIGO), 'instalador'],
+                                         cwd=RAIZ, text=True, encoding='utf-8').rstrip()
+    if pendientes:
+        sys.exit('Hay cambios sin guardar en Git que no entrarían en el instalador. '
+                 'Haz git add y git commit, y vuelve a intentar:\n' + pendientes)
     inicio = time.time()
     a.salida.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='signum_') as temp, ThreadPoolExecutor(4) as hilos:
