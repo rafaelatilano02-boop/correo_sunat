@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- El retorno a «Bienvenidos a SUNAT» también apareció de forma intermitente en una cuenta que había completado una revisión. Se reprodujo con un formulario ficticio que el worker podía rellenar campos antes del evento de carga. Se desconoce si esto causa el fallo real. El worker espera la carga del formulario y, ante la bienvenida aislada y estable durante cinco segundos, abre una vez la entrada pública en la misma pestaña. No reenvía credenciales ni reutiliza enlaces de autorización. Si no logra confirmar la sesión conserva el estado de error. La validación en Contabo sigue pendiente.
+
 - Evidencia visual autorizada reciente en Contabo: el cliente 2 terminó con `verificacion_pendiente` tras 180 segundos sin detectar el menú y mostró una página de retorno de SUNAT en blanco. Los clientes 1 y 3 completaron revisiones. En una sesión del cliente 1, el usuario cerró el cuadro de traducción nativo de Chromium y pulsó «Buzón»; la revisión terminó correctamente. El worker desactiva ahora la función de traducción de Chromium para evitar ese cuadro. Falta validar el cambio en el VPS; la observación no demuestra que la traducción causara la página de retorno en blanco.
 
 - El worker conserva como entrada `MenuInternet.htm`, que redirige al endpoint de autenticación de `api-seguridad.sunat.gob.pe`. La raíz de ese host muestra «Bienvenidos a SUNAT» y no es el formulario de acceso. No fijar una URL capturada que incluya `state` o `code` de autorización.
@@ -12,7 +14,7 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 - Se preparó un visor temporal de Chromium mediante Xvfb, x11vnc y noVNC dentro de un servicio Docker con perfil `diagnostico`. Solo se publica en loopback del VPS y se abre mediante túnel SSH. El usuario construyó la imagen en Linux, comprobó el visor HTTP y observó una sesión autorizada. El servicio se apaga al terminar el diagnóstico.
 
-- Al volver a iniciar el visor, noVNC sirvió la página pero x11vnc no pudo conectar con Xvfb por autorización X11 (`Connection refused` en el puerto local 5900). Se añadió `-ac` a Xvfb, que no escucha en TCP y vive en el mismo contenedor, para permitir la conexión local de x11vnc. La corrección está preparada en código; falta reconstruir el servicio y confirmar la conexión VNC. No se inició otra sesión SOL.
+- El usuario confirmó que noVNC conecta en Contabo después de reconstruir el visor con `-ac` en Xvfb y TCP deshabilitado.
 
 - KUYCHI terminó con `listado_no_confirmado:seguridad` después de que otra cuenta del mismo VPS completó 19 altas. «Con verificación» terminó en dos segundos dentro del contenedor, que no dispone de ventana de escritorio para intervenir. Ocultar ese control en Linux y rechazarlo en el controlador. La revisión de KUYCHI queda pendiente; no interpretar cero altas como buzón vacío ni iniciar reintentos automáticos.
 

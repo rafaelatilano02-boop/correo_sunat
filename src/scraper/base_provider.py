@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 from dataclasses import dataclass, field
 from datetime import datetime
 from playwright.sync_api import Page, Frame, Locator, Error, sync_playwright
-from src.config import ROOT, flag, number, trusted, login_url
+from src.config import ROOT, URLS, flag, number, trusted, login_url
 from src.database.db import Row
 from src.security.crypto import decrypt
 
@@ -107,6 +107,9 @@ EMPTY = r"no hay (mensajes|notificaciones|registros)|sin registros|ningún dato 
 
 class BaseProvider:
     inbox: str | None = None
+    espera_bienvenida = 5.0
+    bienvenida_desde: float | None = None
+    recuperacion_intentada: bool | None = None  # None hasta enviar el formulario SOL.
     entity: str
     menu: str
     tables: str
@@ -149,6 +152,8 @@ class BaseProvider:
     def esperar_menu_asistido(self, page: Page) -> None:
         limite = time.monotonic() + 180
         while time.monotonic() < limite:
+            if self.entity == "sunat":
+                self.recuperar_menu_sol(page)
             for tab in page.context.pages:
                 for frame in tab.frames:
                     if not trusted(frame.url):
@@ -160,6 +165,43 @@ class BaseProvider:
                         continue
             time.sleep(.25)
         raise PortalError("verificacion_pendiente")
+
+    def recuperar_menu_sol(self, page: Page) -> None:
+        """Solo ante la bienvenida aislada, sin reutilizar la URL de autorización."""
+        if self.recuperacion_intentada is None:
+            return
+        if page.context.pages != [page] or len(page.frames) != 1:
+            self.bienvenida_desde = None
+            return
+        try:
+            if self.recuperacion_intentada and trusted(page.url) and visible(page.main_frame, "#txtRuc"):
+                raise PortalError("sesion_sol_no_iniciada")
+            bienvenida = page.url.startswith("https://api-seguridad.sunat.gob.pe/") and page.evaluate("""() =>
+                location.origin === 'https://api-seguridad.sunat.gob.pe' &&
+                location.pathname === '/' && document.readyState === 'complete' &&
+                document.body?.innerText.trim() === 'Bienvenidos a SUNAT' &&
+                !document.querySelector('form,input,button,a,iframe,select,textarea,dialog,[role=alert],[role=button],#captcha')
+            """)
+        except Error:
+            # Una navegación en curso invalida la observación anterior.
+            bienvenida = False
+        if not bienvenida:
+            self.bienvenida_desde = None
+            return
+        ahora = time.monotonic()
+        if self.bienvenida_desde is None:
+            self.bienvenida_desde = ahora
+        elif ahora - self.bienvenida_desde >= self.espera_bienvenida:
+            if self.recuperacion_intentada:
+                raise PortalError("retorno_sol_incompleto")
+            self.recuperacion_intentada = True
+            self.bienvenida_desde = None
+            try:
+                respuesta = page.goto(URLS["sunat"], wait_until="domcontentloaded", timeout=self.timeout)
+            except Error:
+                raise PortalError("retorno_sol_incompleto") from None
+            if respuesta and respuesta.status >= 400:
+                raise PortalError("retorno_sol_incompleto")
 
     def capture(self, page: Page, ruc: str) -> None:
         # Omitir formularios y conservar únicamente la estructura del HTML.
@@ -185,6 +227,11 @@ class BaseProvider:
         page.goto(login_url(self.entity), wait_until="domcontentloaded")
         # Formulario SOL, incluso si el proveedor delega el acceso en un iframe.
         frame, _ = self.find(page, login=True)
+        if self.entity == "sunat":
+            try:
+                frame.wait_for_load_state("load", timeout=self.timeout)
+            except Error:
+                raise PortalError("formulario_sol_incompleto") from None
         try:
             password = decrypt(user["clave_sol_enc"], user["ruc"])
         except Exception:
@@ -196,8 +243,13 @@ class BaseProvider:
             frame.locator(selector).fill(value)
         pause()
         if self.entity == "sunat":
+            if not trusted(frame.url):
+                raise PortalError("origen_invalido")
             self.observar_acceso(page)
         frame.locator("#btnAceptar").click()
+        if self.entity == "sunat":
+            self.bienvenida_desde = None
+            self.recuperacion_intentada = False
 
     def observar_acceso(self, page: Page) -> None:
         """Conservar solo categorías del acceso, sin URL, cabeceras ni contenido."""
@@ -229,6 +281,8 @@ class BaseProvider:
         menu_seen = False
         ultima_pantalla = "sin_marco_sunat"
         while time.monotonic() < deadline:
+            if self.entity == "sunat" and not login and previous is None and not opened:
+                self.recuperar_menu_sol(page)
             # Inspeccionar también ventanas nuevas y frames anidados del portal.
             pantalla = "sin_marco_sunat"
             for tab in reversed(page.context.pages):

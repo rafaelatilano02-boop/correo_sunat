@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "web/database/signum.sqlite"
 
 CODIGOS_PORTAL = {
+    'formulario_sol_incompleto', 'retorno_sol_incompleto', 'sesion_sol_no_iniciada',
     'detalle_no_confirmado', 'documento_no_encontrado', 'carpeta_no_confirmada',
     'cambio_no_confirmado', 'control_no_encontrado', 'pagina_sol_vacia',
     'paginacion_repetida', 'paginacion_sol_sin_verificar', 'rango_sol_incompleto',

@@ -189,6 +189,10 @@
 <p class="note {{ $revision->estado==='ok'?'':'warn' }}">Última revisión · {{ \Carbon\Carbon::parse($revision->fecha)->timezone('America/Lima')->format('d/m/Y H:i') }} · {{ $revision->estado }} · {{ $revision->nuevas }} nuevos · {{ $revision->motivo }}</p>
 @php
 $explicacion = match ($revision->motivo) {
+    'formulario_sol_incompleto' => 'El formulario de SUNAT no terminó de cargar. Signum no envió la clave.',
+    'retorno_sol_incompleto' => 'SUNAT quedó en la bienvenida y Signum no pudo recuperar el menú en la misma sesión.',
+    'sesion_sol_no_iniciada' => 'Volvió a aparecer el formulario de SUNAT. Signum no volvió a enviar la clave.',
+    'verificacion_pendiente' => 'Se agotó la espera de la revisión asistida sin detectar el menú ni el buzón.',
     'listado_no_confirmado:seguridad' => 'Al terminar la espera todavía se detectaba una pantalla de seguridad de SUNAT.',
     'listado_no_confirmado:seguridad_marco' => 'Se detectó seguridad de SUNAT en un marco secundario.',
     'listado_no_confirmado:seguridad_reset' => 'Durante el acceso se interrumpió una conexión con SUNAT.',

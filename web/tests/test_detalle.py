@@ -105,6 +105,9 @@ class Detalle(unittest.TestCase):
                 codigo = 'listado_no_confirmado:' + etapa
                 self.assertEqual(sunat_local.codigo_portal_seguro(codigo), codigo)
             self.assertEqual(sunat_local.codigo_portal_seguro('listado_no_confirmado:seguridad_privado'), '')
+            for codigo in ('formulario_sol_incompleto', 'retorno_sol_incompleto', 'sesion_sol_no_iniciada'):
+                self.assertEqual(sunat_local.codigo_portal_seguro(codigo), codigo)
+                self.assertEqual(sunat_local.codigo_portal_seguro(codigo + ':privado'), '')
             self.assertEqual(sunat_local.codigo_portal_seguro('buzon_no_cargado:iframe_sin_lista'),
                              'buzon_no_cargado:iframe_sin_lista')
             self.assertEqual(sunat_local.error_playwright_seguro(

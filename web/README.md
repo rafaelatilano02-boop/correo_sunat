@@ -1,6 +1,8 @@
 # Signum SOL Web · uso local con SUNAT
 
-La espera asistida reconoce el menú en marcos confiables de SUNAT. En Contabo, una revisión visual del cliente 2 terminó con `verificacion_pendiente` tras 180 segundos y el visor mostró una página de retorno de SUNAT en blanco; los clientes 1 y 3 completaron una revisión. En una sesión del cliente 1, el usuario cerró el cuadro nativo de traducción de Chromium y pulsó el botón oficial «Buzón», tras lo que la revisión completó. El worker ahora desactiva la traducción nativa de Chromium para evitar ese cuadro. Falta validar este cambio en el VPS. No confirma la causa de la página de retorno en blanco.
+En el acceso normal y asistido, Signum espera a que cargue el documento del formulario antes de rellenarlo. Si tras enviarlo solo aparece «Bienvenidos a SUNAT» durante cinco segundos en la raíz de seguridad, abre una vez la entrada pública de SOL en la misma pestaña. Si la sesión permite llegar al menú, continúa la revisión. Si SUNAT vuelve a pedir la clave, el proceso se detiene sin volver a enviarla.
+
+En **Última revisión**, `formulario_sol_incompleto` indica que falló la carga antes de rellenar los campos. `retorno_sol_incompleto` indica que persistió la bienvenida o falló la navegación de recuperación. `sesion_sol_no_iniciada` indica que se detectó el formulario sin confirmar la sesión. No se debe inferir que la clave sea incorrecta. La recuperación se ha probado con páginas ficticias y queda pendiente de confirmación en Contabo.
 
 ## Resumen y bandeja unificada
 
