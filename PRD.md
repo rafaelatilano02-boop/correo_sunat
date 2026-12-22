@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- La revisión web con visor del cliente 1 terminó a las 14:40 con `error_navegador:tiempo_agotado`; noVNC estuvo blanco mientras el panel indicaba «Ingresando a SOL». El registro seguro solo señaló `zones.py:58`, una línea interna de Playwright que no identifica el paso. Se cambia para preferir la línea más profunda de Signum en la traza. La comprobación es simulada; no se ha identificado aún si venció el arranque, una navegación o un selector. Antes de otra sesión SOL, comprobar el navegador visible contra una página ficticia en el contenedor web.
+
 - El usuario confirmó en Contabo que la sincronización normal del cliente 1 terminó correctamente, mientras que «Sincronizar con visor» produjo `error_navegador` y noVNC quedó blanco durante el intento. El modo visible se ejecuta desde el contenedor web mediante el socket X11 compartido; aún no se identificó la excepción. El worker ahora clasifica fallos de red conocidos y registra solo tipo de excepción y ubicación del código en `navegador_worker.log`, sin mensaje, URL ni datos SOL. Las pruebas de este diagnóstico son simuladas; falta obtener el resultado en el VPS antes de modificar Chromium o Xvfb.
 
 - El cliente 4 completó la revisión asistida en Contabo. La sincronización normal terminó con `buzon_no_cargado:pantalla_aviso`. Se añade «Sincronizar con visor» para administradores, con el flujo normal en Chromium visible, el progreso del panel y el mismo guardado de resultados. El visor usa el túnel SSH y comparte un bloqueo con el comando de diagnóstico. La prueba con el portal real queda pendiente.

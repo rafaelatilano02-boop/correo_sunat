@@ -4,6 +4,8 @@ Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio d
 
 ## Retomar la web Laravel
 
+- La revisión web con visor del cliente 1 devolvió `error_navegador:tiempo_agotado` y noVNC estuvo blanco durante «Ingresando a SOL». `navegador_worker.log` mostró `zones.py:58`, ubicación interna de Playwright. El registro ahora prefiere el frame más profundo del código Signum. Falta validación real y una comprobación visible con página ficticia desde el contenedor web, sin ingresar a SOL.
+
 - El usuario corrigió la comparación del cliente 1: «Sincronizar» normal funcionó; «Sincronizar con visor» falló con `error_navegador` y el visor quedó blanco durante el intento. No atribuir la incidencia al modo oculto. El diagnóstico del fallo visible registra categoría de red conocida y tipo/ubicación de excepción en `web/storage/logs/navegador_worker.log`, sin mensaje ni URL. Pruebas locales simuladas; falta observar el próximo resultado autorizado en Contabo.
 
 - El administrador puede iniciar «Sincronizar con visor» desde la bandeja en Contabo cuando noVNC está activo. El botón ejecuta el flujo normal con Chromium visible y conserva el progreso del panel. Web y visor comparten el socket Unix de Xvfb mediante un volumen privado. Las revisiones visibles desde la web y la terminal comparten un bloqueo. El visor sigue ligado al loopback del VPS y se usa por el túnel SSH. Ver `deploy/CONTABO.md` y el ensayo con datos ficticios en `web.tests.ensayo_visor`.

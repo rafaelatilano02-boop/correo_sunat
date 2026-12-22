@@ -1,5 +1,6 @@
 import unittest
 import tempfile
+import traceback
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -124,6 +125,13 @@ class Detalle(unittest.TestCase):
             self.assertIn('RuntimeError@test_detalle.py:', registro_navegador)
             self.assertNotIn('secreto', registro_navegador)
             self.assertNotIn('https://', registro_navegador)
+            cuadros = [traceback.FrameSummary(str(Path(__file__).resolve()), 42, 'worker'),
+                       traceback.FrameSummary('/opt/signum/.venv/lib/zones.py', 58, 'run')]
+            with patch.object(sunat_local.traceback, 'extract_tb', return_value=cuadros):
+                sunat_local.registrar_fallo_detalle(RuntimeError('secreto'), 'navegador_worker.log')
+            ultima = (Path(temporal) / 'web/storage/logs/navegador_worker.log').read_text().splitlines()[-1]
+            self.assertIn('RuntimeError@test_detalle.py:42', ultima)
+            self.assertNotIn('zones.py', ultima)
 
     def test_adjunto_externo_y_enlace_de_descarga_en_el_cuerpo(self):
         with sync_playwright() as pw:

@@ -80,7 +80,11 @@ def registrar_fallo_detalle(exc, archivo='detalle_worker.log'):
     actual = exc
     while actual is not None and len(partes) < 3:
         ubicacion = traceback.extract_tb(actual.__traceback__)
-        punto = ubicacion[-1] if ubicacion else None
+        proyecto = Path(__file__).resolve().parents[1]
+        punto = next((frame for frame in reversed(ubicacion)
+                      if Path(frame.filename).is_relative_to(proyecto)
+                      and '.venv' not in Path(frame.filename).parts),
+                     ubicacion[-1] if ubicacion else None)
         nombre = type(actual).__name__
         if type(actual).__name__ == 'PortalError':
             codigo = codigo_portal_seguro(str(actual))
