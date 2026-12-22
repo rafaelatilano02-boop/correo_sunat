@@ -1,6 +1,16 @@
 # Signum SOL Web · uso local con SUNAT
 
-La revisión visual temporal del VPS mostró que, tras la elección del método de autenticación en SUNAT, el proceso se detenía antes de pulsar el buzón. Se corrigió la espera asistida para reconocer el menú en un marco de SUNAT. El caso se probó con una página ficticia; la corrección aún requiere validación real en el VPS.
+En el acceso normal y asistido, Signum espera a que cargue el documento del formulario antes de rellenarlo. Si tras enviarlo solo aparece «Bienvenidos a SUNAT» durante cinco segundos en la raíz de seguridad, abre una vez la entrada pública de SOL en la misma pestaña. Si la sesión permite llegar al menú, continúa la revisión. Si SUNAT vuelve a pedir la clave, el proceso se detiene sin volver a enviarla.
+
+En **Última revisión**, `formulario_sol_incompleto` indica que falló la carga antes de rellenar los campos. `retorno_sol_incompleto` indica que persistió la bienvenida o falló la navegación de recuperación. `sesion_sol_no_iniciada` indica que se detectó el formulario sin confirmar la sesión. No se debe inferir que la clave sea incorrecta. La recuperación se ha probado con páginas ficticias y queda pendiente de confirmación en Contabo.
+
+En modo asistido, Signum pulsa **Continuar sin código** si SUNAT ofrece esa opción en su pantalla de método de autenticación. Completa los otros avisos que aparezcan en el visor. Signum espera a que el menú lleve dos segundos visible y sin avisos antes de pulsar **Buzón Electrónico**.
+
+En Contabo, **Sincronizar con visor** ejecuta la sincronización normal en una ventana visible. El botón aparece para administradores cuando el visor está activo. Conserva abierto el túnel SSH y usa **Abrir visor noVNC** para ver la ventana mientras avanza la revisión. Consulta la [guía del visor](../deploy/CONTABO.md#visor-temporal-del-acceso-sunat).
+
+Si «Sincronizar con visor» termina con `error_navegador` y noVNC estuvo blanco durante el proceso, revisar la última línea de `web/storage/logs/navegador_worker.log` dentro del contenedor web. El registro guarda solo tipo de excepción, ubicación en el código y una categoría fija para algunos fallos de Chromium; no contiene mensajes de Playwright, URLs ni datos de la cuenta. La pantalla blanca después de terminar una revisión es normal porque Chromium se cierra.
+
+Si la última página anuncia correos y queda vacía, Signum amplía una vez la espera sin volver a pulsar la flecha. Si persiste vacía, conserva el avance y muestra `pagina_sol_vacia`.
 
 ## Instalador para otras PC
 

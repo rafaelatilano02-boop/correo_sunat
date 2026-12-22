@@ -105,11 +105,25 @@ class Detalle(unittest.TestCase):
                 codigo = 'listado_no_confirmado:' + etapa
                 self.assertEqual(sunat_local.codigo_portal_seguro(codigo), codigo)
             self.assertEqual(sunat_local.codigo_portal_seguro('listado_no_confirmado:seguridad_privado'), '')
+            for codigo in ('formulario_sol_incompleto', 'retorno_sol_incompleto', 'sesion_sol_no_iniciada'):
+                self.assertEqual(sunat_local.codigo_portal_seguro(codigo), codigo)
+                self.assertEqual(sunat_local.codigo_portal_seguro(codigo + ':privado'), '')
             self.assertEqual(sunat_local.codigo_portal_seguro('buzon_no_cargado:iframe_sin_lista'),
                              'buzon_no_cargado:iframe_sin_lista')
             self.assertEqual(sunat_local.error_playwright_seguro(
                 'Execution context was destroyed; https://ejemplo.invalid/?clave=secreto'),
                 'contexto_destruido')
+            self.assertEqual(sunat_local.error_playwright_seguro(
+                'net::ERR_CONNECTION_RESET; https://ejemplo.invalid/?clave=secreto'),
+                'conexion_reiniciada')
+            try:
+                raise RuntimeError('https://ejemplo.invalid/sesion?clave=secreto')
+            except RuntimeError as exc:
+                sunat_local.registrar_fallo_detalle(exc, 'navegador_worker.log')
+            registro_navegador = (Path(temporal) / 'web/storage/logs/navegador_worker.log').read_text()
+            self.assertIn('RuntimeError@test_detalle.py:', registro_navegador)
+            self.assertNotIn('secreto', registro_navegador)
+            self.assertNotIn('https://', registro_navegador)
 
     def test_adjunto_externo_y_enlace_de_descarga_en_el_cuerpo(self):
         with sync_playwright() as pw:

@@ -11,6 +11,28 @@ from src.security.crypto import decrypt
 import panel
 
 class PanelTest(TestCase):
+    @patch("src.scraper.base_provider.pause")
+    def test_abre_buzon_visible_despues_de_una_copia_oculta(self, pause):
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page()
+            page.route("**/*", lambda r: r.fulfill(content_type="text/html; charset=utf-8", body="""
+                <a id="aOpcionBuzon" href="#" hidden onclick="window.oculto = true">Buzón Electrónico</a>
+                <button onclick="window.aperturas = (window.aperturas || 0) + 1;
+                    document.getElementById('buzon').innerHTML =
+                      '<ul id=listaMensajes><li><a class=linkMensaje>Prueba</a></li></ul>'">
+                    Buzón Electrónico
+                </button>
+                <div id="buzon"></div>"""))
+            page.goto("https://e-menu.sunat.gob.pe/")
+            sol = Sunat()
+            sol.timeout = 800
+            _, lista = sol.find(page)
+            self.assertEqual(lista.inner_text(), "Prueba")
+            self.assertEqual(page.evaluate("window.aperturas"), 1)
+            self.assertIsNone(page.evaluate("window.oculto"))
+            browser.close()
+
     def test_espera_asistida_encuentra_menu_en_marco(self):
         with sync_playwright() as p:
             browser = p.chromium.launch()
@@ -25,6 +47,84 @@ class PanelTest(TestCase):
             self.assertEqual(page.locator('#aOpcionBuzon').count(), 0)
             Sunat().esperar_menu_asistido(page)
             self.assertEqual(page.frame_locator('iframe').locator('#aOpcionBuzon').count(), 1)
+            browser.close()
+
+    @patch("src.scraper.base_provider.pause")
+    def test_asistida_espera_avisos_encadenados_antes_de_abrir(self, pause):
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page()
+            page.route("**/*", lambda r: r.fulfill(content_type="text/html; charset=utf-8", body="""
+                <button id="lnkBuzon" onclick="window.aperturaConAvisos = !window.avisosResueltos;
+                    document.getElementById('buzon').innerHTML = '<ul id=listaMensajes><li>Prueba</li></ul>'">
+                    Buzón Electrónico
+                </button>
+                <div id="buzon"></div>
+                <div id="aviso" class="modal" hidden><button id="accion">Continuar</button></div>
+                <script>
+                    const aviso = document.getElementById('aviso');
+                    const accion = document.getElementById('accion');
+                    setTimeout(() => aviso.hidden = false, 300);
+                    accion.onclick = () => {
+                        aviso.hidden = true;
+                        setTimeout(() => {
+                            accion.textContent = 'Continuar sin verificar';
+                            aviso.hidden = false;
+                            accion.onclick = () => {
+                                aviso.hidden = true;
+                                window.avisosResueltos = true;
+                            };
+                        }, 130);
+                    };
+                </script>"""))
+            page.goto("https://e-menu.sunat.gob.pe/")
+            # Representa al usuario haciendo sus dos elecciones en el visor.
+            page.evaluate("""() => {
+                setTimeout(() => document.getElementById('accion').click(), 850);
+                setTimeout(() => document.getElementById('accion').click(), 1450);
+            }""")
+            sol = Sunat()
+            sol.timeout = 2000
+            sol.espera_menu_estable = 0.7
+            sol.esperar_menu_asistido(page)
+            self.assertEqual(sol.find(page)[1].inner_text(), "Prueba")
+            self.assertFalse(page.evaluate("window.aperturaConAvisos"))
+            browser.close()
+
+    @patch("src.scraper.base_provider.pause")
+    def test_asistida_elige_opcion_oficial_si_aparece(self, pause):
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page()
+            def simular(route):
+                if route.request.url.endswith("/proceso-seguridad"):
+                    html = """<button onclick="location.href='/menu'">Continuar sin código</button>"""
+                else:
+                    html = '<ul id="listaMensajes"><li>Prueba</li></ul>'
+                route.fulfill(content_type="text/html; charset=utf-8", body=html)
+            page.route("**/*", simular)
+            page.goto("https://api-seguridad.sunat.gob.pe/oauth2/proceso-seguridad")
+            sol = Sunat()
+            sol.timeout = 1000
+            sol.espera_asistida = 2
+            sol.esperar_menu_asistido(page)
+            self.assertEqual(sol.find(page)[1].inner_text(), "Prueba")
+            browser.close()
+
+    def test_asistida_deja_un_codigo_visible_al_usuario(self):
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page()
+            page.route("**/*", lambda r: r.fulfill(content_type="text/html; charset=utf-8", body="""
+                <input autocomplete="one-time-code">
+                <button onclick="window.pulsado=true">Continuar sin código</button>
+                """))
+            page.goto("https://api-seguridad.sunat.gob.pe/oauth2/proceso-seguridad")
+            sol = Sunat()
+            sol.espera_asistida = .5
+            with self.assertRaisesRegex(PortalError, "^verificacion_pendiente$"):
+                sol.esperar_menu_asistido(page)
+            self.assertIsNone(page.evaluate("window.pulsado"))
             browser.close()
 
     @patch("src.scraper.base_provider.pause")

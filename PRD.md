@@ -4,9 +4,31 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
-- En la sesión visual autorizada del VPS, SUNAT mostró «Método de Autenticación». Tras elegir la opción oficial sin código, el usuario observó que el menú no avanzó y el comando terminó con código 4. La espera asistida buscaba el enlace solo en la página principal; ahora lo busca también en marcos y ventanas confiables. La prueba con un menú dentro de un iframe es simulada. Falta actualizar el VPS y confirmar el resultado real de este cambio.
+- El usuario confirmó en Contabo que la sincronización normal del cliente 1 terminó correctamente, mientras que «Sincronizar con visor» produjo `error_navegador` y noVNC quedó blanco durante el intento. El modo visible se ejecuta desde el contenedor web mediante el socket X11 compartido; aún no se identificó la excepción. El worker ahora clasifica fallos de red conocidos y registra solo tipo de excepción y ubicación del código en `navegador_worker.log`, sin mensaje, URL ni datos SOL. Las pruebas de este diagnóstico son simuladas; falta obtener el resultado en el VPS antes de modificar Chromium o Xvfb.
+
+- El cliente 4 completó la revisión asistida en Contabo. La sincronización normal terminó con `buzon_no_cargado:pantalla_aviso`. Se añade «Sincronizar con visor» para administradores, con el flujo normal en Chromium visible, el progreso del panel y el mismo guardado de resultados. El visor usa el túnel SSH y comparte un bloqueo con el comando de diagnóstico. La prueba con el portal real queda pendiente.
+
+- Después de actualizar Contabo a `080e8ba`, el usuario confirmó en una revisión real del cliente 2 que Signum pulsó «Continuar sin código» y abrió el buzón automáticamente. La revisión terminó con código 4 y `mensajes:pagina_sol_vacia`, igual que antes de la ampliación de la espera. El acceso asistido quedó confirmado para esa cuenta. La última página sigue pendiente y la revisión permanece parcial.
+
+- En Contabo el usuario vio dos avisos sucesivos tras elegir el método de autenticación y observó que el worker intentó abrir el buzón cuando todavía estaban encima. Las pruebas simuladas reprodujeron el clic prematuro y también un menú con la primera coincidencia oculta. En modo asistido Signum espera a que el enlace visible se mantenga dos segundos sin avisos y vuelve a comprobarlo antes de abrir. El panel explica cuándo se detectó el control pero no se pudo abrir.
+
+- El usuario autorizó elegir «Continuar sin código» cuando la pantalla oficial de método de autenticación ofrece esa opción. La espera asistida la usa una vez en las cuentas que la muestran y deja al usuario los otros avisos o verificaciones. La revisión de Contabo confirmó acceso al buzón y terminó parcial con `mensajes:pagina_sol_vacia`. Si el contador anuncia filas en la última página vacía, Signum amplía la espera una vez y conserva lo ya leído si persiste el vacío. Los escenarios se simulan sin conexión a SOL.
+
+- En una revisión asistida posterior, el cliente 2 llegó a «Método de Autenticación». El usuario eligió la opción oficial y la revisión avanzó a la búsqueda de mensajes. El navegador volvió a mostrar el cuadro de traducción. La imagen del visor aplica la política `TranslateEnabled=false` en las rutas de Chrome for Testing y Chromium. Queda pendiente verificar en Contabo que el navegador cargue la política y confirmar el resultado de la revisión.
+
+- La imagen del visor compiló en Docker Desktop y noVNC respondió HTTP 200. Chrome 161.0.8219.4 en modo visible mostró `TranslateEnabled=false` en `chrome://policy` dentro de un contenedor sin red externa. El contexto de compilación incluye el JSON y el script conserva saltos de línea Linux al obtenerlo con Git en Windows.
+
+- El retorno a «Bienvenidos a SUNAT» también apareció de forma intermitente en una cuenta que había completado una revisión. Se reprodujo con un formulario ficticio que el worker podía rellenar campos antes del evento de carga. Se desconoce si esto causa el fallo real. El worker espera la carga del formulario y, ante la bienvenida aislada y estable durante cinco segundos, abre una vez la entrada pública en la misma pestaña. No reenvía credenciales ni reutiliza enlaces de autorización. Si no logra confirmar la sesión conserva el estado de error. La validación en Contabo sigue pendiente.
+
+- En revisiones visuales anteriores en Contabo, el cliente 2 terminó con `verificacion_pendiente` tras 180 segundos sin detectar el menú y mostró una página de retorno de SUNAT en blanco. Los clientes 1 y 3 completaron revisiones. En una sesión del cliente 1, el usuario cerró manualmente el cuadro de traducción y pulsó «Buzón». El acceso terminó correctamente y se añadió un argumento de arranque para desactivar la traducción. La causa del retorno en blanco sigue sin confirmarse.
+
+- El worker conserva como entrada `MenuInternet.htm`, que redirige al endpoint de autenticación de `api-seguridad.sunat.gob.pe`. La raíz de ese host muestra «Bienvenidos a SUNAT» y no es el formulario de acceso. No fijar una URL capturada que incluya `state` o `code` de autorización.
+
+- En una sesión visual autorizada anterior, SUNAT mostró «Método de Autenticación» y el comando terminó con código 4. La espera asistida se cambió para buscar el menú en marcos y ventanas confiables. Después de actualizar el VPS, dos revisiones visuales de cuentas autorizadas terminaron correctamente; otra cuenta informó `verificacion_pendiente` y una página de retorno vacía, descritas arriba. La prueba automatizada del cambio usa páginas ficticias.
 
 - Se preparó un visor temporal de Chromium mediante Xvfb, x11vnc y noVNC dentro de un servicio Docker con perfil `diagnostico`. Solo se publica en loopback del VPS y se abre mediante túnel SSH. El usuario construyó la imagen en Linux, comprobó el visor HTTP y observó una sesión autorizada. El servicio se apaga al terminar el diagnóstico.
+
+- El usuario confirmó que noVNC conecta en Contabo después de reconstruir el visor con `-ac` en Xvfb y TCP deshabilitado.
 
 - KUYCHI terminó con `listado_no_confirmado:seguridad` después de que otra cuenta del mismo VPS completó 19 altas. «Con verificación» terminó en dos segundos dentro del contenedor, que no dispone de ventana de escritorio para intervenir. Ocultar ese control en Linux y rechazarlo en el controlador. La revisión de KUYCHI queda pendiente; no interpretar cero altas como buzón vacío ni iniciar reintentos automáticos.
 

@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 from dataclasses import dataclass, field
 from datetime import datetime
 from playwright.sync_api import Page, Frame, Locator, Error, sync_playwright
-from src.config import ROOT, flag, number, trusted, login_url
+from src.config import ROOT, URLS, flag, number, trusted, login_url
 from src.database.db import Row
 from src.security.crypto import decrypt
 
@@ -25,6 +25,7 @@ class Options:
     assisted: bool = False
     on_row: Callable[[Frame, Locator, Row], None] | None = None
     progress: Callable[[str, int, int], None] | None = None
+    visible: bool = False
 
 def pause() -> None:
     time.sleep(random.uniform(0.8, 2.2))
@@ -104,9 +105,17 @@ def extract(row: Locator, headers: list[str], *, sol_list: bool = False) -> Row:
 PDF = 'a[download],a[href$=".pdf" i],.descargar-pdf,[title*="descargar" i]'
 NEXT = '.pagination .next:not(.disabled) a,button[aria-label="Siguiente"]:enabled,a.paginate_button.next:not(.disabled)'
 EMPTY = r"no hay (mensajes|notificaciones|registros)|sin registros|ningún dato disponible"
+CAMPO_VERIFICACION_SOL = 'iframe[src*="captcha" i],input[name*=otp i],#captcha,input[autocomplete="one-time-code"]'
 
 class BaseProvider:
     inbox: str | None = None
+    espera_bienvenida = 5.0
+    espera_asistida = 180.0
+    espera_menu_estable = 2.0
+    modo_asistido = False
+    opcion_sol_elegida = False
+    bienvenida_desde: float | None = None
+    recuperacion_intentada: bool | None = None  # None hasta enviar el formulario SOL.
     entity: str
     menu: str
     tables: str
@@ -117,9 +126,11 @@ class BaseProvider:
 
     def fetch_notifications(self, contribuyente: Row, options: Options) -> list[Row]:
         self.timeout = number("TIMEOUT_MS", 30000)
+        self.modo_asistido = options.assisted
         with sync_playwright() as pw:
-            headless = not options.assisted and flag("HEADLESS", True)
-            browser = pw.chromium.launch(headless=headless, channel="chromium" if headless else None)
+            headless = not (options.assisted or options.visible) and flag("HEADLESS", True)
+            browser = pw.chromium.launch(headless=headless, channel="chromium" if headless or options.visible else None,
+                args=["--disable-features=Translate"])
             try:
                 ctx = browser.new_context(accept_downloads=True, viewport={"width":1366,"height":820},
                     user_agent=f"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{browser.version} Safari/537.36")
@@ -131,7 +142,7 @@ class BaseProvider:
                             options.progress("acceso", 0, 0)
                         self.login(page, contribuyente)
                         if options.assisted:
-                            # El usuario elige el método y completa la verificación en SOL.
+                            # Dar tiempo al usuario para completar cualquier verificación en SOL.
                             self.esperar_menu_asistido(page)
                         self.scan_all(page, contribuyente, options)
                     except Exception:
@@ -146,19 +157,111 @@ class BaseProvider:
         return options.rows
 
     def esperar_menu_asistido(self, page: Page) -> None:
-        limite = time.monotonic() + 180
+        self.modo_asistido = True
+        limite = time.monotonic() + self.espera_asistida
+        candidato = None
+        desde = 0.0
         while time.monotonic() < limite:
+            if self.entity == "sunat":
+                self.recuperar_menu_sol(page)
+            menu_actual = None
             for tab in page.context.pages:
+                if self.entity == "sunat":
+                    for frame in tab.frames:
+                        if self.es_metodo_sol(frame) and not self.opcion_sol_elegida:
+                            with suppress(Error):
+                                self.elegir_opcion_sol(frame)
+                    if self.aviso_sol_visible(tab):
+                        continue
                 for frame in tab.frames:
                     if not trusted(frame.url):
                         continue
                     try:
-                        if visible(frame, self.menu) or (self.inbox and visible(frame, self.inbox)):
+                        if self.inbox and visible(frame, self.inbox):
                             return
+                        if menu_actual is None and visible(frame, self.menu):
+                            if self.entity != "sunat":
+                                return
+                            menu_actual = frame
                     except Error:
                         continue
+            ahora = time.monotonic()
+            if menu_actual != candidato:
+                candidato, desde = menu_actual, ahora
+            elif candidato is not None and ahora - desde >= self.espera_menu_estable:
+                return
             time.sleep(.25)
         raise PortalError("verificacion_pendiente")
+
+    @staticmethod
+    def es_metodo_sol(frame: Frame) -> bool:
+        ubicacion = urlsplit(frame.url)
+        return (ubicacion.scheme == "https" and ubicacion.hostname == "api-seguridad.sunat.gob.pe"
+                and ubicacion.path.rstrip("/").endswith("/oauth2/proceso-seguridad"))
+
+    def elegir_opcion_sol(self, frame: Frame, *, esperar: bool = False) -> None:
+        # Solo la opción voluntaria de esta pantalla oficial. Si se pide un código, esperar al usuario.
+        if frame.locator(CAMPO_VERIFICACION_SOL).filter(visible=True).count():
+            return
+        opcion = frame.get_by_text("Continuar sin código", exact=True).filter(visible=True)
+        if esperar:
+            opcion.wait_for(state="visible", timeout=5000)
+        if opcion.count() == 1:
+            self.opcion_sol_elegida = True
+            opcion.click(timeout=4000)
+
+    @staticmethod
+    def aviso_sol_visible(page: Page) -> bool:
+        dialogos = 'dialog[open],[role="dialog"],[aria-modal="true"],.modal,.modal-backdrop,' + CAMPO_VERIFICACION_SOL
+        acciones = re.compile(r"^Continuar(?: sin verificar| sin confirmar)?$", re.I)
+        for frame in page.frames:
+            if not trusted(frame.url):
+                continue
+            try:
+                if (frame.locator(dialogos).filter(visible=True).count()
+                        or frame.get_by_role("button", name=acciones).count()):
+                    return True
+            except Error:
+                # La pantalla está cambiando. Comprobar otra vez antes de abrir.
+                return True
+        return False
+
+    def recuperar_menu_sol(self, page: Page) -> None:
+        """Solo ante la bienvenida aislada, sin reutilizar la URL de autorización."""
+        if self.recuperacion_intentada is None:
+            return
+        if page.context.pages != [page] or len(page.frames) != 1:
+            self.bienvenida_desde = None
+            return
+        try:
+            if self.recuperacion_intentada and trusted(page.url) and visible(page.main_frame, "#txtRuc"):
+                raise PortalError("sesion_sol_no_iniciada")
+            bienvenida = page.url.startswith("https://api-seguridad.sunat.gob.pe/") and page.evaluate("""() =>
+                location.origin === 'https://api-seguridad.sunat.gob.pe' &&
+                location.pathname === '/' && document.readyState === 'complete' &&
+                document.body?.innerText.trim() === 'Bienvenidos a SUNAT' &&
+                !document.querySelector('form,input,button,a,iframe,select,textarea,dialog,[role=alert],[role=button],#captcha')
+            """)
+        except Error:
+            # Una navegación en curso invalida la observación anterior.
+            bienvenida = False
+        if not bienvenida:
+            self.bienvenida_desde = None
+            return
+        ahora = time.monotonic()
+        if self.bienvenida_desde is None:
+            self.bienvenida_desde = ahora
+        elif ahora - self.bienvenida_desde >= self.espera_bienvenida:
+            if self.recuperacion_intentada:
+                raise PortalError("retorno_sol_incompleto")
+            self.recuperacion_intentada = True
+            self.bienvenida_desde = None
+            try:
+                respuesta = page.goto(URLS["sunat"], wait_until="domcontentloaded", timeout=self.timeout)
+            except Error:
+                raise PortalError("retorno_sol_incompleto") from None
+            if respuesta and respuesta.status >= 400:
+                raise PortalError("retorno_sol_incompleto")
 
     def capture(self, page: Page, ruc: str) -> None:
         # Omitir formularios y conservar únicamente la estructura del HTML.
@@ -184,6 +287,11 @@ class BaseProvider:
         page.goto(login_url(self.entity), wait_until="domcontentloaded")
         # Formulario SOL, incluso si el proveedor delega el acceso en un iframe.
         frame, _ = self.find(page, login=True)
+        if self.entity == "sunat":
+            try:
+                frame.wait_for_load_state("load", timeout=self.timeout)
+            except Error:
+                raise PortalError("formulario_sol_incompleto") from None
         try:
             password = decrypt(user["clave_sol_enc"], user["ruc"])
         except Exception:
@@ -195,8 +303,14 @@ class BaseProvider:
             frame.locator(selector).fill(value)
         pause()
         if self.entity == "sunat":
+            if not trusted(frame.url):
+                raise PortalError("origen_invalido")
             self.observar_acceso(page)
         frame.locator("#btnAceptar").click()
+        if self.entity == "sunat":
+            self.bienvenida_desde = None
+            self.recuperacion_intentada = False
+            self.opcion_sol_elegida = False
 
     def observar_acceso(self, page: Page) -> None:
         """Conservar solo categorías del acceso, sin URL, cabeceras ni contenido."""
@@ -222,15 +336,20 @@ class BaseProvider:
     def find(self, page: Page, login: bool = False, previous: str | None = None) -> tuple[Frame, Locator | None]:
         deadline = time.monotonic() + self.timeout / 1000
         opened = False
-        chosen = False
+        espera_final_ampliada = False
         pending_error = "listado_no_confirmado"
         login_seen = False
         menu_seen = False
         ultima_pantalla = "sin_marco_sunat"
         while time.monotonic() < deadline:
+            if self.entity == "sunat" and not login and previous is None and not opened:
+                self.recuperar_menu_sol(page)
             # Inspeccionar también ventanas nuevas y frames anidados del portal.
             pantalla = "sin_marco_sunat"
             for tab in reversed(page.context.pages):
+                if (self.entity == "sunat" and self.modo_asistido and not login
+                        and previous is None and not opened and self.aviso_sol_visible(tab)):
+                    continue
                 for frame in tab.frames:
                     if not trusted(frame.url):
                         continue
@@ -252,18 +371,14 @@ class BaseProvider:
                             login_seen = True
                             continue
                         location = urlsplit(frame.url)
-                        if (self.entity == "sunat" and not login
-                                and location.hostname == "api-seguridad.sunat.gob.pe"
-                                and location.path.rstrip("/").endswith("/oauth2/proceso-seguridad")):
-                            if not chosen:
-                                choice = frame.get_by_text("Continuar sin código", exact=True)
+                        if self.entity == "sunat" and not login and self.es_metodo_sol(frame):
+                            if not self.opcion_sol_elegida:
                                 try:
-                                    choice.wait_for(state="visible", timeout=5000)
-                                    choice.click(timeout=4000)
+                                    self.elegir_opcion_sol(frame, esperar=not self.modo_asistido)
                                 except Error:
-                                    raise PortalError("elegir_autenticacion_sol") from None
-                                chosen = True
-                            if visible(frame, 'input[autocomplete="one-time-code"],input[name*=otp i]'):
+                                    if not self.modo_asistido:
+                                        raise PortalError("elegir_autenticacion_sol") from None
+                            if frame.locator(CAMPO_VERIFICACION_SOL).filter(visible=True).count():
                                 raise PortalError("validacion_adicional")
                             continue
                         if (self.entity == "sunat" and not login and previous is None
@@ -304,6 +419,12 @@ class BaseProvider:
                                 if listing.count():
                                     if not listing.locator(":scope > li:visible a.linkMensaje").count():
                                         pending_error = "pagina_sol_vacia"
+                                        # Dar más tiempo a la última página si SUNAT anuncia filas.
+                                        if self.entity == "sunat" and not espera_final_ampliada:
+                                            contador = self.page_counter(frame)
+                                            if contador and 1 < contador[0] <= contador[1] == contador[2]:
+                                                deadline += self.timeout / 1000
+                                                espera_final_ampliada = True
                                     elif self.list_signature(listing) == previous:
                                         pending_error = "paginacion_repetida"
                                     else:
@@ -366,7 +487,7 @@ class BaseProvider:
                 incidencia = getattr(self, "incidencia_acceso", None)
                 if incidencia:
                     ultima_pantalla = incidencia
-                elif chosen:
+                elif self.opcion_sol_elegida:
                     ultima_pantalla = "seguridad_tras_opcion"
             raise PortalError(f"listado_no_confirmado:{ultima_pantalla}")
         raise PortalError(pending_error)

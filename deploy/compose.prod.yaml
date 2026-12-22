@@ -68,10 +68,15 @@ services:
       dockerfile: deploy/signum.Dockerfile
     environment:
       <<: *app-env
+      SIGNUM_VISOR_WEB: "true"
       VIRTUAL_HOST: buzon.erpfcs.com
       VIRTUAL_PORT: 80
       VIRTUAL_NETWORK: proxynet
       CERT_NAME: erpfcs.com
+    volumes:
+      - storage:/opt/signum/web/storage
+      - locks:/opt/signum/storage/locks
+      - visor:/tmp/.X11-unix:ro
     networks:
       - private
       - proxynet
@@ -101,6 +106,10 @@ services:
       <<: *app-env
       DISPLAY: ":99"
       SIGNUM_VISUAL_DIAG: "true"
+    volumes:
+      - storage:/opt/signum/web/storage
+      - locks:/opt/signum/storage/locks
+      - visor:/tmp/.X11-unix
     ports:
       - "127.0.0.1:6080:6080"
     command: ["/usr/local/bin/signum-visual"]
@@ -116,3 +125,4 @@ volumes:
   database:
   storage:
   locks:
+  visor:

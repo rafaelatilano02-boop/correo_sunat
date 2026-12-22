@@ -1,4 +1,6 @@
 **
+!deploy/
+!deploy/visual-chrome-policy.json
 !requirements.txt
 !src/**/*.py
 !web/sunat_local.py

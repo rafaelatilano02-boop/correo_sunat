@@ -8,7 +8,10 @@ from src.scraper.base_provider import BaseProvider, Options, PortalError, pause,
 class Sunat(BaseProvider):
     entity = "sunat"
     # Enlace del menú SOL y tabla del buzón en el frame de contenido.
-    menu = 'a#aOpcionBuzon, #lnkBuzon, a:has-text("Buzón Electrónico"), button:has-text("Buzón Electrónico")'
+    menu = (
+        'a#aOpcionBuzon:visible, #lnkBuzon:visible, '
+        'a:has-text("Buzón Electrónico"):visible, button:has-text("Buzón Electrónico"):visible'
+    )
     # El listado vive en un frame descendiente de iframe#iframeApplication.
     inbox = 'ul#listaMensajes'
     tables = 'table#tblMensajes, table#tablaMensajes, table:has(th:has-text("Asunto"))'
