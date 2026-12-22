@@ -36,6 +36,8 @@ Desde **Configuración**, el administrador puede registrar trabajadores con corr
 
 ## Directorio e importación de clientes
 
+La barra lateral muestra hasta cinco clientes por página en escritorio y tres en móvil. Puedes pasar de página con las flechas o buscar por nombre o RUC en toda la lista que puedes consultar.
+
 Abre **Clientes** en la barra lateral. Cada fila muestra el nombre, el RUC y el total sin leer. Los administradores pueden sincronizar, abrir el visor cuando esté disponible, editar y archivar desde esa fila. Los trabajadores ven los clientes que tienen asignados.
 
 Para un alta masiva, abre **Importar varios clientes** y descarga la plantilla. Completa `ruc`, `razon_social`, `usuario_sol` y `clave_sol` en una fila por cliente. Conserva la columna RUC como texto y guarda en CSV UTF-8, con `;` o `,` como separador. El límite es de 500 clientes por carga. Si hay una fila inválida o un RUC duplicado, corrige el archivo y súbelo de nuevo. Los clientes se crean sin asignar y con sincronización manual. Las claves se cifran al guardarlas. La plantilla descargada viene vacía y conviene borrar del equipo las copias del CSV que contengan claves cuando termines.

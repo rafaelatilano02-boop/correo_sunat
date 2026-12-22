@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- La barra lateral web usa el desplazamiento de la página y muestra los clientes en páginas cortas, con el cliente actual visible al abrir el buzón. La búsqueda por nombre o RUC recorre todos los clientes autorizados. En móvil se muestran tres por página y en escritorio cinco.
+
 - La pantalla de ingreso web incorpora la identidad visual de Signum SOL, un formulario adaptable y un aviso de credenciales visible junto a los campos. Conserva el flujo de autenticación y admite autocompletado de correo y contraseña.
 
 - Signum Web incorpora el directorio de clientes con acciones por fila, una barra lateral más amplia y tarjetas adaptables. `/todos` ordena por fecha del correo con el ID como desempate. Configuración permite editar credenciales y retirar al trabajador conservando su historial. El alta masiva se hace con una plantilla CSV vacía, valida el lote y aplica el mismo cifrado que el alta individual. Falta aplicar y comprobar estos cambios en Contabo.

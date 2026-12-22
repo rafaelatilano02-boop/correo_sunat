@@ -11,12 +11,12 @@ button:disabled{opacity:.46;cursor:default}
 button:not(:disabled):hover{background:#e7efff;color:#1747aa}
 :focus-visible,.search:focus-within{outline:3px solid #72acfc;outline-offset:2px}
 input:focus-visible{outline-offset:0}
-aside{background:#11253f;color:#dce6f7;padding:26px 17px 20px;display:flex;flex-direction:column;height:100vh;position:sticky;top:0}
+aside{background:#11253f;color:#dce6f7;padding:23px 17px 18px;display:flex;flex-direction:column;min-width:0}
 .brand{font-size:22px;letter-spacing:-.6px;color:white;font-weight:700;padding:0 10px 5px;gap:12px}
 .brand span,.avatar{display:grid;place-items:center;flex:none;border-radius:11px;width:37px;height:37px;background:#2764ea;color:white}
 .brand svg{width:23px;height:23px}
 .section-title,.eyebrow,.head{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
-.section-title{color:#9fb4cf;margin:28px 12px 11px}
+.section-title{color:#b6c6dc;margin:12px 9px 3px}
 nav a,.client,.add{padding:11px 12px;border-radius:9px;gap:12px}
 nav a{font-weight:600;font-size:14px;margin-bottom:4px}
 nav b{font-size:12px;margin-left:auto;border-radius:6px;padding:2px 7px;background:#ffffff18}
@@ -28,7 +28,7 @@ nav a.active{color:white;background:#285fdb}
 .search input::placeholder{color:inherit;opacity:.75}
 aside .search{background:#192f4b;border-color:#334963;color:#aac0dc}
 aside .search input{color:#d7e2f3}
-.clients{margin:13px 0;overflow:auto;min-height:44px}
+.clients{display:grid;gap:3px;margin:7px 0 0}
 .client{padding:11px 9px;margin-bottom:4px;font-size:14px}
 .client-info{min-width:0}
 .client-pending{margin-left:auto;background:#ffbc66;color:#382000;border-radius:20px;min-width:23px;padding:3px 7px;text-align:center;font-size:12px}
@@ -39,7 +39,7 @@ aside .avatar{background:#304b69;width:32px;height:32px;font-size:12px;color:#db
 small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
 aside small,footer{color:#aec0d8}
 .add{border:1px solid #3b526d;justify-content:center;font-size:14px;font-weight:600}
-footer{border-top:1px solid #30435e;margin-top:auto;padding:17px 10px 0;font-size:13px}
+footer{border-top:1px solid #ffffff25;margin-top:8px;padding:10px 7px 0;font-size:13px}
 footer svg{color:#64d7c5}
 header,.toolbar{justify-content:space-between;flex-wrap:wrap}
 header{padding:18px 4%;background:white;border-bottom:1px solid var(--line)}
@@ -103,8 +103,8 @@ aside{height:auto;position:static;padding:15px;display:grid;grid-template-column
 .brand{font-size:17px;padding:0;gap:6px}
 .brand span{width:28px;height:28px}
 .add{grid-area:1/2;padding:6px;font-size:12px;gap:4px}
-nav,.clients,aside .search{grid-column:1/-1}
-nav,.clients{display:flex;overflow-x:auto;min-height:0;margin:0}
+nav,.sidebar-clients{grid-column:1/-1}
+nav{display:flex;margin:0}
 nav a{flex:1;padding:8px;font-size:13px;gap:6px}
 nav svg,footer,.section-title,.head{display:none}
 .client{flex:none;margin:0;padding:7px}
@@ -143,8 +143,6 @@ time{padding-left:19px}
 [data-theme="Nocturno"] article.unread i{background:var(--blue)}
 @media(max-width:760px){#theme{margin:0;justify-content:flex-end}#theme select{flex:0 1 130px}}
 .registration select{display:block;width:100%;padding:10px;border:1px solid var(--line);background:inherit;color:inherit;font:inherit;margin-top:5px;border-radius:7px}
-aside{overflow-y:auto}
-.clients{flex-shrink:1}
 footer{justify-content:space-between}
 .pager a{padding:6px}
 .read{overflow-wrap:anywhere}
@@ -213,15 +211,26 @@ body.reader { display:block; overflow:auto; height:auto }
 @media(max-width:760px){.hub-list .archived{align-items:flex-start;flex-direction:column;gap:6px}.hub-list .archived time{white-space:normal}}
 
 aside{border-right:1px solid #ffffff20;gap:5px}
-aside nav a,aside .add{border:1px solid #ffffff1c;background-color:#ffffff08;border-radius:12px}
+aside .global-nav a{border:0;border-radius:8px;margin-bottom:0}
+aside nav[aria-label="Bandejas"] a{background:#ffffff0b;border-radius:9px}
+aside .add{border:1px solid #ffffff25;background-color:#ffffff08;border-radius:9px;padding:8px 10px}
 aside nav a.active{background:var(--accent,#285fdb);border-color:transparent}
 aside nav a:not(.active):hover,aside .add:hover{background:#ffffff20;color:white}
-aside .client{border:1px solid #ffffff14;background:#ffffff09;border-radius:12px;min-height:54px;margin:0 3px 6px 0}
-aside .client:hover,aside .client.chosen{background:#ffffff1b;border-color:#ffffff3d}
-aside .client.chosen{box-shadow:inset 3px 0 #9dc7ff}
+.sidebar-clients{border-block:1px solid #ffffff22;margin:6px 0;padding:9px 0}
+.sidebar-heading{display:flex;align-items:center;justify-content:space-between;margin:0 3px 7px}
+.sidebar-heading .section-title{display:block;margin:0}
+.sidebar-heading>span{font-size:12px;color:#dce6f7;background:#ffffff19;border-radius:20px;padding:0 7px}
+.sidebar-clients .search{padding:7px 10px;border-radius:8px}
+aside .client{border:1px solid transparent;border-radius:9px;min-height:42px;margin:0;padding:5px 7px;gap:8px}
+aside .client:hover,aside .client.chosen{background:#ffffff1a}
+aside .client.chosen{border-color:#ffffff38}
 .client-info{flex:1}
 .client strong{max-width:none}
-aside .clients{scrollbar-width:thin;scrollbar-color:#ffffff50 transparent}
+.client-pages{display:grid;grid-template-columns:30px 1fr 30px;align-items:center;text-align:center;gap:6px;margin-top:6px;color:#cfddf0;font-size:12px}
+.client-pages button{width:30px;height:30px;padding:0;border-color:#ffffff29;color:inherit}
+.client-pages button:not(:disabled):hover{background:#ffffff22;color:white}
+.client-pages svg{width:14px;height:14px}
+#client-prev svg{transform:rotate(180deg)}
 .directory-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .directory-head p{margin:5px 0 0}
 .directory-button{display:inline-flex;border:1px solid transparent;border-radius:8px;padding:9px 13px;font-size:14px;font-weight:600}
@@ -242,7 +251,7 @@ aside .clients{scrollbar-width:thin;scrollbar-color:#ffffff50 transparent}
 .credential-form input{display:block;width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:5px}
 .credential-form .note,.credential-form .actions{grid-column:1/-1}
 @media(max-width:1100px){.directory-row{grid-template-columns:minmax(0,1fr) auto}.directory-actions{grid-column:1/-1;justify-content:flex-start}}
-@media(max-width:760px){.global-nav{display:flex;flex-wrap:wrap}.global-nav a{flex:1 1 auto;justify-content:center;white-space:nowrap}.client strong{max-width:170px}.credential-form{grid-template-columns:minmax(0,1fr)}.directory-row,.directory-import{padding:12px}.directory-button{font-size:12px}}
+@media(max-width:760px){.global-nav{display:flex;flex-wrap:wrap}.global-nav a{flex:1 1 auto;justify-content:center;white-space:nowrap}.credential-form{grid-template-columns:minmax(0,1fr)}.directory-row,.directory-import{padding:12px}.directory-button{font-size:12px}}
 .mail-detail .archived { flex-wrap:wrap; padding:14px 0 }
 .mail-detail .actions { display:flex; gap:18px }
 .import-mail { margin-bottom:20px }

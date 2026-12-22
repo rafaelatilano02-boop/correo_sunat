@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Signum SOL · {{ request()->routeIs('clientes.editar') ? 'Editar cliente' : ($alta?'Registro':ucfirst($bandeja)) }}</title>
-<link rel="stylesheet" href="/panel.css?v=clientes">
-<script src="/panel.js?v=clientes" defer></script>
+<link rel="stylesheet" href="/panel.css?v=lateral">
+<script src="/panel.js?v=lateral" defer></script>
 </head>
 <body>
 @include('simbolos')
 <aside>
 <div class="brand"><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mail"/></svg></span>Signum SOL</div>
-<nav class="global-nav"><a href="/panel">Resumen</a><a href="/todos">Todos los correos</a><a href="/clientes">Clientes</a></nav>
+<nav class="global-nav" aria-label="Navegación principal"><a href="/panel">Resumen</a><a href="/todos">Todos los correos</a><a href="/clientes">Directorio</a></nav>
 @if($cliente)
 <div class="section-title">Bandejas</div>
-<nav>
+<nav aria-label="Bandejas">
 @foreach(['notificaciones','mensajes'] as $tipo)
 <a class="{{ !$config && !$alta && $tipo===$bandeja?'active':'' }}" href="/?cliente={{ $cliente->id }}&bandeja={{ $tipo }}">
 @if($loop->first) <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inbox"/></svg> @else <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mail"/></svg> @endif
@@ -21,17 +21,26 @@
 @endforeach
 </nav>
 @endif
-<div class="section-title">Clientes · {{ count($clientes) }}</div>
+<div class="sidebar-clients">
+<div class="sidebar-heading"><h2 class="section-title">Clientes</h2><span>{{ count($clientes) }}</span></div>
+@if($clientes->isNotEmpty())
 <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#search"/></svg><input type="search" placeholder="Nombre o RUC" aria-label="Buscar cliente" id="clients"></label>
-<div class="clients">
+<div class="clients" id="sidebar-client-list">
 @foreach($clientes as $c)
-<a class="client {{ !$config && !$alta && $cliente->id===$c->id?'chosen':'' }}" href="/?cliente={{ $c->id }}&bandeja={{ $bandeja }}">
+<a class="client {{ !$config && !$alta && $cliente?->id===$c->id?'chosen':'' }}" @if(!$config && !$alta && $cliente?->id===$c->id) aria-current="true" @endif href="/?cliente={{ $c->id }}&bandeja={{ $bandeja }}">
 <span class="avatar">{{ mb_strtoupper(mb_substr($c->nombre,0,2)) }}</span>
 <span class="client-info"><strong>{{ $c->nombre }}</strong><small>{{ $c->ruc }}</small></span>
 @if($c->pendientes)<b class="client-pending" title="Sin leer en ambas bandejas">{{ $c->pendientes }}</b>@endif
 </a>
 @endforeach
 <small id="no-client" hidden>Sin clientes coincidentes</small>
+</div>
+<div class="client-pages" hidden>
+    <button type="button" id="client-prev" aria-label="Página anterior de clientes" aria-controls="sidebar-client-list"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#next"/></svg></button>
+    <span id="client-page" aria-live="polite"></span>
+    <button type="button" id="client-next" aria-label="Página siguiente de clientes" aria-controls="sidebar-client-list"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#next"/></svg></button>
+</div>
+@endif
 </div>
 @if(auth()->user()->admin)
 <a class="add" href="{{ route('clientes.nuevo', ['cliente'=>$cliente?->id,'bandeja'=>$bandeja]) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plus"/></svg> Registrar cliente</a>
