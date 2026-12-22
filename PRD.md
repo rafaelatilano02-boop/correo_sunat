@@ -4,7 +4,11 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
-- En la sesión visual autorizada del VPS, SUNAT mostró «Método de Autenticación». Tras elegir la opción oficial sin código, el usuario observó que el menú no avanzó y el comando terminó con código 4. La espera asistida buscaba el enlace solo en la página principal; ahora lo busca también en marcos y ventanas confiables. La prueba con un menú dentro de un iframe es simulada. Falta actualizar el VPS y confirmar el resultado real de este cambio.
+- Evidencia visual autorizada reciente en Contabo: el cliente 2 terminó con `verificacion_pendiente` tras 180 segundos sin detectar el menú y mostró una página de retorno de SUNAT en blanco. Los clientes 1 y 3 completaron revisiones. En una sesión del cliente 1, el usuario cerró el cuadro de traducción nativo de Chromium y pulsó «Buzón»; la revisión terminó correctamente. El worker desactiva ahora la función de traducción de Chromium para evitar ese cuadro. Falta validar el cambio en el VPS; la observación no demuestra que la traducción causara la página de retorno en blanco.
+
+- El worker conserva como entrada `MenuInternet.htm`, que redirige al endpoint de autenticación de `api-seguridad.sunat.gob.pe`. La raíz de ese host muestra «Bienvenidos a SUNAT» y no es el formulario de acceso. No fijar una URL capturada que incluya `state` o `code` de autorización.
+
+- En una sesión visual autorizada anterior, SUNAT mostró «Método de Autenticación» y el comando terminó con código 4. La espera asistida se cambió para buscar el menú en marcos y ventanas confiables. Después de actualizar el VPS, dos revisiones visuales de cuentas autorizadas terminaron correctamente; otra cuenta informó `verificacion_pendiente` y una página de retorno vacía, descritas arriba. La prueba automatizada del cambio usa páginas ficticias.
 
 - Se preparó un visor temporal de Chromium mediante Xvfb, x11vnc y noVNC dentro de un servicio Docker con perfil `diagnostico`. Solo se publica en loopback del VPS y se abre mediante túnel SSH. El usuario construyó la imagen en Linux, comprobó el visor HTTP y observó una sesión autorizada. El servicio se apaga al terminar el diagnóstico.
 

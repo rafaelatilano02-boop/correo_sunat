@@ -1,6 +1,6 @@
 # Signum SOL Web · uso local con SUNAT
 
-La revisión visual temporal del VPS mostró que, tras la elección del método de autenticación en SUNAT, el proceso se detenía antes de pulsar el buzón. Se corrigió la espera asistida para reconocer el menú en un marco de SUNAT. El caso se probó con una página ficticia; la corrección aún requiere validación real en el VPS.
+La espera asistida reconoce el menú en marcos confiables de SUNAT. En Contabo, una revisión visual del cliente 2 terminó con `verificacion_pendiente` tras 180 segundos y el visor mostró una página de retorno de SUNAT en blanco; los clientes 1 y 3 completaron una revisión. En una sesión del cliente 1, el usuario cerró el cuadro nativo de traducción de Chromium y pulsó el botón oficial «Buzón», tras lo que la revisión completó. El worker ahora desactiva la traducción nativa de Chromium para evitar ese cuadro. Falta validar este cambio en el VPS. No confirma la causa de la página de retorno en blanco.
 
 ## Resumen y bandeja unificada
 

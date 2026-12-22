@@ -119,7 +119,8 @@ class BaseProvider:
         self.timeout = number("TIMEOUT_MS", 30000)
         with sync_playwright() as pw:
             headless = not options.assisted and flag("HEADLESS", True)
-            browser = pw.chromium.launch(headless=headless, channel="chromium" if headless else None)
+            browser = pw.chromium.launch(headless=headless, channel="chromium" if headless else None,
+                args=["--disable-features=Translate"])
             try:
                 ctx = browser.new_context(accept_downloads=True, viewport={"width":1366,"height":820},
                     user_agent=f"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{browser.version} Safari/537.36")
