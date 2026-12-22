@@ -12,6 +12,34 @@ import panel
 
 class PanelTest(TestCase):
     @patch("src.scraper.base_provider.pause")
+    def test_menu_normal_reintenta_solo_si_no_hubo_solicitud(self, pause):
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            for con_solicitud in (False, True):
+                with self.subTest(con_solicitud=con_solicitud):
+                    page = browser.new_page()
+                    accion = "fetch('/carga')" if con_solicitud else ""
+                    html = f"""<a id="aOpcionBuzon" href="#" onclick="
+                        window.clics = (window.clics || 0) + 1;
+                        if (clics === 1) {{ {accion}; }}
+                        else {{ document.body.innerHTML = '<ul id=listaMensajes>Sin registros</ul>'; }}
+                        return false;">Buzón Electrónico</a>"""
+                    page.route('**/*', lambda r: r.fulfill(content_type='text/html', body=html))
+                    page.goto('https://e-menu.sunat.gob.pe/')
+                    sol = Sunat()
+                    sol.timeout = 700
+                    sol.espera_menu_estable = .25
+                    sol.estabilizar_menu_normal = True
+                    if con_solicitud:
+                        with self.assertRaisesRegex(PortalError, 'buzon_no_cargado:datos_sin_iframe'):
+                            sol.find(page)
+                    else:
+                        self.assertIsNone(sol.find(page)[1])
+                    self.assertEqual(page.evaluate('window.clics'), 1 if con_solicitud else 2)
+                    page.close()
+            browser.close()
+
+    @patch("src.scraper.base_provider.pause")
     def test_abre_buzon_visible_despues_de_una_copia_oculta(self, pause):
         with sync_playwright() as p:
             browser = p.chromium.launch()

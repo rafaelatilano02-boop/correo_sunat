@@ -6,7 +6,9 @@ En **Última revisión**, `formulario_sol_incompleto` indica que falló la carga
 
 En modo asistido, Signum pulsa **Continuar sin código** si SUNAT ofrece esa opción en su pantalla de método de autenticación. Completa los otros avisos que aparezcan en el visor. Signum espera a que el menú lleve dos segundos visible y sin avisos antes de pulsar **Buzón Electrónico**.
 
-En Contabo, **Sincronizar con visor** ejecuta la sincronización normal en una ventana visible. El botón aparece para administradores cuando el visor está activo. Conserva abierto el túnel SSH y usa **Abrir visor noVNC** para ver la ventana mientras avanza la revisión. Consulta la [guía del visor](../deploy/CONTABO.md#visor-temporal-del-acceso-sunat).
+En Contabo, **Sincronizar con visor** ejecuta el flujo asistido de `signum:ver-acceso`. El botón aparece para administradores cuando el visor está activo. Conserva abierto el túnel SSH y usa **Abrir visor noVNC** para ver la ventana y atender los avisos mientras avanza la revisión. Consulta la [guía del visor](../deploy/CONTABO.md#visor-temporal-del-acceso-sunat).
+
+**Sincronizar** espera dos segundos con el menú visible y sin avisos antes de pulsar **Buzón Electrónico**. Si el primer clic no genera solicitudes de SUNAT y sigue visible el mismo menú sin bandeja, Signum puede repetir el clic una vez después del tiempo normal de espera. El reintento se limita al menú y ocurre dentro de la misma sesión.
 
 Si «Sincronizar con visor» termina con `error_navegador` y noVNC estuvo blanco durante el proceso, revisar la última línea de `web/storage/logs/navegador_worker.log` dentro del contenedor web. El registro guarda solo tipo de excepción, ubicación en el código y una categoría fija para algunos fallos de Chromium; no contiene mensajes de Playwright, URLs ni datos de la cuenta. La pantalla blanca después de terminar una revisión es normal porque Chromium se cierra.
 Desde la siguiente actualización, la ubicación del registro prioriza una línea del código Signum si Playwright añade frames internos. La línea anterior `zones.py:58` solo indicó una espera agotada dentro de Playwright.

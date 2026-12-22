@@ -45,6 +45,7 @@ class Visor(unittest.TestCase):
 
 def login_simulado(self, page, cliente):
     assert os.environ['DISPLAY'] == ':99'
+    assert self.modo_asistido
     page.goto('chrome://version')
     assert '--headless' not in page.locator('#command_line').inner_text()
     page.goto('chrome://policy')

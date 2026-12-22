@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- En Contabo, el usuario confirmó que apareció la página ficticia en noVNC y que el comando asistido completó una revisión que el botón web con visor había terminado con `buzon_no_cargado:pantalla_aviso`. El botón pasa al flujo asistido. El worker web normal espera dos segundos de menú estable y puede repetir una vez el clic si sigue en el mismo menú y no se observó ninguna solicitud posterior. La validación de ambas rutas actualizadas con SUNAT real queda pendiente.
+
 - En Contabo, noVNC respondió HTTP 200, pero websockify registró `Connection refused` al conectar al puerto interno 5900. El visor ahora inicia x11vnc con `-noshm`, coherente con MIT-SHM desactivado en Xvfb, y espera su arranque antes de iniciar websockify. Queda comprobar la conexión VNC y la página ficticia en Contabo.
 
 - La prueba ficticia con Chromium visible desde `web` abrió una ventana, pero noVNC solo mostró blanco incluso con fondo negro y texto grande. Esto aísla el problema visual del acceso SOL. `web` y `visual` comparten el socket X11, pero no el espacio de memoria IPC; Xvfb ahora anuncia la extensión MIT-SHM desactivada para forzar el dibujo por el protocolo X11. Es una hipótesis técnica sustentada por el montaje y la prueba visual; falta reconstruir el visor en Contabo y repetir la página ficticia antes de otra sincronización real. Docker local no estaba disponible para ensayar el cambio.

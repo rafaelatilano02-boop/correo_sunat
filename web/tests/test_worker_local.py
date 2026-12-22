@@ -159,4 +159,10 @@ echo $worker->run();
                     self.assertEqual(sunat_local.ejecutar(payload), 0)
                     self.assertEqual(conn.execute('SELECT estado,motivo FROM revisiones ORDER BY id DESC LIMIT 1').fetchone(),
                                      ('ok', None))
+                with patch.object(Sunat, 'fetch_notifications', return_value=[]) as revisar:
+                    for visor in (False, True):
+                        self.assertEqual(sunat_local.ejecutar(dict(payload, visor=visor)), 0)
+                        opciones = revisar.call_args.args[1]
+                        self.assertEqual((opciones.assisted, opciones.visible), (visor, visor))
+                        self.assertEqual(opciones.reintentar_menu, not visor)
                 conn.close()

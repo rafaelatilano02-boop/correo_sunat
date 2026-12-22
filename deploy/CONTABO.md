@@ -67,7 +67,7 @@ docker compose --env-file /root/signum-sol.env -f deploy/compose.prod.yaml --pro
 docker compose --env-file /root/signum-sol.env -f deploy/compose.prod.yaml --profile diagnostico up -d --force-recreate --no-deps visual
 ```
 
-En una terminal PowerShell de la PC, mantener abierto `ssh -N -L 6080:127.0.0.1:6080 root@89.116.28.143`. Entrar al panel como administrador y pulsar **Sincronizar con visor** en la bandeja del cliente. El progreso ofrece **Abrir visor noVNC**. Este botón ejecuta el flujo normal en una ventana visible. Solo se permite una revisión en el visor a la vez.
+En una terminal PowerShell de la PC, mantener abierto `ssh -N -L 6080:127.0.0.1:6080 root@89.116.28.143`. Entrar al panel como administrador y pulsar **Sincronizar con visor** en la bandeja del cliente. El progreso ofrece **Abrir visor noVNC**. El botón ejecuta el flujo asistido de `signum:ver-acceso`. Solo se permite una revisión en el visor a la vez.
 
 Para usar el modo asistido desde una sesión SSH, ejecutar el comando siguiente con el ID interno del cliente. El administrador configurado en `SIGNUM_VPS_ADMIN_ID` debe existir y estar activo.
 

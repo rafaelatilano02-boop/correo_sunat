@@ -256,7 +256,9 @@ def ejecutar(payload):
                 except Timeout:
                     return 15
             stack.enter_context(FileLock(locks / f"sunat_{row['ruc']}.lock", timeout=0))
-            opts = Options(False, {}, assisted=payload["assisted"], visible=visor)
+            asistida = payload["assisted"] or visor
+            opts = Options(False, {}, assisted=asistida, visible=visor,
+                           reintentar_menu=not asistida and documento is None)
             if documento is not None:
                 from web.detalle import importar, guardar_detalle
                 try:

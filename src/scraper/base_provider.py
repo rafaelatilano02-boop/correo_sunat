@@ -26,6 +26,7 @@ class Options:
     on_row: Callable[[Frame, Locator, Row], None] | None = None
     progress: Callable[[str, int, int], None] | None = None
     visible: bool = False
+    reintentar_menu: bool = False
 
 def pause() -> None:
     time.sleep(random.uniform(0.8, 2.2))
@@ -127,6 +128,7 @@ class BaseProvider:
     def fetch_notifications(self, contribuyente: Row, options: Options) -> list[Row]:
         self.timeout = number("TIMEOUT_MS", 30000)
         self.modo_asistido = options.assisted
+        self.estabilizar_menu_normal = self.entity == "sunat" and options.reintentar_menu
         with sync_playwright() as pw:
             headless = not (options.assisted or options.visible) and flag("HEADLESS", True)
             browser = pw.chromium.launch(headless=headless, channel="chromium" if headless or options.visible else None,
@@ -340,8 +342,13 @@ class BaseProvider:
         pending_error = "listado_no_confirmado"
         login_seen = False
         menu_seen = False
+        menu_normal = getattr(self, "estabilizar_menu_normal", False)
+        candidato_menu = None
+        menu_desde = 0.0
+        reintentar_desde = None
         ultima_pantalla = "sin_marco_sunat"
         while time.monotonic() < deadline:
+            menu_presente = False
             if self.entity == "sunat" and not login and previous is None and not opened:
                 self.recuperar_menu_sol(page)
             # Inspeccionar también ventanas nuevas y frames anidados del portal.
@@ -448,13 +455,32 @@ class BaseProvider:
                                         return frame, None
                                     if body.locator("tr:has(td:nth-child(2))").count():
                                         return frame, table
-                        if not opened and previous is None:
+                        reintentar = (reintentar_desde is not None
+                                      and time.monotonic() >= reintentar_desde
+                                      and not self.solicitudes_buzon)
+                        if previous is None and (not opened or reintentar):
                             link = visible(frame, self.menu)
                             if link:
                                 menu_seen = True
-                                if self.entity == "sunat":
+                                if menu_normal and self.aviso_sol_visible(tab):
+                                    candidato_menu = None
+                                    continue
+                                if reintentar:
+                                    if frame != candidato_menu or self.estado_buzon(page) != "sin_iframe":
+                                        continue
+                                    reintentar_desde = None
+                                elif menu_normal:
+                                    menu_presente = True
+                                    ahora = time.monotonic()
+                                    if candidato_menu != frame:
+                                        candidato_menu, menu_desde = frame, ahora
+                                    if ahora - menu_desde < self.espera_menu_estable:
+                                        continue
+                                if self.entity == "sunat" and not opened:
                                     self.observar_carga_buzon(page)
                                 link.click(timeout=3000)
+                                if menu_normal and not opened:
+                                    reintentar_desde = time.monotonic() + self.timeout / 1000
                                 opened = True
                                 # La aplicación del buzón puede tardar más que el menú en el VPS.
                                 deadline = max(deadline, time.monotonic() + 2 * self.timeout / 1000)
@@ -464,6 +490,8 @@ class BaseProvider:
                         continue  # El portal puede reemplazar el frame durante la carga.
             if self.entity == "sunat" and not login and previous is None:
                 ultima_pantalla = pantalla
+            if not opened and not menu_presente:
+                candidato_menu = None
             time.sleep(.25)
         if login:
             raise PortalError("login_no_encontrado")
