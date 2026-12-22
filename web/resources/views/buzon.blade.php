@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Signum SOL · {{ request()->routeIs('clientes.editar') ? 'Editar cliente' : ($alta?'Registro':ucfirst($bandeja)) }}</title>
-<link rel="stylesheet" href="/panel.css">
-<script src="/panel.js?v=visor" defer></script>
+<link rel="stylesheet" href="/panel.css?v=clientes">
+<script src="/panel.js?v=clientes" defer></script>
 </head>
 <body>
 @include('simbolos')
 <aside>
 <div class="brand"><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mail"/></svg></span>Signum SOL</div>
-<nav class="global-nav"><a href="/panel">Resumen</a><a href="/todos">Todos los correos</a></nav>
+<nav class="global-nav"><a href="/panel">Resumen</a><a href="/todos">Todos los correos</a><a href="/clientes">Clientes</a></nav>
 @if($cliente)
 <div class="section-title">Bandejas</div>
 <nav>
@@ -63,10 +63,28 @@
 <p>Desactivar bloquea las sesiones abiertas. Al reactivar, el trabajador deberá iniciar sesión de nuevo y recuperará las asignaciones que conserve.</p>
 <div class="card">
 @forelse($trabajadores as $t)
+<div class="team-row">
 <div class="archived"><div><strong>{{ $t->name }}</strong><small>{{ $t->email }} · {{ $t->activo ? 'Activo' : 'Inactivo' }}</small></div>
+<div class="actions">
 <form method="post" action="/trabajadores/{{ $t->id }}">@csrf @method('PATCH')
-<button class="{{ $t->activo ? 'danger' : 'primary' }}" name="activo" value="{{ $t->activo ? 0 : 1 }}">{{ $t->activo ? 'Desactivar' : 'Reactivar' }}</button>
-</form></div>
+<button class="assisted" name="activo" value="{{ $t->activo ? 0 : 1 }}">{{ $t->activo ? 'Desactivar' : 'Reactivar' }}</button>
+</form>
+<form method="post" action="/trabajadores/{{ $t->id }}" data-confirm="¿Eliminar el acceso y las asignaciones de este trabajador? Se conservará su historial de lecturas.">@csrf @method('DELETE')
+<button class="danger">Eliminar</button>
+</form></div></div>
+@php
+    $erroresEdicion = $errors->getBag('trabajador'.$t->id);
+@endphp
+<details class="team-edit" @if($erroresEdicion->any()) open @endif>
+<summary>Editar credenciales</summary>
+<form method="post" action="/trabajadores/{{ $t->id }}/credenciales" class="credential-form">@csrf @method('PATCH')
+@if($erroresEdicion->any())<p class="note warn" role="alert">{{ $erroresEdicion->first() }}</p>@endif
+<label>Nombre<input name="name" required maxlength="150" value="{{ $erroresEdicion->any() ? old('name') : $t->name }}"></label>
+<label>Correo de acceso<input type="email" name="email" required maxlength="255" value="{{ $erroresEdicion->any() ? old('email') : $t->email }}"></label>
+<label>Nueva contraseña (opcional)<input type="password" name="password" autocomplete="new-password" minlength="12" maxlength="72"></label>
+<label>Confirmar nueva contraseña<input type="password" name="password_confirmation" autocomplete="new-password" minlength="12" maxlength="72"></label>
+<div class="actions"><button class="primary">Guardar cambios</button></div>
+</form></details></div>
 @empty<p>Aún no hay trabajadores.</p>@endforelse
 </div>
 <details class="registration" @if($errors->any()) open @endif>

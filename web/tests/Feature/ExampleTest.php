@@ -132,6 +132,15 @@ class ExampleTest extends TestCase
             $this->assertNotSame($token, $nuevo);
             $this->assertStringStartsWith('v1:', $nuevo);
             $this->get('/clientes/editar?cliente=1')->assertSee('Credenciales SOL')->assertDontSee('solo-prueba')->assertDontSee($nuevo);
+            $csv = \Illuminate\Http\UploadedFile::fake()->createWithContent('clientes.csv',
+                "ruc;razon_social;usuario_sol;clave_sol\n00000000098;Cliente importado;demo;\"clave;de prueba\"\n");
+            $this->post('/clientes/importar', ['_token'=>session()->token(),'archivo'=>$csv])->assertRedirect('/clientes')->assertSessionHasNoErrors();
+            $guardado = DB::table('clientes')->where('ruc', '00000000098')->value('clave_sol_enc');
+            $this->assertStringStartsWith('v1:', $guardado);
+            $bytes = base64_decode(substr($guardado, 3));
+            $this->assertSame('clave;de prueba', openssl_decrypt(substr($bytes,12,-16),'aes-256-gcm',$key,
+                OPENSSL_RAW_DATA,substr($bytes,0,12),substr($bytes,-16),'00000000098'));
+            $this->get('/clientes')->assertSee('Cliente importado')->assertDontSee($guardado)->assertDontSee('clave;de prueba');
         } finally {
             unlink($file);
             rmdir($dir);

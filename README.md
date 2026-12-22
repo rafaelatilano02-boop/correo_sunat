@@ -18,6 +18,8 @@ En la web, [Sincronizar todos](web/README.md#sincronizar-clientes) permite elegi
 
 El [resumen](web/README.md#resumen-y-bandeja-unificada) muestra pendientes e incidencias recientes. **Todos los correos** combina ambas bandejas de los clientes visibles para cada usuario.
 
+Abre **Clientes** para buscar por nombre o RUC y gestionar cada cuenta desde su fila. El administrador puede [importar varios clientes desde una plantilla CSV](web/README.md#directorio-e-importación-de-clientes) y editar o eliminar accesos desde **Configuración**.
+
 ### Retomar la web en otra PC
 
 La web permite filtrar con una fila de etiquetas de colores importadas de SUNAT y marcar toda una bandeja como leída para el equipo. Consulta [etiquetas y lectura compartida](web/README.md#etiquetas-y-lectura-compartida) antes de usar la acción masiva, que también afecta a documentos fuera del filtro.

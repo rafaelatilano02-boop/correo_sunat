@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 :root{font:15px/1.45 "Segoe UI",Arial,sans-serif;color:#172945;background:#f5f7fb;--line:#e1e7f0;--blue:#2459d3;--muted:#566b87}
-body{margin:0;display:grid;grid-template-columns:264px minmax(0,1fr)}
+body{margin:0;display:grid;grid-template-columns:300px minmax(0,1fr)}
 [hidden],.symbols{display:none!important}
 svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
 a{color:inherit;text-decoration:none}
@@ -93,7 +93,7 @@ time,.read,.read-form button{font-size:13px}
 .registration input{display:block;width:100%;padding:10px 12px;border:1px solid #ced9e8;border-radius:7px;margin-top:5px;font-weight:400}
 .registration .actions{gap:20px}
 @media(max-width:990px){
-body{grid-template-columns:225px minmax(0,1fr)}
+body{grid-template-columns:252px minmax(0,1fr)}
 .head,article{grid-template-columns:minmax(0,1fr) 115px 114px;gap:9px}
 .toolbar .search{max-width:none}
 }
@@ -211,6 +211,38 @@ body.reader { display:block; overflow:auto; height:auto }
 .global-nav a{padding:8px 10px;border-radius:8px;font-size:13px}
 .global-nav a:hover{background:var(--soft,#eaf0ff);color:var(--blue)}
 @media(max-width:760px){.hub-list .archived{align-items:flex-start;flex-direction:column;gap:6px}.hub-list .archived time{white-space:normal}}
+
+aside{border-right:1px solid #ffffff20;gap:5px}
+aside nav a,aside .add{border:1px solid #ffffff1c;background-color:#ffffff08;border-radius:12px}
+aside nav a.active{background:var(--accent,#285fdb);border-color:transparent}
+aside nav a:not(.active):hover,aside .add:hover{background:#ffffff20;color:white}
+aside .client{border:1px solid #ffffff14;background:#ffffff09;border-radius:12px;min-height:54px;margin:0 3px 6px 0}
+aside .client:hover,aside .client.chosen{background:#ffffff1b;border-color:#ffffff3d}
+aside .client.chosen{box-shadow:inset 3px 0 #9dc7ff}
+.client-info{flex:1}
+.client strong{max-width:none}
+aside .clients{scrollbar-width:thin;scrollbar-color:#ffffff50 transparent}
+.directory-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.directory-head p{margin:5px 0 0}
+.directory-button{display:inline-flex;border:1px solid transparent;border-radius:8px;padding:9px 13px;font-size:14px;font-weight:600}
+.directory-button.assisted{border-color:var(--line)}
+.directory-button:hover{filter:brightness(.92)}
+.directory-import{padding:16px 20px;margin-bottom:18px}
+.directory-import summary,.team-edit summary{cursor:pointer;font-weight:650;color:var(--blue)}
+.directory-import input[type=file]{max-width:100%}
+.directory-row{display:grid;grid-template-columns:minmax(190px,1fr) auto minmax(0,auto);gap:14px;align-items:center;padding:13px 20px;border-top:1px solid var(--line)}
+.directory-row .account:hover strong{color:var(--blue);text-decoration:underline}
+.directory-count{white-space:nowrap;font-size:13px}
+.directory-actions{justify-content:flex-end}
+.directory-notify{display:block;padding:0 20px 12px;color:var(--muted)}
+.team-row+.team-row{border-top:1px solid var(--line)}
+.team-row .archived{border:0;gap:12px;flex-wrap:wrap}
+.team-edit{margin:0 20px 14px}
+.credential-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.credential-form input{display:block;width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:5px}
+.credential-form .note,.credential-form .actions{grid-column:1/-1}
+@media(max-width:1100px){.directory-row{grid-template-columns:minmax(0,1fr) auto}.directory-actions{grid-column:1/-1;justify-content:flex-start}}
+@media(max-width:760px){.global-nav{display:flex;flex-wrap:wrap}.global-nav a{flex:1 1 auto;justify-content:center;white-space:nowrap}.client strong{max-width:170px}.credential-form{grid-template-columns:minmax(0,1fr)}.directory-row,.directory-import{padding:12px}.directory-button{font-size:12px}}
 .mail-detail .archived { flex-wrap:wrap; padding:14px 0 }
 .mail-detail .actions { display:flex; gap:18px }
 .import-mail { margin-bottom:20px }

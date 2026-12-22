@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 class BuzonController extends Controller
@@ -43,7 +45,7 @@ class BuzonController extends Controller
             ->when($request->query('filtro')==='pendientes',fn($q)=>$q->whereNull('documentos.leido_at'))
             ->when($request->query('filtro')==='adjuntos',fn($q)=>$q->where('documentos.adjunto',true))
             ->when(in_array($request->query('bandeja'),['mensajes','notificaciones'],true),fn($q)=>$q->where('documentos.bandeja',$request->query('bandeja')))
-            ->orderByRaw('documentos.leido_at IS NULL DESC')->orderByDesc('documentos.fecha')
+            ->orderByDesc('documentos.fecha')
             ->orderByDesc('documentos.id')->paginate(30)->withQueryString();
         return response()->view('hub',['tipo'=>'todos','filas'=>$filas,'pendientes'=>(clone $filas)->total()])
             ->header('Cache-Control', 'private, no-store');
@@ -55,6 +57,96 @@ class BuzonController extends Controller
         return DB::table('clientes')->whereNull('archivado_at')->when(!$user->admin, fn ($q) =>
             $q->whereIn('id', DB::table('asignaciones')->select('cliente_id')->where('user_id', $user->id))
         );
+    }
+
+    public function directorio(Request $request)
+    {
+        $request->validate(['q'=>'nullable|string|max:150']);
+        $sunat = $request->user()->admin && SunatController::habilitado();
+        $clientes = $this->clientes($request)->select('clientes.id', 'clientes.nombre', 'clientes.ruc')
+            ->selectSub(DB::table('documentos')->selectRaw('count(*)')->whereColumn('cliente_id', 'clientes.id')
+                ->whereNull('leido_at'), 'pendientes')
+            ->selectRaw("CASE WHEN usuario_sol <> '' AND clave_sol_enc <> '' THEN 1 ELSE 0 END AS sincronizable")
+            ->when($request->filled('q'), function ($consulta) use ($request) {
+                $texto = '%'.$request->query('q').'%';
+                $consulta->where(fn ($q) => $q->where('nombre', 'like', $texto)->orWhere('ruc', 'like', $texto));
+            })->orderBy('nombre')->orderBy('id')->get();
+        $visor = $sunat && SunatController::visorDisponible();
+
+        return response()->view('hub', ['tipo'=>'clientes','clientes'=>$clientes,'sunat'=>$sunat,'visor'=>$visor])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function plantilla(Request $request)
+    {
+        abort_unless($request->user()->admin, 403);
+        return response("\xEF\xBB\xBFruc;razon_social;usuario_sol;clave_sol\r\n", 200, [
+            'Content-Type'=>'text/csv; charset=UTF-8',
+            'Content-Disposition'=>'attachment; filename="signum-clientes.csv"',
+            'Cache-Control'=>'private, no-store',
+        ]);
+    }
+
+    public function importarClientes(Request $request)
+    {
+        abort_unless($request->user()->admin, 403);
+        $request->validate(['archivo'=>'required|file|max:512|extensions:csv']);
+        $real = SunatController::habilitado();
+        $volver = redirect()->route('clientes.lista');
+        $archivo = fopen($request->file('archivo')->getPathname(), 'r');
+        if ($archivo === false) {
+            return $volver->withErrors(['archivo'=>'No se pudo leer el archivo.']);
+        }
+        $filas = [];
+        try {
+            $cabecera = preg_replace('/^\xEF\xBB\xBF/', '', fgets($archivo) ?: '');
+            $separador = str_contains($cabecera, ';') ? ';' : ',';
+            if (str_getcsv(rtrim($cabecera, "\r\n"), $separador, '"', '') !== ['ruc','razon_social','usuario_sol','clave_sol']) {
+                return $volver->withErrors(['archivo'=>'Usa la plantilla CSV y conserva los encabezados.']);
+            }
+            $numero = 1;
+            while (($celdas = fgetcsv($archivo, 0, $separador, '"', '')) !== false) {
+                $numero++;
+                if ($celdas === [null]) {
+                    continue;
+                }
+                if (count($filas) >= 500) {
+                    return $volver->withErrors(['archivo'=>'Puedes importar hasta 500 clientes por archivo.']);
+                }
+                if (count($celdas) !== 4 || !mb_check_encoding($celdas, 'UTF-8')) {
+                    return $volver->withErrors(['archivo'=>"Registro CSV {$numero}: revisa las cuatro columnas y guarda como CSV UTF-8."]);
+                }
+                [$ruc, $nombre, $usuario, $clave] = $celdas;
+                $datos = ['ruc'=>trim($ruc), 'nombre'=>trim($nombre), 'usuario'=>trim($usuario), 'password'=>$clave];
+                $validacion = Validator::make($datos, [
+                    'ruc'=>['required','regex:/^[0-9]{11}$/'], 'nombre'=>'max:200',
+                    'usuario'=>$real ? 'required|string|max:60' : 'prohibited',
+                    'password'=>$real ? 'required|string|max:256' : 'prohibited',
+                ]);
+                if ($validacion->fails()) {
+                    return $volver->withErrors(['archivo'=>"Registro CSV {$numero}: revisa el RUC, la razón social y los campos SOL."]);
+                }
+                if (isset($filas[$datos['ruc']])) {
+                    return $volver->withErrors(['archivo'=>"Registro CSV {$numero}: el RUC está repetido en el archivo."]);
+                }
+                $filas[$datos['ruc']] = $datos;
+            }
+        } finally {
+            fclose($archivo);
+        }
+        if (!$filas) {
+            return $volver->withErrors(['archivo'=>'La plantilla no contiene clientes.']);
+        }
+        try {
+            DB::transaction(function () use ($request, $real, $filas) {
+                foreach ($filas as $datos) {
+                    $this->crearCliente($request, $datos, $real);
+                }
+            });
+        } catch (UniqueConstraintViolationException) {
+            return $volver->withErrors(['archivo'=>'Uno de los RUC del archivo ya está registrado. Revisa también los clientes archivados.']);
+        }
+        return $volver->with('estado', count($filas).' clientes importados.');
     }
 
     private function documento(Request $request, int $id): object
@@ -147,7 +239,7 @@ class BuzonController extends Controller
         $horarioDiario = $horarioDisponible ? DB::table('programacion_diaria')->where('id', 1)->first() : null;
         $archivados = $config ? DB::table('clientes')->whereNotNull('archivado_at')
             ->orderByDesc('archivado_at')->get() : [];
-        $trabajadores = ($alta || $config) ? DB::table('users')->where('admin', 0)
+        $trabajadores = ($alta || $config) ? DB::table('users')->where('admin', 0)->whereNull('retirado_at')
             ->when(!$config, fn ($q) => $q->where('activo', true))
             ->orderBy('name')->get($config ? ['id','name','email','activo'] : ['id','name']) : [];
         $historial = $config ? DB::table('cambios_cliente as h')
@@ -286,20 +378,23 @@ class BuzonController extends Controller
             'nombre'=>'La razón social admite hasta 200 caracteres.',
             'trabajador'=>'Selecciona un trabajador válido.',
         ]);
-        $id = DB::transaction(function () use ($datos, $real, $request) {
-            $id = DB::table('clientes')->insertGetId([
-                'intervalo_minutos'=>$datos['intervalo_minutos'] ?? 0,
-                'ruc'=>$datos['ruc'], 'nombre'=>$datos['nombre'] ?? 'Sin razón social',
-                'usuario_sol'=>$datos['usuario'] ?? null,
-                'clave_sol_enc'=>$real ? SunatController::cifrar($datos['password'], $datos['ruc']) : null,
-            ]);
-            if (isset($datos['trabajador'])) {
-                DB::table('asignaciones')->insert(['cliente_id'=>$id, 'user_id'=>$datos['trabajador']]);
-            }
-            $this->registrarCambio($request, $id, 'Cliente registrado');
-            return $id;
-        });
+        $id = DB::transaction(fn () => $this->crearCliente($request, $datos, $real));
         return redirect('/?cliente='.$id)->with('estado', 'Cliente registrado.');
+    }
+
+    private function crearCliente(Request $request, array $datos, bool $real): int
+    {
+        $id = DB::table('clientes')->insertGetId([
+            'intervalo_minutos'=>$datos['intervalo_minutos'] ?? 0,
+            'ruc'=>$datos['ruc'], 'nombre'=>($datos['nombre'] ?? '') !== '' ? $datos['nombre'] : 'Sin razón social',
+            'usuario_sol'=>$real ? $datos['usuario'] : null,
+            'clave_sol_enc'=>$real ? SunatController::cifrar($datos['password'], $datos['ruc']) : null,
+        ]);
+        if (isset($datos['trabajador'])) {
+            DB::table('asignaciones')->insert(['cliente_id'=>$id, 'user_id'=>$datos['trabajador']]);
+        }
+        $this->registrarCambio($request, $id, 'Cliente registrado');
+        return $id;
     }
 
     public function actualizar(Request $request, int $id)

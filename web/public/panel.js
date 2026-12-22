@@ -45,7 +45,13 @@ if (confirmation) {
     document.querySelector('#remove').onclick = () => confirmation.showModal();
     document.querySelector('#cancel').onclick = () => confirmation.close();
 }
-const sync = document.querySelector('#sync');
+for (const form of document.querySelectorAll('form[data-confirm]')) {
+    form.addEventListener('submit', event => {
+        if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+    });
+}
+const syncForms = [...document.querySelectorAll('#sync, .row-sync')];
+const sync = syncForms[0];
 if (sync) {
     const el = id => document.getElementById(id);
     const modal = el('batch'), all = el('batch-all'), notify = el('sync-notify');
@@ -189,8 +195,10 @@ if (sync) {
         }
     }
     el('batch-start').onclick = () => run(selected());
-    sync.onsubmit = e => {
-        e.preventDefault();
-        run(choices.filter(c => c.value === sync.dataset.current), e.submitter?.name);
-    };
+    for (const form of syncForms) {
+        form.onsubmit = e => {
+            e.preventDefault();
+            run(choices.filter(c => c.value === form.dataset.current), e.submitter?.name);
+        };
+    }
 }

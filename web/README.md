@@ -18,7 +18,7 @@ Si la última página anuncia correos y queda vacía, Signum amplía una vez la 
 
 ## Resumen y bandeja unificada
 
-En la barra lateral abre **Resumen** para ver los correos pendientes, tus clientes visibles y sus revisiones recientes con errores o estado parcial. **Todos los correos** combina Notificaciones y Mensajes de esos clientes. Busca por asunto, nombre o RUC, filtra por bandeja, pendientes o adjuntos y navega por páginas. La consulta respeta las asignaciones del usuario. Abrir la vista unificada no marca correos como leídos.
+En la barra lateral abre **Resumen** para ver los correos pendientes, tus clientes visibles y sus revisiones recientes con errores o estado parcial. **Todos los correos** combina Notificaciones y Mensajes y muestra primero los correos más recientes, también cuando se aplican filtros. Busca por asunto, nombre o RUC, filtra por bandeja, pendientes o adjuntos y navega por páginas. La consulta respeta las asignaciones del usuario. Abrir la vista unificada no marca correos como leídos.
 
 En esta PC abre `web/iniciar_web.cmd`. El primer arranque solicita el correo del administrador y una contraseña propia de 12 caracteres como mínimo, con confirmación. Cuando la consola indique que el servidor está listo, abre http://127.0.0.1:8183. Para detenerlo usa Ctrl+C. No se necesita Docker.
 
@@ -28,7 +28,15 @@ El lanzador configura Laravel en production, depuración desactivada y sesiones 
 
 ## Trabajadores y actividad
 
+En **Configuración → Trabajadores**, abre **Editar credenciales** para cambiar el nombre, el correo o la contraseña. Deja en blanco los dos campos de contraseña para conservarla. Un cambio de correo o contraseña obliga a volver a iniciar sesión. **Eliminar** retira las credenciales y asignaciones, y conserva la autoría de las lecturas anteriores.
+
 Desde **Configuración**, el administrador puede registrar trabajadores con correo y contraseña del panel de al menos 12 caracteres. Asigna clientes desde **Editar cliente**. Desactivar impide el siguiente acceso y conserva las lecturas. Reactivar requiere un nuevo inicio de sesión y devuelve acceso a los clientes que sigan asignados. Revisa las asignaciones antes de reactivar.
+
+## Directorio e importación de clientes
+
+Abre **Clientes** en la barra lateral. Cada fila muestra el nombre, el RUC y el total sin leer. Los administradores pueden sincronizar, abrir el visor cuando esté disponible, editar y archivar desde esa fila. Los trabajadores ven los clientes que tienen asignados.
+
+Para un alta masiva, abre **Importar varios clientes** y descarga la plantilla. Completa `ruc`, `razon_social`, `usuario_sol` y `clave_sol` en una fila por cliente. Conserva la columna RUC como texto y guarda en CSV UTF-8, con `;` o `,` como separador. El límite es de 500 clientes por carga. Si hay una fila inválida o un RUC duplicado, corrige el archivo y súbelo de nuevo. Los clientes se crean sin asignar y con sincronización manual. Las claves se cifran al guardarlas. La plantilla descargada viene vacía y conviene borrar del equipo las copias del CSV que contengan claves cuando termines.
 
 **Actividad de clientes** muestra los 20 cambios más recientes, incluido el archivo y la restauración. El registro empieza al instalar esta actualización y no reconstruye eventos pasados.
 

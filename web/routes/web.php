@@ -23,6 +23,8 @@ Route::post('/ingresar', function (Request $request) {
 Route::middleware(['auth', AccesoVigente::class])->group(function () {
     Route::post('/trabajadores', [EquipoController::class, 'crear']);
     Route::patch('/trabajadores/{id}', [EquipoController::class, 'estado'])->whereNumber('id');
+    Route::patch('/trabajadores/{id}/credenciales', [EquipoController::class, 'actualizar'])->whereNumber('id');
+    Route::delete('/trabajadores/{id}', [EquipoController::class, 'eliminar'])->whereNumber('id');
     Route::get('/', [BuzonController::class, 'index']);
     Route::get('/panel', [BuzonController::class, 'resumen'])->name('panel');
     Route::get('/todos', [BuzonController::class, 'unificado'])->name('unificado');
@@ -30,6 +32,9 @@ Route::middleware(['auth', AccesoVigente::class])->group(function () {
     Route::post('/documentos/{id}/importar', [SunatController::class, 'importar'])->whereNumber('id');
     Route::get('/documentos/{id}/archivos/{archivo}', [BuzonController::class, 'archivo'])->whereNumber(['id','archivo']);
     Route::get('/clientes/nuevo', [BuzonController::class, 'index'])->name('clientes.nuevo');
+    Route::get('/clientes', [BuzonController::class, 'directorio'])->name('clientes.lista');
+    Route::get('/clientes/plantilla', [BuzonController::class, 'plantilla']);
+    Route::post('/clientes/importar', [BuzonController::class, 'importarClientes']);
     Route::post('/clientes', [BuzonController::class, 'guardar']);
     Route::get('/clientes/editar', [BuzonController::class, 'index'])->name('clientes.editar');
     Route::patch('/clientes/{id}', [BuzonController::class, 'actualizar'])->whereNumber('id');
