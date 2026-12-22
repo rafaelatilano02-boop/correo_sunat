@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- La pantalla de ingreso web incorpora la identidad visual de Signum SOL, un formulario adaptable y un aviso de credenciales visible junto a los campos. Conserva el flujo de autenticación y admite autocompletado de correo y contraseña.
+
 - Signum Web incorpora el directorio de clientes con acciones por fila, una barra lateral más amplia y tarjetas adaptables. `/todos` ordena por fecha del correo con el ID como desempate. Configuración permite editar credenciales y retirar al trabajador conservando su historial. El alta masiva se hace con una plantilla CSV vacía, valida el lote y aplica el mismo cifrado que el alta individual. Falta aplicar y comprobar estos cambios en Contabo.
 
 - En Contabo, el usuario confirmó que apareció la página ficticia en noVNC y que el comando asistido completó una revisión que el botón web con visor había terminado con `buzon_no_cargado:pantalla_aviso`. El botón pasa al flujo asistido. El worker web normal espera dos segundos de menú estable y puede repetir una vez el clic si sigue en el mismo menú y no se observó ninguna solicitud posterior. La validación de ambas rutas actualizadas con SUNAT real queda pendiente.
