@@ -11,7 +11,7 @@ from pathlib import Path
 
 from filelock import FileLock, Timeout
 import pymysql
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "web/database/signum.sqlite"
@@ -240,8 +240,15 @@ def ejecutar(payload):
     if row:
         locks = ROOT / "storage/locks"
         locks.mkdir(parents=True, exist_ok=True)
-        with FileLock(locks / f"sunat_{row['ruc']}.lock", timeout=0):
-            opts = Options(False, {}, assisted=payload["assisted"])
+        visor = payload.get("visor", False)
+        with ExitStack() as stack:
+            if visor or (payload["assisted"] and os.getenv("SIGNUM_VISUAL_DIAG") == "true"):
+                try:
+                    stack.enter_context(FileLock(locks / "visor_sol.lock", timeout=0))
+                except Timeout:
+                    return 15
+            stack.enter_context(FileLock(locks / f"sunat_{row['ruc']}.lock", timeout=0))
+            opts = Options(False, {}, assisted=payload["assisted"], visible=visor)
             if documento is not None:
                 from web.detalle import importar, guardar_detalle
                 try:

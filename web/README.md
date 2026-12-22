@@ -6,6 +6,8 @@ En **Última revisión**, `formulario_sol_incompleto` indica que falló la carga
 
 En modo asistido, Signum pulsa **Continuar sin código** si SUNAT ofrece esa opción en su pantalla de método de autenticación. Completa los otros avisos que aparezcan en el visor. Signum espera a que el menú lleve dos segundos visible y sin avisos antes de pulsar **Buzón Electrónico**.
 
+En Contabo, **Sincronizar con visor** ejecuta la sincronización normal en una ventana visible. El botón aparece para administradores cuando el visor está activo. Conserva abierto el túnel SSH y usa **Abrir visor noVNC** para ver la ventana mientras avanza la revisión. Consulta la [guía del visor](../deploy/CONTABO.md#visor-temporal-del-acceso-sunat).
+
 Si la última página anuncia correos y queda vacía, Signum amplía una vez la espera sin volver a pulsar la flecha. Si persiste vacía, conserva el avance y muestra `pagina_sol_vacia`.
 
 ## Resumen y bandeja unificada

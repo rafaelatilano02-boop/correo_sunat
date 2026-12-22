@@ -90,9 +90,9 @@ if (sync) {
         localStorage.setItem('signum.notify', notify.checked ? '1' : '0');
         el('notify-state').textContent = notify.checked ? 'Activado en este navegador' : 'Solo avisos en el panel';
     };
-    async function requestClient(client, assisted, update) {
+    async function requestClient(client, mode, update) {
         const body = new FormData(sync);
-        if (assisted) body.set('asistida','1');
+        if (mode === 'asistida' || mode === 'visor') body.set(mode,'1');
         const response = await fetch('/clientes/' + client.value + '/sincronizar', {
             method:'POST', body, headers:{Accept:'application/x-ndjson'}
         });
@@ -113,12 +113,13 @@ if (sync) {
             }
         }
     }
-    async function run(list, assisted = false) {
+    async function run(list, mode) {
         if (running || !list.length) return;
         running = true;
         el('batch-pick').hidden = true;
         el('batch-run').hidden = false;
         el('batch-title').textContent = 'Sincronizando…';
+        el('batch-visor').hidden = mode !== 'visor';
         el('batch-overall').hidden = el('batch-stop').hidden = list.length === 1;
         if (!modal.open) modal.showModal();
         const bar = el('batch-progress'), phase = el('batch-phase');
@@ -138,7 +139,7 @@ if (sync) {
         function update({etapa, hechos, total}) {
             last = Date.now();
             tick();
-            const labels = {iniciando:'Preparando la revisión',acceso:assisted?'Completa la verificación en SOL':'Ingresando a SOL',
+            const labels = {iniciando:'Preparando la revisión',acceso:mode === 'asistida'?'Completa la verificación en SOL':'Ingresando a SOL',
                 guardando:'Guardando resultados',notificaciones:'Notificaciones',mensajes:'Mensajes'};
             phase.textContent = labels[etapa];
             bar.removeAttribute('value');
@@ -155,7 +156,7 @@ if (sync) {
             el('batch-name').textContent = c.dataset.name;
             update({etapa:'iniciando'});
             let result;
-            try { result = await requestClient(c, assisted, update); }
+            try { result = await requestClient(c, mode, update); }
             catch {
                 stop = true;
                 result = {codigo:-1,mensaje:'Sin confirmación. Revisa tu sesión y la última revisión antes de reintentar.'};
@@ -190,6 +191,6 @@ if (sync) {
     el('batch-start').onclick = () => run(selected());
     sync.onsubmit = e => {
         e.preventDefault();
-        run(choices.filter(c => c.value === sync.dataset.current), e.submitter?.name === 'asistida');
+        run(choices.filter(c => c.value === sync.dataset.current), e.submitter?.name);
     };
 }

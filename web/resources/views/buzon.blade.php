@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Signum SOL · {{ request()->routeIs('clientes.editar') ? 'Editar cliente' : ($alta?'Registro':ucfirst($bandeja)) }}</title>
 <link rel="stylesheet" href="/panel.css">
-<script src="/panel.js?v=lectura-vuelta" defer></script>
+<script src="/panel.js?v=visor" defer></script>
 </head>
 <body>
 @include('simbolos')
@@ -161,6 +161,9 @@
 <form class="actions" id="sync" data-current="{{ $cliente->id }}" method="post" action="/clientes/{{ $cliente->id }}/sincronizar">@csrf
 @if(PHP_OS_FAMILY === 'Windows')<button class="assisted" name="asistida" value="1" @disabled(!$cliente->sincronizable)>Con verificación</button>@endif
 <button class="primary" @disabled(!$cliente->sincronizable)>Sincronizar</button>
+@if(\App\Http\Controllers\SunatController::visorDisponible())
+<button class="assisted" name="visor" value="1" @disabled(!$cliente->sincronizable)>Sincronizar con visor</button>
+@endif
 <button type="button" class="assisted" id="sync-many">Sincronizar todos</button>
 </form>
 @include('sincronizacion')

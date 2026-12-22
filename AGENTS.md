@@ -4,6 +4,8 @@ Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio d
 
 ## Retomar la web Laravel
 
+- El administrador puede iniciar «Sincronizar con visor» desde la bandeja en Contabo cuando noVNC está activo. El botón ejecuta el flujo normal con Chromium visible y conserva el progreso del panel. Web y visor comparten el socket Unix de Xvfb mediante un volumen privado. Las revisiones visibles desde la web y la terminal comparten un bloqueo. El visor sigue ligado al loopback del VPS y se usa por el túnel SSH. Ver `deploy/CONTABO.md` y el ensayo con datos ficticios en `web.tests.ensayo_visor`.
+
 - Contabo confirmó que el cliente llegó al buzón y terminó parcial con `mensajes:pagina_sol_vacia`. Si el contador anuncia filas en una última página vacía, extender una sola vez la espera sin pulsar de nuevo la flecha. En modo asistido pulsar «Continuar sin código» una vez si SUNAT ofrece esa opción en su pantalla oficial. El usuario resuelve otros avisos y verificaciones. Antes de abrir «Buzón Electrónico», esperar el enlace visible y estable sin avisos.
 
 - Recuperación del acceso SOL en modo normal y asistido. Esperar la carga del formulario y, solo tras el envío, detectar cinco segundos de bienvenida aislada en la raíz oficial de seguridad. Permitir una única navegación a la entrada pública en la misma pestaña. Nunca volver a enviar la clave, reutilizar la URL del retorno ni intervenir sobre una verificación. Ver `tests/test_retorno_sol.py` para los casos simulados. Falta comprobarlo en una revisión autorizada en Contabo. El visor requiere reconstruir la imagen visual después de actualizar la web.

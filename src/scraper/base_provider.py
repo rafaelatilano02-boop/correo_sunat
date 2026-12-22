@@ -25,6 +25,7 @@ class Options:
     assisted: bool = False
     on_row: Callable[[Frame, Locator, Row], None] | None = None
     progress: Callable[[str, int, int], None] | None = None
+    visible: bool = False
 
 def pause() -> None:
     time.sleep(random.uniform(0.8, 2.2))
@@ -127,8 +128,8 @@ class BaseProvider:
         self.timeout = number("TIMEOUT_MS", 30000)
         self.modo_asistido = options.assisted
         with sync_playwright() as pw:
-            headless = not options.assisted and flag("HEADLESS", True)
-            browser = pw.chromium.launch(headless=headless, channel="chromium" if headless else None,
+            headless = not (options.assisted or options.visible) and flag("HEADLESS", True)
+            browser = pw.chromium.launch(headless=headless, channel="chromium" if headless or options.visible else None,
                 args=["--disable-features=Translate"])
             try:
                 ctx = browser.new_context(accept_downloads=True, viewport={"width":1366,"height":820},

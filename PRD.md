@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- El cliente 4 completó la revisión asistida en Contabo. La sincronización normal terminó con `buzon_no_cargado:pantalla_aviso`. Se añade «Sincronizar con visor» para administradores, con el flujo normal en Chromium visible, el progreso del panel y el mismo guardado de resultados. El visor usa el túnel SSH y comparte un bloqueo con el comando de diagnóstico. La prueba con el portal real queda pendiente.
+
 - Después de actualizar Contabo a `080e8ba`, el usuario confirmó en una revisión real del cliente 2 que Signum pulsó «Continuar sin código» y abrió el buzón automáticamente. La revisión terminó con código 4 y `mensajes:pagina_sol_vacia`, igual que antes de la ampliación de la espera. El acceso asistido quedó confirmado para esa cuenta. La última página sigue pendiente y la revisión permanece parcial.
 
 - En Contabo el usuario vio dos avisos sucesivos tras elegir el método de autenticación y observó que el worker intentó abrir el buzón cuando todavía estaban encima. Las pruebas simuladas reprodujeron el clic prematuro y también un menú con la primera coincidencia oculta. En modo asistido Signum espera a que el enlace visible se mantenga dos segundos sin avisos y vuelve a comprobarlo antes de abrir. El panel explica cuándo se detectó el control pero no se pudo abrir.

@@ -8,6 +8,20 @@ use Symfony\Component\Process\Process;
 
 class SunatController extends Controller
 {
+    public static function visorDisponible(): bool
+    {
+        if (PHP_OS_FAMILY !== 'Linux' || !config('signum.visor_web')
+            || config('database.default') !== 'mariadb' || !self::habilitado()) {
+            return false;
+        }
+        $conexion = @stream_socket_client('unix:///tmp/.X11-unix/X99', $errno, $error, 0.2);
+        if ($conexion === false) {
+            return false;
+        }
+        fclose($conexion);
+        return true;
+    }
+
     public static function habilitado(): bool
     {
         if (!config('signum.sunat') || !app()->environment('production')) {
@@ -57,10 +71,11 @@ class SunatController extends Controller
         abort_unless($request->user()->admin && self::habilitado(), 403);
         abort_unless(DB::table('clientes')->where('id', $id)->whereNull('archivado_at')->where('usuario_sol','<>','')->where('clave_sol_enc','<>','')->exists(), 404);
         set_time_limit(0);
+        $visor = $request->boolean('visor');
+        $asistida = $request->boolean('asistida');
         if ($request->header('Accept') === 'application/x-ndjson') {
             $admin = $request->user()->id;
-            $asistida = $request->boolean('asistida');
-            return response()->stream(function () use ($id, $admin, $asistida) {
+            return response()->stream(function () use ($id, $admin, $asistida, $visor) {
                 $send = static function (array $event) {
                     echo json_encode($event, JSON_THROW_ON_ERROR)."\n";
                     if (ob_get_level()) {
@@ -69,7 +84,7 @@ class SunatController extends Controller
                     flush();
                 };
                 $send(['etapa'=>'iniciando']);
-                $code = self::ejecutar($id, $admin, $asistida, null, $send);
+                $code = self::ejecutar($id, $admin, $asistida, null, $send, $visor);
                 $fin = ['codigo'=>$code, 'mensaje'=>self::mensaje($code)];
                 if (in_array($code, [0,4], true)) {
                     $revision = DB::table('revisiones')->where('cliente_id',$id)->latest('id')->first();
@@ -81,7 +96,7 @@ class SunatController extends Controller
                 $send($fin);
             }, 200, ['Content-Type'=>'application/x-ndjson','Cache-Control'=>'no-store','X-Accel-Buffering'=>'no']);
         }
-        $code = self::ejecutar($id, $request->user()->id, $request->boolean('asistida'));
+        $code = self::ejecutar($id, $request->user()->id, $asistida, visor: $visor);
         return back()->with($code === 0 ? 'estado' : 'aviso', self::mensaje($code));
     }
 
@@ -101,8 +116,11 @@ class SunatController extends Controller
         });
     }
 
-    public static function ejecutar(int $id, int $admin, bool $asistida = false, ?int $documento = null, ?callable $send = null): int
+    public static function ejecutar(int $id, int $admin, bool $asistida = false, ?int $documento = null, ?callable $send = null, bool $visor = false): int
     {
+        if ($visor && ($asistida || $documento !== null || !self::visorDisponible())) {
+            return 14;
+        }
         if ($asistida && PHP_OS_FAMILY !== 'Windows'
             && !(app()->runningInConsole() && getenv('SIGNUM_VISUAL_DIAG') === 'true'
                  && getenv('DISPLAY') === ':99')) {
@@ -113,13 +131,18 @@ class SunatController extends Controller
         if (!is_file($python)) {
             return 10;
         }
-        $process = new Process([$python, '-m', 'web.sunat_local'], $root, self::entornoWorker());
+        $env = self::entornoWorker();
+        if ($visor) {
+            $env['DISPLAY'] = ':99';
+        }
+        $process = new Process([$python, '-m', 'web.sunat_local'], $root, $env);
         $db = config('database.default') === 'mariadb'
             ? array_intersect_key(DB::connection()->getConfig(), array_flip(['host','port','database','username','password']))
             : null;
         $process->setInput(json_encode(['id'=>$id, 'admin'=>$admin, 'mariadb'=>$db,
             'sqlite_path'=>$db === null ? realpath(DB::connection()->getDatabaseName()) : null,
-            'progreso'=>$send !== null, 'documento'=>$documento, 'assisted'=>$asistida, 'key'=>base64_encode(self::key())], JSON_THROW_ON_ERROR));
+            'progreso'=>$send !== null, 'documento'=>$documento, 'assisted'=>$asistida, 'visor'=>$visor,
+            'key'=>base64_encode(self::key())], JSON_THROW_ON_ERROR));
         $process->setTimeout(900);
         $process->disableOutput();
         try {
@@ -146,6 +169,8 @@ class SunatController extends Controller
     private static function mensaje(int $code): string
     {
         return match ($code) {
+            15 => 'Ya hay una revisión abierta en el visor. Espera a que termine.',
+            14 => 'El visor no está disponible. Confirma que noVNC esté activo y actualiza el panel.',
             13 => 'Con verificación requiere una ventana local de Windows. No está disponible en este servidor.',
             9 => 'La revisión superó los 15 minutos y fue interrumpida.',
             10 => 'No se encontró Python en el entorno .venv del proyecto.',

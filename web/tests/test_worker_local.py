@@ -11,6 +11,7 @@ import time
 import urllib.request
 from pathlib import Path
 from unittest.mock import patch
+from filelock import FileLock
 
 from web import sunat_local
 from src.scraper.providers.sunat_buzon import Sunat
@@ -96,6 +97,10 @@ echo $worker->run();
                 self.assertEqual(sunat_local.ejecutar(dict(payload,sqlite_path=str(root/'otra.sqlite'))),5)
             with patch.object(sunat_local, 'ROOT', root), patch.object(sunat_local, 'DB', db), \
                  patch.object(Sunat, 'fetch_notifications', side_effect=fake):
+                locks = root / 'storage/locks'
+                locks.mkdir(parents=True)
+                with FileLock(locks / 'visor_sol.lock'):
+                    self.assertEqual(sunat_local.ejecutar(dict(payload, visor=True)), 15)
                 self.assertEqual(sunat_local.ejecutar(payload), 4)
                 conn = sqlite3.connect(db)
                 self.addCleanup(conn.close)

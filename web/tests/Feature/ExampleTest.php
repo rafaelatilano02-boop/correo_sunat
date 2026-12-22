@@ -120,6 +120,9 @@ class ExampleTest extends TestCase
             $this->assertSame('ficticia', openssl_decrypt(substr($raw,12,-16),'aes-256-gcm',$key,
                 OPENSSL_RAW_DATA,substr($raw,0,12),substr($raw,-16),$ruc));
             $this->get('/')->assertSee('Sincronizar')->assertSee('Con verificación')->assertDontSee($token);
+            $this->get('/')->assertDontSee('Sincronizar con visor');
+            $this->post('/clientes/1/sincronizar', ['_token'=>session()->token(), 'visor'=>1])
+                ->assertRedirect()->assertSessionHas('aviso', 'El visor no está disponible. Confirma que noVNC esté activo y actualiza el panel.');
             $form = ['_token'=>session()->token(),'nombre'=>'Ejemplo'];
             $this->patch('/clientes/1', $form)->assertRedirect();
             $this->assertSame($token, DB::table('clientes')->value('clave_sol_enc'));

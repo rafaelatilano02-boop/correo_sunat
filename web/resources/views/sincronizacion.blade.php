@@ -26,6 +26,7 @@
 <p id="batch-wait" class="note warn" hidden></p>
 <ol id="batch-results"></ol>
 <div class="actions">
+<a id="batch-visor" href="http://127.0.0.1:6080/vnc.html?autoconnect=true" target="_blank" rel="noopener noreferrer" hidden>Abrir visor noVNC</a>
 <button id="batch-stop" type="button" class="assisted">Detener después de este cliente</button>
 <button id="batch-close" type="button" class="primary" hidden>Actualizar buzón</button>
 </div>
