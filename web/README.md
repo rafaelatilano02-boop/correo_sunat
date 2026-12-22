@@ -36,7 +36,7 @@ Desde **Configuración**, el administrador puede registrar trabajadores con corr
 
 ## Directorio e importación de clientes
 
-La barra lateral muestra hasta cinco clientes por página en escritorio y tres en móvil. Puedes pasar de página con las flechas o buscar por nombre o RUC en toda la lista que puedes consultar.
+En escritorio puedes deslizar la barra lateral para recorrer todos tus clientes. El indicador de desplazamiento toma el color del tema. En móvil se muestran tres por página con flechas. Busca por nombre o RUC para filtrar toda la lista.
 
 Abre **Clientes** en la barra lateral. Cada fila muestra el nombre, el RUC y el total sin leer. Los administradores pueden sincronizar, abrir el visor cuando esté disponible, editar y archivar desde esa fila. Los trabajadores ven los clientes que tienen asignados.
 

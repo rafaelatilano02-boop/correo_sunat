@@ -211,6 +211,13 @@ body.reader { display:block; overflow:auto; height:auto }
 @media(max-width:760px){.hub-list .archived{align-items:flex-start;flex-direction:column;gap:6px}.hub-list .archived time{white-space:normal}}
 
 aside{border-right:1px solid #ffffff20;gap:5px}
+@media(min-width:761px){
+    aside{--sidebar-thumb:color-mix(in srgb,var(--accent,#285fdb) 55%,#ffffff85);position:sticky;top:0;align-self:start;height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--sidebar-thumb) transparent}
+    aside>*{flex-shrink:0}
+    aside::-webkit-scrollbar{width:7px}
+    aside::-webkit-scrollbar-track{background:transparent}
+    aside::-webkit-scrollbar-thumb{background:var(--sidebar-thumb);border-radius:8px}
+}
 aside .global-nav a{border:0;border-radius:8px;margin-bottom:0}
 aside nav[aria-label="Bandejas"] a{background:#ffffff0b;border-radius:9px}
 aside .add{border:1px solid #ffffff25;background-color:#ffffff08;border-radius:9px;padding:8px 10px}

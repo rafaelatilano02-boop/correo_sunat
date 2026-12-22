@@ -22,23 +22,23 @@ if (clients) {
     const next = document.querySelector('#client-next');
     const range = document.querySelector('#client-page');
     const empty = document.querySelector('#no-client');
-    const size = () => mobile.matches ? 3 : 5;
-    const selectedPage = () => Math.floor(Math.max(0, selected) / size());
+    const size = 3;
+    const selectedPage = () => Math.floor(Math.max(0, selected) / size);
     let page = selectedPage();
 
     function showClients() {
         const query = normalize(clients.value);
         const matches = entries.filter(({text}) => text.includes(query));
-        const last = Math.max(0, Math.ceil(matches.length / size()) - 1);
+        const last = mobile.matches ? Math.max(0, Math.ceil(matches.length / size) - 1) : 0;
         page = Math.min(last, Math.max(0, page));
-        const start = page * size();
-        const visibleRows = new Set(matches.slice(start, start + size()).map(({row}) => row));
+        const start = page * size;
+        const visibleRows = new Set((mobile.matches ? matches.slice(start, start + size) : matches).map(({row}) => row));
         rows.forEach(row => { row.hidden = !visibleRows.has(row); });
         empty.hidden = matches.length > 0;
         pager.hidden = last === 0;
         previous.disabled = page === 0;
         next.disabled = page === last;
-        range.textContent = last ? `${start + 1}–${Math.min(start + size(), matches.length)} de ${matches.length}` : '';
+        range.textContent = last ? `${start + 1}–${Math.min(start + size, matches.length)} de ${matches.length}` : '';
     }
     function restartClients() {
         page = normalize(clients.value) ? 0 : selectedPage();
@@ -49,6 +49,11 @@ if (clients) {
     clients.addEventListener('input', restartClients);
     mobile.addEventListener('change', restartClients);
     showClients();
+    if (!mobile.matches && selected >= 0 && !rows[selected].hidden) {
+        const sidebar = clients.closest('aside');
+        const offset = rows[selected].getBoundingClientRect().bottom - sidebar.getBoundingClientRect().bottom;
+        if (offset > 0) sidebar.scrollTop += offset + 10;
+    }
 }
 for (const button of document.querySelectorAll('[data-filter]')) {
     button.onclick = () => {

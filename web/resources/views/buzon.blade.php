@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Signum SOL · {{ request()->routeIs('clientes.editar') ? 'Editar cliente' : ($alta?'Registro':ucfirst($bandeja)) }}</title>
-<link rel="stylesheet" href="/panel.css?v=ajustes">
-<script src="/panel.js?v=lateral" defer></script>
+<link rel="stylesheet" href="/panel.css?v=lateral-tema">
+<script src="/panel.js?v=lateral-tema" defer></script>
 </head>
 <body>
 @include('simbolos')
