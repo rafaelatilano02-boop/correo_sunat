@@ -10,6 +10,7 @@ En Contabo, **Sincronizar con visor** ejecuta la sincronización normal en una v
 
 Si «Sincronizar con visor» termina con `error_navegador` y noVNC estuvo blanco durante el proceso, revisar la última línea de `web/storage/logs/navegador_worker.log` dentro del contenedor web. El registro guarda solo tipo de excepción, ubicación en el código y una categoría fija para algunos fallos de Chromium; no contiene mensajes de Playwright, URLs ni datos de la cuenta. La pantalla blanca después de terminar una revisión es normal porque Chromium se cierra.
 Desde la siguiente actualización, la ubicación del registro prioriza una línea del código Signum si Playwright añade frames internos. La línea anterior `zones.py:58` solo indicó una espera agotada dentro de Playwright.
+Una prueba local en Contabo con una página ficticia de fondo negro confirmó que noVNC mostraba blanco mientras Chromium visible se abría desde `web`. El visor ahora desactiva MIT-SHM en Xvfb por la separación IPC de los contenedores. La corrección visual sigue pendiente de comprobar en Contabo; primero repetir la página ficticia tras reconstruir `visual`.
 
 Si la última página anuncia correos y queda vacía, Signum amplía una vez la espera sin volver a pulsar la flecha. Si persiste vacía, conserva el avance y muestra `pagina_sol_vacia`.
 

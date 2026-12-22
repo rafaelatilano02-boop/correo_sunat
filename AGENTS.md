@@ -4,6 +4,8 @@ Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio d
 
 ## Retomar la web Laravel
 
+- La prueba de página ficticia desde el contenedor `web` abrió Chromium visible, pero noVNC permaneció blanco incluso con fondo negro y texto grande. No es un fallo exclusivo de SUNAT. `deploy/visual.sh` desactiva MIT-SHM en Xvfb porque los contenedores comparten socket X11 pero no espacio IPC. Falta reconstruir `visual` y repetir solo la prueba ficticia en Contabo; no usar SOL hasta confirmar que noVNC muestra el texto. Docker local no estaba disponible para probar esta variante.
+
 - La revisión web con visor del cliente 1 devolvió `error_navegador:tiempo_agotado` y noVNC estuvo blanco durante «Ingresando a SOL». `navegador_worker.log` mostró `zones.py:58`, ubicación interna de Playwright. El registro ahora prefiere el frame más profundo del código Signum. Falta validación real y una comprobación visible con página ficticia desde el contenedor web, sin ingresar a SOL.
 
 - El usuario corrigió la comparación del cliente 1: «Sincronizar» normal funcionó; «Sincronizar con visor» falló con `error_navegador` y el visor quedó blanco durante el intento. No atribuir la incidencia al modo oculto. El diagnóstico del fallo visible registra categoría de red conocida y tipo/ubicación de excepción en `web/storage/logs/navegador_worker.log`, sin mensaje ni URL. Pruebas locales simuladas; falta observar el próximo resultado autorizado en Contabo.

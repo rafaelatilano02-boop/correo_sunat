@@ -54,7 +54,7 @@ La instalación inicial usa `SIGNUM_VPS_SYNC=false` y no inicia el perfil `autom
 
 El servicio `visual` permanece apagado por defecto y no se anuncia en el proxy. Publica noVNC únicamente en `127.0.0.1:6080` del VPS. La conexión se hace por túnel SSH desde la PC. El visor permite ver e intervenir en una sesión real de Chromium. Evitar grabaciones y cerrar el visor al terminar. Cualquier persona con acceso local al VPS mientras esté activo podría ver la ventana.
 
-Xvfb usa un socket Unix en un volumen que solo comparten `visual` y `web`. Escucha en ese socket con `-ac` y TCP permanece deshabilitado. Si noVNC muestra `Failed to connect to server`, revisar `docker compose ... logs --tail=40 visual`. Un `Connection refused` hacia `127.0.0.1:5900` indica que x11vnc no arrancó.
+Xvfb usa un socket Unix en un volumen que solo comparten `visual` y `web`. Escucha en ese socket con `-ac`, TCP deshabilitado y MIT-SHM desactivado: los contenedores no comparten el espacio IPC que requiere esa extensión. Si noVNC muestra `Failed to connect to server`, revisar `docker compose ... logs --tail=40 visual`. Un `Connection refused` hacia `127.0.0.1:5900` indica que x11vnc no arrancó. Tras reconstruir el visor, comprobar primero una página ficticia visible desde `web` antes de iniciar SOL.
 
 El navegador del visor recibe la política `TranslateEnabled=false` desde su imagen. Se puede comprobar en `chrome://policy` en una pestaña del navegador remoto. Si hay una revisión asistida abierta, esperar a que termine antes de reconstruir el visor.
 
