@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- La barra lateral reserva espacio para los contadores aunque el nombre del cliente sea largo. Configuración separa los controles de la sincronización diaria y da márgenes uniformes a las tarjetas.
+
 - La barra lateral web usa el desplazamiento de la página y muestra los clientes en páginas cortas, con el cliente actual visible al abrir el buzón. La búsqueda por nombre o RUC recorre todos los clientes autorizados. En móvil se muestran tres por página y en escritorio cinco.
 
 - La pantalla de ingreso web incorpora la identidad visual de Signum SOL, un formulario adaptable y un aviso de credenciales visible junto a los campos. Conserva el flujo de autenticación y admite autocompletado de correo y contraseña.

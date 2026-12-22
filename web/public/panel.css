@@ -28,12 +28,12 @@ nav a.active{color:white;background:#285fdb}
 .search input::placeholder{color:inherit;opacity:.75}
 aside .search{background:#192f4b;border-color:#334963;color:#aac0dc}
 aside .search input{color:#d7e2f3}
-.clients{display:grid;gap:3px;margin:7px 0 0}
+.clients{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;margin:7px 0 0}
 .client{padding:11px 9px;margin-bottom:4px;font-size:14px}
 .client-info{min-width:0}
-.client-pending{margin-left:auto;background:#ffbc66;color:#382000;border-radius:20px;min-width:23px;padding:3px 7px;text-align:center;font-size:12px}
+.client-pending{flex:none;margin-left:auto;background:#ffbc66;color:#382000;border-radius:20px;min-width:23px;padding:3px 7px;text-align:center;font-size:12px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.client strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:158px}
+.client strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 aside .avatar{background:#304b69;width:32px;height:32px;font-size:12px;color:#dbebff;border-radius:50%}
 .chosen .avatar{background:#a6e6e1;color:#124b51}
 small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
@@ -221,11 +221,10 @@ aside nav a:not(.active):hover,aside .add:hover{background:#ffffff20;color:white
 .sidebar-heading .section-title{display:block;margin:0}
 .sidebar-heading>span{font-size:12px;color:#dce6f7;background:#ffffff19;border-radius:20px;padding:0 7px}
 .sidebar-clients .search{padding:7px 10px;border-radius:8px}
-aside .client{border:1px solid transparent;border-radius:9px;min-height:42px;margin:0;padding:5px 7px;gap:8px}
+aside .client{border:1px solid transparent;border-radius:9px;min-width:0;min-height:42px;margin:0;padding:5px 7px;gap:8px}
 aside .client:hover,aside .client.chosen{background:#ffffff1a}
 aside .client.chosen{border-color:#ffffff38}
-.client-info{flex:1}
-.client strong{max-width:none}
+.client-info{flex:1 1 0}
 .client-pages{display:grid;grid-template-columns:30px 1fr 30px;align-items:center;text-align:center;gap:6px;margin-top:6px;color:#cfddf0;font-size:12px}
 .client-pages button{width:30px;height:30px;padding:0;border-color:#ffffff29;color:inherit}
 .client-pages button:not(:disabled):hover{background:#ffffff22;color:white}
@@ -250,6 +249,15 @@ aside .client.chosen{border-color:#ffffff38}
 .credential-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
 .credential-form input{display:block;width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:5px}
 .credential-form .note,.credential-form .actions{grid-column:1/-1}
+.settings-card{padding:clamp(14px,2.4vw,23px)}
+.settings-fields{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px 24px}
+.schedule-toggle,.schedule-time{display:flex;align-items:center;gap:9px;font-weight:600}
+.schedule-toggle input{width:18px;height:18px;flex:none;accent-color:var(--accent,var(--blue))}
+.schedule-time input{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit}
+.settings-card p{margin:13px 0;color:var(--muted)}
+.settings-empty{display:block;text-align:left;padding:16px 22px;margin:0;color:var(--muted)}
+.settings-page h2{margin:22px 0 8px}
+.settings-page h2+p{margin:7px 0 13px}
 @media(max-width:1100px){.directory-row{grid-template-columns:minmax(0,1fr) auto}.directory-actions{grid-column:1/-1;justify-content:flex-start}}
 @media(max-width:760px){.global-nav{display:flex;flex-wrap:wrap}.global-nav a{flex:1 1 auto;justify-content:center;white-space:nowrap}.credential-form{grid-template-columns:minmax(0,1fr)}.directory-row,.directory-import{padding:12px}.directory-button{font-size:12px}}
 .mail-detail .archived { flex-wrap:wrap; padding:14px 0 }

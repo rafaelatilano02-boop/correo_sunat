@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Signum SOL · {{ request()->routeIs('clientes.editar') ? 'Editar cliente' : ($alta?'Registro':ucfirst($bandeja)) }}</title>
-<link rel="stylesheet" href="/panel.css?v=lateral">
+<link rel="stylesheet" href="/panel.css?v=ajustes">
 <script src="/panel.js?v=lateral" defer></script>
 </head>
 <body>
@@ -29,7 +29,7 @@
 @foreach($clientes as $c)
 <a class="client {{ !$config && !$alta && $cliente?->id===$c->id?'chosen':'' }}" @if(!$config && !$alta && $cliente?->id===$c->id) aria-current="true" @endif href="/?cliente={{ $c->id }}&bandeja={{ $bandeja }}">
 <span class="avatar">{{ mb_strtoupper(mb_substr($c->nombre,0,2)) }}</span>
-<span class="client-info"><strong>{{ $c->nombre }}</strong><small>{{ $c->ruc }}</small></span>
+<span class="client-info"><strong title="{{ $c->nombre }}">{{ $c->nombre }}</strong><small>{{ $c->ruc }}</small></span>
 @if($c->pendientes)<b class="client-pending" title="Sin leer en ambas bandejas">{{ $c->pendientes }}</b>@endif
 </a>
 @endforeach
@@ -52,7 +52,7 @@
 </aside>
 <main>
 @if($config)
-<section class="workspace">
+<section class="workspace settings-page">
 <h1>Configuración</h1>
 <p>Administración del estudio · {{ auth()->user()->name }}</p>
 @if(session('estado'))<p class="note" role="status">{{ session('estado') }}</p>@endif
@@ -60,10 +60,12 @@
 @if(!$horarioDisponible)
 <p class="note warn">Cierra y vuelve a iniciar Signum Web para aplicar la actualización de la base.</p>
 @else
-<form method="post" action="/configuracion/horario" class="card">@csrf
+<form method="post" action="/configuracion/horario" class="card settings-card">@csrf
 @if($errors->has('hora') || $errors->has('activo'))<p class="note warn" role="alert">{{ $errors->first() }}</p>@endif
-<label class="assignment"><input type="checkbox" name="activo" value="1" @checked(old('activo', $horarioDiario !== null))> Sincronizar todos los clientes activos cada día</label>
-<label>Hora de Perú<input type="time" name="hora" required value="{{ old('hora', $horarioDiario->hora ?? '23:00') }}"></label>
+<div class="settings-fields">
+<label class="schedule-toggle"><input type="checkbox" name="activo" value="1" @checked(old('activo', $horarioDiario !== null))> Sincronizar todos los clientes activos cada día</label>
+<label class="schedule-time">Hora de Perú <input type="time" name="hora" required value="{{ old('hora', $horarioDiario->hora ?? '23:00') }}"></label>
+</div>
 <p>Al activar este horario se sustituyen las frecuencias por cliente. La sincronización manual sigue disponible. Solo funciona cuando el programador del VPS está activo.</p>
 <button class="primary">Guardar horario</button>
 </form>
@@ -94,7 +96,7 @@
 <label>Confirmar nueva contraseña<input type="password" name="password_confirmation" autocomplete="new-password" minlength="12" maxlength="72"></label>
 <div class="actions"><button class="primary">Guardar cambios</button></div>
 </form></details></div>
-@empty<p>Aún no hay trabajadores.</p>@endforelse
+@empty<p class="settings-empty">Aún no hay trabajadores.</p>@endforelse
 </div>
 <details class="registration" @if($errors->any()) open @endif>
 <summary>Registrar trabajador</summary>
@@ -112,14 +114,14 @@
 @forelse($archivados as $c)
 <div class="archived"><div><strong>{{ $c->nombre }}</strong><small>RUC {{ $c->ruc }}</small></div>
 <form method="post" action="/clientes/{{ $c->id }}/restaurar">@csrf<button class="primary">Restaurar</button></form></div>
-@empty<div class="empty">No hay clientes archivados.</div>@endforelse
+@empty<p class="settings-empty">No hay clientes archivados.</p>@endforelse
 </div>
 <h2>Actividad de clientes</h2>
 <div class="card">
 @forelse($historial as $evento)
 <div class="archived"><div><strong>{{ $evento->nombre }} · {{ $evento->campos }}</strong>
 <small>{{ $evento->name }} · {{ \Carbon\Carbon::parse($evento->fecha)->timezone('America/Lima')->format('d/m/Y H:i') }}</small></div></div>
-@empty<p>Aún no hay actividad registrada.</p>@endforelse
+@empty<p class="settings-empty">Aún no hay actividad registrada.</p>@endforelse
 </div><p><a href="/">Volver al buzón</a></p>
 </section>
 @elseif($alta)
