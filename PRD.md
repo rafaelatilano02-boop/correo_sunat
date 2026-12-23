@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- La cola y el programador reciben `SIGTERM` al detenerlos. La imagen Apache usa por defecto `SIGWINCH`, que no solicita el cierre normal del worker Laravel. El actualizador conserva el margen de 16 minutos para revisiones activas. Falta comprobar el apagado con los contenedores recreados en Contabo.
+
 - El usuario confirmó manualmente que **Mi Buzón SOL** abre Notificaciones al ingresar. Se agrega una prueba manual por cliente desde la página pública, sin guardar enlaces de autorización ni abrir el Menú SOL como alternativa. El recorrido se comprueba con páginas ficticias. Falta validarlo desde Signum con una cuenta real autorizada.
 
 - La barra lateral reserva espacio para los contadores aunque el nombre del cliente sea largo. Configuración separa los controles de la sincronización diaria y da márgenes uniformes a las tarjetas.

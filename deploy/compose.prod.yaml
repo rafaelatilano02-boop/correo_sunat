@@ -86,13 +86,16 @@ services:
     profiles: [automatizacion]
     user: www-data
     command: ["php", "artisan", "queue:work", "database", "--queue=sunat", "--tries=1", "--timeout=930", "--sleep=3"]
+    stop_signal: SIGTERM
     stop_grace_period: 16m
 
   programador:
     <<: *app
     profiles: [automatizacion]
     user: www-data
+    init: true
     command: ["php", "artisan", "schedule:work"]
+    stop_signal: SIGTERM
 
   visual:
     <<: *app
