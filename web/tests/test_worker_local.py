@@ -110,11 +110,11 @@ echo $worker->run();
                 self.assertEqual(conn.execute("SELECT count(*) FROM documento_etiquetas").fetchone()[0], 2)
                 etiquetas.clear()
                 etiquetas["COBRANZA"] = "#ff0000"
-                self.assertEqual(sunat_local.ejecutar(payload), 4)
+                self.assertEqual(sunat_local.ejecutar(dict(payload, automatica=True)), 4)
                 self.assertEqual(conn.execute("SELECT nombre,color FROM documento_etiquetas").fetchall(),
                                  [("COBRANZA", "#ff0000")])
-                self.assertEqual(conn.execute("SELECT estado,nuevas FROM revisiones ORDER BY id").fetchall(),
-                                 [('parcial',2),('parcial',0)])
+                self.assertEqual(conn.execute("SELECT estado,nuevas,origen FROM revisiones ORDER BY id").fetchall(),
+                                 [('parcial',2,'manual'),('parcial',0,'automatica')])
                 self.assertEqual(conn.execute("SELECT count(*),count(lector_id) FROM documentos").fetchone(), (2,1))
                 import hashlib
                 pdf = b'%PDF-1.4\n%%EOF'

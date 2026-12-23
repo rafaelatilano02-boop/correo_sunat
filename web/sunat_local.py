@@ -122,7 +122,7 @@ def conexion(db):
         conn.close()
 
 
-def guardar(conn, cliente, admin, filas, motivo, *, avance=False, altas=0):
+def guardar(conn, cliente, admin, filas, motivo, *, avance=False, altas=0, origen='manual'):
     maria = isinstance(conn, pymysql.connections.Connection)
     cur = conn.cursor()
 
@@ -165,9 +165,9 @@ def guardar(conn, cliente, admin, filas, motivo, *, avance=False, altas=0):
             conn.commit()
             return doc_id, altas
         estado = ("parcial" if filas else "error") if motivo else "ok"
-        ejecutar_sql("""INSERT INTO revisiones (cliente_id,user_id,fecha,estado,motivo,nuevas)
-            VALUES (?,?,?,?,?,?)""", (cliente, admin, datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
-                                     estado, motivo, altas))
+        ejecutar_sql("""INSERT INTO revisiones (cliente_id,user_id,fecha,estado,motivo,nuevas,origen)
+            VALUES (?,?,?,?,?,?,?)""", (cliente, admin, datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+                                       estado, motivo, altas, origen))
         conn.commit()
     except Exception:
         conn.rollback()
@@ -299,7 +299,8 @@ def ejecutar(payload):
                 if opts.progress:
                     progreso("guardando")
                 with conexion(db) as destino:
-                    guardar(destino, payload["id"], payload["admin"], opts.rows, motivo, altas=contenidos.altas)
+                    origen = 'automatica' if payload.get('automatica') is True else 'manual'
+                    guardar(destino, payload["id"], payload["admin"], opts.rows, motivo, altas=contenidos.altas, origen=origen)
             except (sqlite3.Error, pymysql.MySQLError):
                 return 6
             return 4 if motivo else 0

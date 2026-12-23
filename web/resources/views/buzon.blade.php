@@ -10,7 +10,7 @@
 @include('simbolos')
 <aside>
 <div class="brand"><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mail"/></svg></span>Signum SOL</div>
-<nav class="global-nav" aria-label="Navegación principal"><a href="/panel">Resumen</a><a href="/todos">Todos los correos</a><a href="/clientes">Directorio</a></nav>
+<nav class="global-nav" aria-label="Navegación principal"><a href="/panel">Resumen</a><a href="/todos">Todos los correos</a><a href="/clientes">Directorio</a>@if(auth()->user()->admin)<a href="{{ route('automatizacion') }}">Automatización</a>@endif</nav>
 @if($cliente)
 <div class="section-title">Bandejas</div>
 <nav aria-label="Bandejas">
@@ -219,7 +219,7 @@
 <label class="notify-option"><input type="checkbox" id="sync-notify"> Avisarme al terminar la sincronización <small id="notify-state"></small></label>
 @endif
 @if($revision)
-<p class="note {{ $revision->estado==='ok'?'':'warn' }}">Última revisión · {{ \Carbon\Carbon::parse($revision->fecha)->timezone('America/Lima')->format('d/m/Y H:i') }} · {{ $revision->estado }} · {{ $revision->nuevas }} nuevos · {{ $revision->motivo }}</p>
+<p class="note {{ $revision->estado==='ok'?'':'warn' }}">Última revisión · {{ \Carbon\Carbon::parse($revision->fecha, 'UTC')->timezone('America/Lima')->format('d/m/Y H:i') }} · <strong>{{ match($revision->origen ?? null) {'automatica'=>'Automática','manual'=>'Manual',default=>'Origen no registrado'} }}</strong> · {{ $revision->estado }} · {{ $revision->nuevas }} nuevos @if($revision->motivo) · {{ $revision->motivo }} @endif</p>
 @php
 $explicacion = match ($revision->motivo) {
     'formulario_sol_incompleto' => 'El formulario de SUNAT no terminó de cargar. Signum no envió la clave.',

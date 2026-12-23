@@ -27,6 +27,7 @@ Route::middleware(['auth', AccesoVigente::class])->group(function () {
     Route::delete('/trabajadores/{id}', [EquipoController::class, 'eliminar'])->whereNumber('id');
     Route::get('/', [BuzonController::class, 'index']);
     Route::get('/panel', [BuzonController::class, 'resumen'])->name('panel');
+    Route::get('/automatizacion', [BuzonController::class, 'automatizacion'])->name('automatizacion');
     Route::get('/todos', [BuzonController::class, 'unificado'])->name('unificado');
     Route::get('/documentos/{id}', [BuzonController::class, 'detalle'])->whereNumber('id');
     Route::post('/documentos/{id}/importar', [SunatController::class, 'importar'])->whereNumber('id');

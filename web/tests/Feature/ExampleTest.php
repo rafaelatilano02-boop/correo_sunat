@@ -121,6 +121,13 @@ class ExampleTest extends TestCase
                 OPENSSL_RAW_DATA,substr($raw,0,12),substr($raw,-16),$ruc));
             $this->get('/')->assertSee('Sincronizar')->assertSee('Con verificación')->assertDontSee($token);
             $this->get('/')->assertDontSee('Sincronizar con visor');
+            $revision = ['cliente_id'=>1,'user_id'=>$admin->id,'fecha'=>'2026-12-24 08:15:00','estado'=>'ok','nuevas'=>0];
+            DB::table('revisiones')->insert($revision);
+            $this->get('/?cliente=1')->assertSee('Origen no registrado');
+            DB::table('revisiones')->insert($revision + ['origen'=>'automatica']);
+            $this->get('/?cliente=1')->assertSee('<strong>Automática</strong>', false);
+            DB::table('revisiones')->insert($revision + ['origen'=>'manual']);
+            $this->get('/?cliente=1')->assertSee('<strong>Manual</strong>', false);
             $this->post('/clientes/1/sincronizar', ['_token'=>session()->token(), 'visor'=>1])
                 ->assertRedirect()->assertSessionHas('aviso', 'El visor no está disponible. Confirma que noVNC esté activo y actualiza el panel.');
             $form = ['_token'=>session()->token(),'nombre'=>'Ejemplo'];

@@ -143,6 +143,8 @@ Para actualizar la instalación existente desde el VPS, ejecuta `bash /opt/signu
 
 ## Cola web del VPS
 
+**Última revisión** indica si Signum ejecutó la revisión de forma **Automática** o **Manual**. El menú **Automatización** para administradores muestra por cliente activo la última revisión automática, su fecha en hora de Perú y su resultado. **Sin ejecución automática registrada** significa que todavía no hay una revisión identificada como automática. Las revisiones anteriores a la migración dicen **Origen no registrado**.
+
 Preparación para Linux. No se instaló Cron ni se inició la cola. El worker admite SQLite local o MariaDB por TCP con DB_CONNECTION=mariadb, DB_COLLATION=utf8mb4_bin y SIGNUM_WEB_MARIADB=true. Requiere migraciones, entorno Python y Chromium. No ejecutar además deploy/sunat.crontab para las mismas cuentas.
 
 1. Mantener SIGNUM_VPS_SYNC=false hasta autorizar la puesta en marcha. Configurar APP_ENV=production, APP_DEBUG=false, SIGNUM_SUNAT_LOCAL=true, SIGNUM_VPS_ADMIN_ID con el ID interno del administrador responsable, CACHE_STORE=database y DB_QUEUE_RETRY_AFTER=1000. Compartir base, clave de aplicación y directorio de bloqueos entre procesos.

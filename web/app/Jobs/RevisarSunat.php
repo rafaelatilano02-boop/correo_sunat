@@ -75,7 +75,7 @@ class RevisarSunat implements ShouldQueue, ShouldBeUnique
 
     protected function ejecutar(int $admin): int
     {
-        return SunatController::ejecutar($this->cliente, $admin);
+        return SunatController::ejecutar($this->cliente, $admin, automatica: true);
     }
 
     public function handle(): void
@@ -92,7 +92,7 @@ class RevisarSunat implements ShouldQueue, ShouldBeUnique
         // El worker ya guarda los resultados parciales y los errores del portal.
         if ($code !== 4) {
             DB::table('revisiones')->insert(['cliente_id'=>$this->cliente, 'user_id'=>$admin,
-                'fecha'=>now('UTC'), 'estado'=>'error', 'motivo'=>'worker_'.$code, 'nuevas'=>0]);
+                'fecha'=>now('UTC'), 'estado'=>'error', 'motivo'=>'worker_'.$code, 'nuevas'=>0, 'origen'=>'automatica']);
         }
     }
 }

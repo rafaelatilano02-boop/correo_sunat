@@ -12,6 +12,24 @@ use Illuminate\Validation\Rule;
 
 class BuzonController extends Controller
 {
+    public function automatizacion(Request $request)
+    {
+        abort_unless($request->user()->admin, 403);
+        $ultimas = DB::table('revisiones')->where('origen', 'automatica')
+            ->selectRaw('cliente_id, MAX(id) as revision_id')->groupBy('cliente_id');
+        $clientes = $this->clientes($request)
+            ->leftJoinSub($ultimas, 'ultimas', 'ultimas.cliente_id', '=', 'clientes.id')
+            ->leftJoin('revisiones as r', 'r.id', '=', 'ultimas.revision_id')
+            ->select('clientes.id', 'clientes.nombre', 'clientes.ruc', 'clientes.intervalo_minutos',
+                'r.fecha', 'r.estado', 'r.nuevas', 'r.motivo')
+            ->selectRaw("CASE WHEN clientes.usuario_sol <> '' AND clientes.clave_sol_enc <> '' THEN 1 ELSE 0 END AS sincronizable")
+            ->orderBy('clientes.nombre')->orderBy('clientes.id')->get();
+        $horaDiaria = DB::table('programacion_diaria')->where('id', 1)->value('hora');
+
+        return response()->view('hub', ['tipo'=>'automatizacion', 'clientes'=>$clientes, 'horaDiaria'=>$horaDiaria])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function resumen(Request $request)
     {
         $permitidos = $this->clientes($request)->select('clientes.id');

@@ -14,6 +14,24 @@ class RevisionProgramadaTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_panel_automatico_conserva_el_resultado_tras_una_revision_manual(): void
+    {
+        $admin = User::factory()->create(['admin'=>true]);
+        $trabajador = User::factory()->create(['admin'=>false]);
+        foreach (range(1, 3) as $id) {
+            DB::table('clientes')->insert(['id'=>$id,'nombre'=>'Cliente '.$id,'ruc'=>sprintf('%011d', $id),
+                'archivado_at'=>$id === 3 ? now() : null]);
+        }
+        $base = ['user_id'=>$admin->id, 'fecha'=>'2026-12-24 08:15:00', 'estado'=>'ok', 'nuevas'=>0];
+        DB::table('revisiones')->insert(['cliente_id'=>1, 'origen'=>'automatica', 'nuevas'=>2] + $base);
+        DB::table('revisiones')->insert(['cliente_id'=>1, 'origen'=>'manual', 'nuevas'=>10] + $base);
+        DB::table('revisiones')->insert(['cliente_id'=>2] + $base);
+        $this->actingAs($trabajador)->get('/automatizacion')->assertForbidden();
+        $this->actingAs($admin)->get('/automatizacion')->assertOk()->assertSee('24/12/2026 03:15')
+            ->assertSee('2 nuevos')->assertSee('Sin ejecución automática registrada')
+            ->assertDontSee('10 nuevos')->assertDontSee('Cliente 3');
+    }
+
     public function test_buzon_sigue_disponible_si_falta_la_migracion_diaria(): void
     {
         $admin = User::factory()->create(['admin'=>true]);
@@ -134,7 +152,7 @@ class RevisionProgramadaTest extends TestCase
             $job->handle();
             $job->handle();
             $this->assertSame(1, $job->llamadas);
-            $this->assertDatabaseHas('revisiones', ['cliente_id'=>1,'estado'=>'error','motivo'=>'worker_9']);
+            $this->assertDatabaseHas('revisiones', ['cliente_id'=>1,'estado'=>'error','motivo'=>'worker_9','origen'=>'automatica']);
             config(['queue.connections.database.retry_after'=>90]);
             $this->artisan('signum:revisar')->assertExitCode(1);
             config(['queue.connections.database.retry_after'=>1000]);

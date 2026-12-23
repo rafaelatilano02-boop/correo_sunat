@@ -117,7 +117,7 @@ class SunatController extends Controller
         });
     }
 
-    public static function ejecutar(int $id, int $admin, bool $asistida = false, ?int $documento = null, ?callable $send = null, bool $visor = false, bool $directo = false): int
+    public static function ejecutar(int $id, int $admin, bool $asistida = false, ?int $documento = null, ?callable $send = null, bool $visor = false, bool $directo = false, bool $automatica = false): int
     {
         if ($visor && ($asistida || $documento !== null || !self::visorDisponible())) {
             return 14;
@@ -143,6 +143,7 @@ class SunatController extends Controller
         $process->setInput(json_encode(['id'=>$id, 'admin'=>$admin, 'mariadb'=>$db,
             'sqlite_path'=>$db === null ? realpath(DB::connection()->getDatabaseName()) : null,
             'progreso'=>$send !== null, 'documento'=>$documento, 'assisted'=>$asistida, 'visor'=>$visor, 'directo'=>$directo,
+            'automatica'=>$automatica,
             'key'=>base64_encode(self::key())], JSON_THROW_ON_ERROR));
         $process->setTimeout(900);
         $process->disableOutput();
