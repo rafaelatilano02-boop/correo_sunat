@@ -73,9 +73,10 @@ class SunatController extends Controller
         set_time_limit(0);
         $visor = $request->boolean('visor');
         $asistida = $request->boolean('asistida');
+        $directo = $request->boolean('directo');
         if ($request->header('Accept') === 'application/x-ndjson') {
             $admin = $request->user()->id;
-            return response()->stream(function () use ($id, $admin, $asistida, $visor) {
+            return response()->stream(function () use ($id, $admin, $asistida, $visor, $directo) {
                 $send = static function (array $event) {
                     echo json_encode($event, JSON_THROW_ON_ERROR)."\n";
                     if (ob_get_level()) {
@@ -84,7 +85,7 @@ class SunatController extends Controller
                     flush();
                 };
                 $send(['etapa'=>'iniciando']);
-                $code = self::ejecutar($id, $admin, $asistida, null, $send, $visor);
+                $code = self::ejecutar($id, $admin, $asistida, null, $send, $visor, $directo);
                 $fin = ['codigo'=>$code, 'mensaje'=>self::mensaje($code)];
                 if (in_array($code, [0,4], true)) {
                     $revision = DB::table('revisiones')->where('cliente_id',$id)->latest('id')->first();
@@ -96,7 +97,7 @@ class SunatController extends Controller
                 $send($fin);
             }, 200, ['Content-Type'=>'application/x-ndjson','Cache-Control'=>'no-store','X-Accel-Buffering'=>'no']);
         }
-        $code = self::ejecutar($id, $request->user()->id, $asistida, visor: $visor);
+        $code = self::ejecutar($id, $request->user()->id, $asistida, visor: $visor, directo: $directo);
         return back()->with($code === 0 ? 'estado' : 'aviso', self::mensaje($code));
     }
 
@@ -116,7 +117,7 @@ class SunatController extends Controller
         });
     }
 
-    public static function ejecutar(int $id, int $admin, bool $asistida = false, ?int $documento = null, ?callable $send = null, bool $visor = false): int
+    public static function ejecutar(int $id, int $admin, bool $asistida = false, ?int $documento = null, ?callable $send = null, bool $visor = false, bool $directo = false): int
     {
         if ($visor && ($asistida || $documento !== null || !self::visorDisponible())) {
             return 14;
@@ -141,7 +142,7 @@ class SunatController extends Controller
             : null;
         $process->setInput(json_encode(['id'=>$id, 'admin'=>$admin, 'mariadb'=>$db,
             'sqlite_path'=>$db === null ? realpath(DB::connection()->getDatabaseName()) : null,
-            'progreso'=>$send !== null, 'documento'=>$documento, 'assisted'=>$asistida, 'visor'=>$visor,
+            'progreso'=>$send !== null, 'documento'=>$documento, 'assisted'=>$asistida, 'visor'=>$visor, 'directo'=>$directo,
             'key'=>base64_encode(self::key())], JSON_THROW_ON_ERROR));
         $process->setTimeout(900);
         $process->disableOutput();

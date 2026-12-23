@@ -1,5 +1,7 @@
 # Signum SOL Web · uso local con SUNAT
 
+**Probar acceso directo** en la bandeja de un cliente abre la página pública del Buzón SOL y pulsa **Mi Buzón SOL**. Signum espera que el portal entregue la bandeja al autenticar. Esta opción manual registra una revisión normal del cliente. Si SUNAT no entrega el listado, el resultado conserva el motivo y puedes elegir el botón habitual en otra revisión. La cola programada conserva su entrada habitual.
+
 En el acceso normal y asistido, Signum espera a que cargue el documento del formulario antes de rellenarlo. Si tras enviarlo solo aparece «Bienvenidos a SUNAT» durante cinco segundos en la raíz de seguridad, abre una vez la entrada pública de SOL en la misma pestaña. Si la sesión permite llegar al menú, continúa la revisión. Si SUNAT vuelve a pedir la clave, el proceso se detiene sin volver a enviarla.
 
 En **Última revisión**, `formulario_sol_incompleto` indica que falló la carga antes de rellenar los campos. `retorno_sol_incompleto` indica que persistió la bienvenida o falló la navegación de recuperación. `sesion_sol_no_iniciada` indica que se detectó el formulario sin confirmar la sesión. No se debe inferir que la clave sea incorrecta. La recuperación se ha probado con páginas ficticias y queda pendiente de confirmación en Contabo.

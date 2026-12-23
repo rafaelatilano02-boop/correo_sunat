@@ -132,7 +132,7 @@ if (sync) {
     };
     async function requestClient(client, mode, update) {
         const body = new FormData(sync);
-        if (mode === 'asistida' || mode === 'visor') body.set(mode,'1');
+        if (['asistida', 'visor', 'directo'].includes(mode)) body.set(mode,'1');
         const response = await fetch('/clientes/' + client.value + '/sincronizar', {
             method:'POST', body, headers:{Accept:'application/x-ndjson'}
         });

@@ -27,6 +27,7 @@ class Options:
     progress: Callable[[str, int, int], None] | None = None
     visible: bool = False
     reintentar_menu: bool = False
+    acceso_directo: bool = False
 
 def pause() -> None:
     time.sleep(random.uniform(0.8, 2.2))
@@ -128,6 +129,7 @@ class BaseProvider:
     def fetch_notifications(self, contribuyente: Row, options: Options) -> list[Row]:
         self.timeout = number("TIMEOUT_MS", 30000)
         self.modo_asistido = options.assisted
+        self.acceso_directo = self.entity == "sunat" and options.acceso_directo
         self.estabilizar_menu_normal = self.entity == "sunat" and options.reintentar_menu
         with sync_playwright() as pw:
             headless = not (options.assisted or options.visible) and flag("HEADLESS", True)
@@ -286,9 +288,25 @@ class BaseProvider:
         base.with_suffix(".html").write_text(structure, encoding="utf8")
 
     def login(self, page: Page, user: Row) -> None:
-        page.goto(login_url(self.entity), wait_until="domcontentloaded")
+        directo = getattr(self, "acceso_directo", False)
+        if directo:
+            try:
+                page.goto("https://buzon.sunat.gob.pe/", wait_until="domcontentloaded")
+                enlace = page.get_by_role("link", name="Mi Buzón SOL", exact=True).filter(visible=True)
+                destino = urlsplit(enlace.get_attribute("href", timeout=self.timeout) or "")
+                if (destino.scheme != "https" or destino.netloc != "api-seguridad.sunat.gob.pe"
+                        or not destino.path.endswith("/oauth2/loginMenuSol")):
+                    raise PortalError("entrada_directa_no_confirmada")
+                enlace.click(timeout=self.timeout)
+            except (Error, ValueError):
+                raise PortalError("entrada_directa_no_confirmada") from None
+        else:
+            page.goto(login_url(self.entity), wait_until="domcontentloaded")
         # Formulario SOL, incluso si el proveedor delega el acceso en un iframe.
         frame, _ = self.find(page, login=True)
+        def origen_valido() -> bool:
+            return trusted(frame.url) and (not directo or urlsplit(frame.url).netloc == "api-seguridad.sunat.gob.pe")
+
         if self.entity == "sunat":
             try:
                 frame.wait_for_load_state("load", timeout=self.timeout)
@@ -300,18 +318,18 @@ class BaseProvider:
             raise PortalError("cifrado_invalido") from None
         for selector, value in (("#txtRuc", user["ruc"]), ("#txtUsuario", user["usuario_sol"]),
                                 ("#txtContrasena", password)):
-            if not trusted(frame.url):
+            if not origen_valido():
                 raise PortalError("origen_invalido")
             frame.locator(selector).fill(value)
         pause()
         if self.entity == "sunat":
-            if not trusted(frame.url):
+            if not origen_valido():
                 raise PortalError("origen_invalido")
             self.observar_acceso(page)
         frame.locator("#btnAceptar").click()
         if self.entity == "sunat":
             self.bienvenida_desde = None
-            self.recuperacion_intentada = False
+            self.recuperacion_intentada = None if directo else False
             self.opcion_sol_elegida = False
 
     def observar_acceso(self, page: Page) -> None:
@@ -458,7 +476,7 @@ class BaseProvider:
                         reintentar = (reintentar_desde is not None
                                       and time.monotonic() >= reintentar_desde
                                       and not self.solicitudes_buzon)
-                        if previous is None and (not opened or reintentar):
+                        if previous is None and (not opened or reintentar) and not getattr(self, "acceso_directo", False):
                             link = visible(frame, self.menu)
                             if link:
                                 menu_seen = True

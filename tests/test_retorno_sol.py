@@ -9,6 +9,8 @@ from src.scraper.providers.sunat_buzon import Sunat
 
 
 ENTRADA = "https://e-menu.sunat.gob.pe/cl-ti-itmenu/MenuInternet.htm"
+ENTRADA_DIRECTA = "https://buzon.sunat.gob.pe/"
+LOGIN_DIRECTO = "https://api-seguridad.sunat.gob.pe/demo/oauth2/loginMenuSol"
 SEGURIDAD = "https://api-seguridad.sunat.gob.pe/"
 BIENVENIDA = "<h1>Bienvenidos a SUNAT</h1>"
 LISTA = '<ul id="listaMensajes"><li>Prueba</li></ul>'
@@ -42,7 +44,11 @@ class RetornoSol(TestCase):
         if req.resource_type != "document":
             return route.abort()
         self.peticiones.append((req.method, req.url))
-        if req.url == ENTRADA:
+        if req.url == ENTRADA_DIRECTA:
+            html = f'<a href="{LOGIN_DIRECTO}">Mi Buzón SOL</a>'
+        elif req.url == LOGIN_DIRECTO:
+            html = self.formulario
+        elif req.url == ENTRADA:
             html = self.formulario if len(self.peticiones) == 1 else self.recuperacion
         elif req.url == SEGURIDAD:
             html = self.retorno
@@ -60,6 +66,20 @@ class RetornoSol(TestCase):
         self.ingresar()
         self.assertEqual(self.sol.find(self.page)[1].inner_text(), "Prueba")
         self.assertEqual(self.peticiones, [("GET", ENTRADA), ("POST", SEGURIDAD), ("GET", ENTRADA)])
+
+    def test_acceso_directo_confirma_listado_sin_abrir_menu(self):
+        self.sol.acceso_directo = True
+        self.retorno = LISTA
+        self.ingresar()
+        self.assertEqual(self.sol.find(self.page)[1].inner_text(), "Prueba")
+        self.assertEqual(self.peticiones, [("GET", ENTRADA_DIRECTA), ("GET", LOGIN_DIRECTO), ("POST", SEGURIDAD)])
+
+    def test_acceso_directo_no_vuelve_al_menu_ante_bienvenida(self):
+        self.sol.acceso_directo = True
+        self.ingresar()
+        with self.assertRaisesRegex(PortalError, "^listado_no_confirmado:seguridad$"):
+            self.sol.find(self.page)
+        self.assertEqual(self.peticiones, [("GET", ENTRADA_DIRECTA), ("GET", LOGIN_DIRECTO), ("POST", SEGURIDAD)])
 
     def test_bienvenida_persistente_no_entra_en_bucle(self):
         # La segunda entrada vuelve a la raíz de seguridad.

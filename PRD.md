@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- El usuario confirmó manualmente que **Mi Buzón SOL** abre Notificaciones al ingresar. Se agrega una prueba manual por cliente desde la página pública, sin guardar enlaces de autorización ni abrir el Menú SOL como alternativa. El recorrido se comprueba con páginas ficticias. Falta validarlo desde Signum con una cuenta real autorizada.
+
 - La barra lateral reserva espacio para los contadores aunque el nombre del cliente sea largo. Configuración separa los controles de la sincronización diaria y da márgenes uniformes a las tarjetas.
 
 - En escritorio, la barra lateral web tiene un único desplazamiento para todos los clientes, con un indicador fino y semitransparente que sigue el tema. En móvil se muestran tres por página. La búsqueda por nombre o RUC recorre todos los clientes autorizados.

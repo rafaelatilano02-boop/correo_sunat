@@ -257,8 +257,10 @@ def ejecutar(payload):
                     return 15
             stack.enter_context(FileLock(locks / f"sunat_{row['ruc']}.lock", timeout=0))
             asistida = payload["assisted"] or visor
+            directo = payload.get("directo", False) and documento is None
             opts = Options(False, {}, assisted=asistida, visible=visor,
-                           reintentar_menu=not asistida and documento is None)
+                           reintentar_menu=not asistida and not directo and documento is None,
+                           acceso_directo=directo)
             if documento is not None:
                 from web.detalle import importar, guardar_detalle
                 try:
