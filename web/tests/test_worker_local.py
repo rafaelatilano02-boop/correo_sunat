@@ -165,4 +165,22 @@ echo $worker->run();
                         opciones = revisar.call_args.args[1]
                         self.assertEqual((opciones.assisted, opciones.visible), (visor, visor))
                         self.assertEqual(opciones.reintentar_menu, not visor)
+                from src.scraper.providers.sunafil_casilla import SunafilResumen
+                piloto = dict(payload, entidad='SUNAFIL')
+                def resumen_sunafil(user, opts):
+                    opts.rows.append(dict(tipo_bandeja='notificaciones', code='1', subject='Resumen ficticio',
+                                          date=None, raw=None, attached=True, status=None))
+                    raise PortalError('sunafil_paginacion_pendiente')
+
+                with patch.object(SunafilResumen, 'fetch_notifications', side_effect=resumen_sunafil) as revisar:
+                    self.assertEqual(sunat_local.ejecutar(piloto), 2)
+                    revisar.assert_not_called()
+                    conn.execute('UPDATE clientes SET sunafil_habilitado=1 WHERE id=1')
+                    conn.commit()
+                    self.assertEqual(sunat_local.ejecutar(dict(piloto, automatica=True)), 2)
+                    self.assertEqual(sunat_local.ejecutar(piloto), 4)
+                    self.assertEqual(sunat_local.ejecutar(piloto), 4)
+                    self.assertIsNone(revisar.call_args.args[1].on_row)
+                self.assertEqual(conn.execute("SELECT nuevas FROM revisiones WHERE entidad='SUNAFIL' ORDER BY id").fetchall(), [(1,), (0,)])
+                self.assertEqual(conn.execute("SELECT count(*) FROM documentos WHERE entidad='SUNAFIL'").fetchone()[0],1)
                 conn.close()

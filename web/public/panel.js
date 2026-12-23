@@ -106,7 +106,7 @@ if (sync) {
             label.hidden = !normalize(label.textContent).includes(normalize(e.target.value));
         });
     };
-    el('sync-many').onclick = () => { count(); modal.showModal(); };
+    el('sync-many')?.addEventListener('click', () => { count(); modal.showModal(); });
     el('batch-cancel').onclick = () => modal.close();
     el('batch-close').onclick = () => location.reload();
     modal.oncancel = e => {
@@ -133,7 +133,8 @@ if (sync) {
     async function requestClient(client, mode, update) {
         const body = new FormData(sync);
         if (['asistida', 'visor', 'directo'].includes(mode)) body.set(mode,'1');
-        const response = await fetch('/clientes/' + client.value + '/sincronizar', {
+        const destino = sync.dataset.entidad === 'sunafil' ? sync.action : '/clientes/' + client.value + '/sincronizar';
+        const response = await fetch(destino, {
             method:'POST', body, headers:{Accept:'application/x-ndjson'}
         });
         if (response.status === 404) return {codigo:2, mensaje:'Cliente no disponible'};
@@ -179,7 +180,7 @@ if (sync) {
         function update({etapa, hechos, total}) {
             last = Date.now();
             tick();
-            const labels = {iniciando:'Preparando la revisión',acceso:mode === 'asistida'?'Completa la verificación en SOL':'Ingresando a SOL',
+            const labels = {iniciando:'Preparando la revisión',acceso:sync.dataset.entidad === 'sunafil' ? 'Ingresando a SUNAFIL' : (mode === 'asistida'?'Completa la verificación en SOL':'Ingresando a SOL'),
                 guardando:'Guardando resultados',notificaciones:'Notificaciones',mensajes:'Mensajes'};
             phase.textContent = labels[etapa];
             bar.removeAttribute('value');

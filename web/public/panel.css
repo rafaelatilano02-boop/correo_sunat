@@ -273,6 +273,8 @@ aside .client.chosen{border-color:#ffffff38}
 .automation-status{display:inline-block;margin-right:8px;padding:2px 8px;border-radius:20px;font-size:12px;background:#fff0db;color:#814a11}
 .automation-ok{background:#d7f4ec;color:#16634f}
 .automation-error{background:#ffe5e8;color:#962331}
+.sunafil-select{min-width:0;max-width:100%}
+.sunafil-select select{max-width:min(100%,35ch);padding:8px;border:1px solid var(--line);border-radius:8px}
 @media(max-width:990px){.automation-heading{display:none}.automation-row{grid-template-columns:minmax(0,1fr);gap:7px}}
 @media(max-width:1100px){.directory-row{grid-template-columns:minmax(0,1fr) auto}.directory-actions{grid-column:1/-1;justify-content:flex-start}}
 @media(max-width:760px){.global-nav{display:flex;flex-wrap:wrap}.global-nav a{flex:1 1 auto;justify-content:center;white-space:nowrap}.credential-form{grid-template-columns:minmax(0,1fr)}.directory-row,.directory-import{padding:12px}.directory-button{font-size:12px}}

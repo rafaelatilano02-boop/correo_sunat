@@ -122,7 +122,7 @@ def conexion(db):
         conn.close()
 
 
-def guardar(conn, cliente, admin, filas, motivo, *, avance=False, altas=0, origen='manual'):
+def guardar(conn, cliente, admin, filas, motivo, *, avance=False, altas=0, origen='manual', entidad='SUNAT'):
     maria = isinstance(conn, pymysql.connections.Connection)
     cur = conn.cursor()
 
@@ -133,12 +133,15 @@ def guardar(conn, cliente, admin, filas, motivo, *, avance=False, altas=0, orige
     try:
         cur.execute("START TRANSACTION" if maria else "BEGIN IMMEDIATE")
         lock = " FOR UPDATE" if maria else ""
-        if not ejecutar_sql("SELECT 1 FROM clientes WHERE id=? AND archivado_at IS NULL"+lock, (cliente,)).fetchone():
+        acceso = "SELECT 1 FROM clientes WHERE id=? AND archivado_at IS NULL"
+        if entidad == 'SUNAFIL':
+            acceso += " AND sunafil_habilitado=1"
+        if not ejecutar_sql(acceso+lock, (cliente,)).fetchone():
             raise ValueError("cliente_inactivo")
         for row in filas:
             if row.get('_guardado'):
                 continue
-            identity = (cliente, "SUNAT", row["tipo_bandeja"], row["code"])
+            identity = (cliente, entidad, row["tipo_bandeja"], row["code"])
             data = (row["subject"], row["date"].isoformat(" ") if row["date"] else None,
                     row["raw"], int(row["attached"]), row["status"])
             existing = ejecutar_sql("""SELECT id FROM documentos WHERE cliente_id=? AND entidad=?
@@ -165,9 +168,9 @@ def guardar(conn, cliente, admin, filas, motivo, *, avance=False, altas=0, orige
             conn.commit()
             return doc_id, altas
         estado = ("parcial" if filas else "error") if motivo else "ok"
-        ejecutar_sql("""INSERT INTO revisiones (cliente_id,user_id,fecha,estado,motivo,nuevas,origen)
-            VALUES (?,?,?,?,?,?,?)""", (cliente, admin, datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
-                                       estado, motivo, altas, origen))
+        ejecutar_sql("""INSERT INTO revisiones (cliente_id,user_id,fecha,estado,motivo,nuevas,origen,entidad)
+            VALUES (?,?,?,?,?,?,?,?)""", (cliente, admin, datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+                                        estado, motivo, altas, origen, entidad))
         conn.commit()
     except Exception:
         conn.rollback()
@@ -219,10 +222,17 @@ class Contenidos:
 
 
 def ejecutar(payload):
+    entidad = payload.get('entidad', 'SUNAT')
+    if entidad not in ('SUNAT', 'SUNAFIL'):
+        return 2
+    sunafil = entidad == 'SUNAFIL'
+    if sunafil and any(payload.get(modo) for modo in ('documento', 'assisted', 'visor', 'directo', 'automatica')):
+        return 2
     os.environ.update(MASTER_KEY=payload["key"], DEBUG_CAPTURE="False", HEADLESS="True",
-                      PYTHON_DOTENV_DISABLED="1", SUNAT_LOGIN_URL="", SUNAT_ALLOW_AUTO_PREVIEW="True")
+                      PYTHON_DOTENV_DISABLED="1", SUNAT_LOGIN_URL="", SUNAFIL_LOGIN_URL="", SUNAT_ALLOW_AUTO_PREVIEW="True")
     from src.scraper.base_provider import Options, PortalError
     from src.scraper.providers.sunat_buzon import Sunat
+    from src.scraper.providers.sunafil_casilla import SunafilResumen
     db = payload.get("mariadb")
     if db is None and payload.get('sqlite_path') is not None and Path(payload['sqlite_path']).resolve() != DB.resolve():
         return 5
@@ -230,6 +240,8 @@ def ejecutar(payload):
         sql = """SELECT ruc, usuario_sol, clave_sol_enc, 0 AS pdf FROM clientes
             WHERE id=? AND archivado_at IS NULL AND clave_sol_enc IS NOT NULL
             AND EXISTS(SELECT 1 FROM users WHERE id=? AND admin=1 AND activo=1)"""
+        if sunafil:
+            sql += " AND sunafil_habilitado=1 AND usuario_sol<>'' AND clave_sol_enc<>''"
         cur = conn.cursor()
         cur.execute(sql.replace("?", "%s") if db is not None else sql, (payload["id"], payload["admin"]))
         values = cur.fetchone()
@@ -259,7 +271,7 @@ def ejecutar(payload):
             asistida = payload["assisted"] or visor
             directo = payload.get("directo", False) and documento is None
             opts = Options(False, {}, assisted=asistida, visible=visor,
-                           reintentar_menu=not asistida and not directo and documento is None,
+                           reintentar_menu=not sunafil and not asistida and not directo and documento is None,
                            acceso_directo=directo)
             if documento is not None:
                 from web.detalle import importar, guardar_detalle
@@ -279,10 +291,12 @@ def ejecutar(payload):
             motivo = None
             if payload.get('progreso'):
                 opts.progress = progreso
-            contenidos = Contenidos(db, payload['id'], payload['admin'])
-            opts.on_row = contenidos.visitar
+            contenidos = None if sunafil else Contenidos(db, payload['id'], payload['admin'])
+            if contenidos is not None:
+                opts.on_row = contenidos.visitar
             try:
-                Sunat().fetch_notifications(dict(row), opts)
+                proveedor = SunafilResumen() if sunafil else Sunat()
+                proveedor.fetch_notifications(dict(row), opts)
             except PortalError as exc:
                 motivo = str(exc)
             except Exception as exc:
@@ -292,7 +306,7 @@ def ejecutar(payload):
                     registrar_fallo_detalle(exc, 'navegador_worker.log')
                 except OSError:
                     pass
-            if contenidos.pendientes:
+            if contenidos is not None and contenidos.pendientes:
                 pendiente = f"Contenido pendiente: {contenidos.pendientes}"
                 motivo = f"{motivo[:200]} · {pendiente}" if motivo else pendiente
             try:
@@ -300,7 +314,8 @@ def ejecutar(payload):
                     progreso("guardando")
                 with conexion(db) as destino:
                     origen = 'automatica' if payload.get('automatica') is True else 'manual'
-                    guardar(destino, payload["id"], payload["admin"], opts.rows, motivo, altas=contenidos.altas, origen=origen)
+                    guardar(destino, payload["id"], payload["admin"], opts.rows, motivo,
+                            altas=contenidos.altas if contenidos else 0, origen=origen, entidad=entidad)
             except (sqlite3.Error, pymysql.MySQLError):
                 return 6
             return 4 if motivo else 0

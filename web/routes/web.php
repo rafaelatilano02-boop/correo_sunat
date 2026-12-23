@@ -28,6 +28,9 @@ Route::middleware(['auth', AccesoVigente::class])->group(function () {
     Route::get('/', [BuzonController::class, 'index']);
     Route::get('/panel', [BuzonController::class, 'resumen'])->name('panel');
     Route::get('/automatizacion', [BuzonController::class, 'automatizacion'])->name('automatizacion');
+    Route::get('/sunafil', [BuzonController::class, 'sunafil'])->name('sunafil');
+    Route::patch('/sunafil/{id}', [BuzonController::class, 'autorizarSunafil'])->whereNumber('id');
+    Route::post('/sunafil/{id}/sincronizar', [SunatController::class, 'sincronizarSunafil'])->whereNumber('id');
     Route::get('/todos', [BuzonController::class, 'unificado'])->name('unificado');
     Route::get('/documentos/{id}', [BuzonController::class, 'detalle'])->whereNumber('id');
     Route::post('/documentos/{id}/importar', [SunatController::class, 'importar'])->whereNumber('id');

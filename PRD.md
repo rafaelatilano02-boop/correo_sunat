@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- Se incorpora **Casilla SUNAFIL** como piloto web manual para empleadores. Requiere habilitación del entorno y autorización por cliente. Solo registra el resumen visible de la primera página, con revisiones y notificaciones separadas de SUNAT. Los selectores se comprueban con páginas ficticias. La autenticación y el listado reales quedan pendientes de una prueba autorizada.
+
 - Cada revisión web nueva registra si fue manual o automática. El panel muestra el origen y el módulo de Automatización lista por cliente el último resultado automático, aunque haya una revisión manual posterior. Los registros previos conservan el origen desconocido. La migración y el registro se comprueban con datos ficticios antes de desplegar.
 
 - La cola y el programador reciben `SIGTERM` al detenerlos. La imagen Apache usa por defecto `SIGWINCH`, que no solicita el cierre normal del worker Laravel. El actualizador conserva el margen de 16 minutos para revisiones activas. Falta comprobar el apagado con los contenedores recreados en Contabo.

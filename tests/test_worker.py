@@ -6,7 +6,7 @@ from unittest.mock import patch
 from playwright.sync_api import sync_playwright
 from src.security.crypto import encrypt, decrypt
 from src.scraper.base_provider import Options, PortalError
-from src.scraper.providers.sunafil_casilla import Sunafil
+from src.scraper.providers.sunafil_casilla import Sunafil, SunafilResumen
 from src.scraper.providers.sunat_buzon import Sunat
 
 RUC = "20123456789"
@@ -142,4 +142,25 @@ class TestWorker(unittest.TestCase):
                 self.assertEqual(opts.rows[0]["date"].month, 2)
                 self.assertEqual("sha" in opts.rows[0], expected)
                 self.assertEqual(bool(page.frames[1].evaluate("window.clicked")), expected)
+            browser.close()
+
+    def test_sunafil_resumen_no_abre_filas_ni_paginas(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            page = browser.new_page()
+            page.route('**/*', lambda ruta: ruta.fulfill(content_type='text/html', body='''
+                <table id="tblNotificaciones"><thead><tr><th>Asunto</th><th>Fecha</th></tr></thead>
+                <tbody><tr data-id="123" onclick="window.abrio=true"><td>Prueba</td><td>01/02/2026</td>
+                <td><a download="a.pdf" href="/archivo">PDF</a></td></tr></tbody></table>
+                <button aria-label="Siguiente" onclick="window.abrio=true">Siguiente</button>
+            '''))
+            page.goto('https://casillaelectronica.sunafil.gob.pe/si.inbox/Login/SUNAT')
+            proveedor = SunafilResumen()
+            proveedor.timeout = 1000
+            opciones = Options(False, {})
+            with self.assertRaisesRegex(PortalError, 'sunafil_paginacion_pendiente'):
+                proveedor.scan_all(page, dict(ruc=RUC, pdf=1), opciones)
+            self.assertEqual(opciones.rows[0]['subject'], 'Prueba')
+            self.assertFalse(page.evaluate('Boolean(window.abrio)'))
+            self.assertNotIn('path', opciones.rows[0])
             browser.close()

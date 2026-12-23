@@ -12,10 +12,44 @@ use Illuminate\Validation\Rule;
 
 class BuzonController extends Controller
 {
+    public function sunafil(Request $request)
+    {
+        $clientes = $this->clientes($request)->select('id', 'ruc', 'nombre', 'sunafil_habilitado')
+            ->selectRaw("CASE WHEN usuario_sol <> '' AND clave_sol_enc <> '' THEN 1 ELSE 0 END AS sincronizable")
+            ->orderBy('nombre')->orderBy('id')->get();
+        $cliente = $request->has('cliente') ? $clientes->firstWhere('id', $request->integer('cliente')) : $clientes->first();
+        abort_if(!$cliente && $request->has('cliente'), 404);
+        $filas = DB::table('documentos')->where('entidad', 'SUNAFIL')->where('cliente_id', $cliente?->id)
+            ->orderByDesc('fecha')->orderByDesc('id')->paginate(25)->withQueryString();
+        $revision = DB::table('revisiones')->where('entidad', 'SUNAFIL')->where('cliente_id', $cliente?->id)->latest('id')->first();
+
+        return response()->view('hub', ['tipo'=>'sunafil','clientes'=>$clientes,'cliente'=>$cliente,
+            'filas'=>$filas,'revision'=>$revision,'sunafil'=>SunatController::sunafilHabilitado()])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function autorizarSunafil(Request $request, int $id)
+    {
+        abort_unless($request->user()->admin, 403);
+        $request->validate(['habilitado'=>'required|boolean']);
+        $habilitado = $request->boolean('habilitado');
+        DB::transaction(function () use ($request, $id, $habilitado): void {
+            $cliente = DB::table('clientes')->where('id', $id)->whereNull('archivado_at');
+            $actual = (clone $cliente)->lockForUpdate()->first(['sunafil_habilitado']);
+            abort_unless($actual, 404);
+            if ((bool) $actual->sunafil_habilitado !== $habilitado) {
+                $cliente->update(['sunafil_habilitado'=>$habilitado]);
+                $this->registrarCambio($request, $id, $habilitado ? 'SUNAFIL habilitado' : 'SUNAFIL deshabilitado');
+            }
+        });
+
+        return redirect()->route('sunafil', ['cliente'=>$id])->with('estado', 'Permiso de SUNAFIL actualizado.');
+    }
+
     public function automatizacion(Request $request)
     {
         abort_unless($request->user()->admin, 403);
-        $ultimas = DB::table('revisiones')->where('origen', 'automatica')
+        $ultimas = DB::table('revisiones')->where('entidad', 'SUNAT')->where('origen', 'automatica')
             ->selectRaw('cliente_id, MAX(id) as revision_id')->groupBy('cliente_id');
         $clientes = $this->clientes($request)
             ->leftJoinSub($ultimas, 'ultimas', 'ultimas.cliente_id', '=', 'clientes.id')
@@ -33,14 +67,14 @@ class BuzonController extends Controller
     public function resumen(Request $request)
     {
         $permitidos = $this->clientes($request)->select('clientes.id');
-        $base = DB::table('documentos')->whereIn('cliente_id', $permitidos);
+        $base = DB::table('documentos')->where('entidad', 'SUNAT')->whereIn('cliente_id', $permitidos);
         $clientes = $this->clientes($request)->select('clientes.id','clientes.nombre','clientes.ruc')
             ->selectSub((clone $base)->selectRaw('count(*)')->whereColumn('cliente_id','clientes.id')
                 ->whereNull('leido_at'), 'pendientes')
             ->orderByDesc('pendientes')->orderBy('nombre')->get();
         $pendientes = (clone $base)->whereNull('leido_at')->count();
         $recientes = DB::table('revisiones as r')->join('clientes as c','c.id','=','r.cliente_id')
-            ->whereIn('r.cliente_id',$permitidos)->whereIn('r.estado',['error','parcial'])
+            ->where('r.entidad', 'SUNAT')->whereIn('r.cliente_id',$permitidos)->whereIn('r.estado',['error','parcial'])
             ->orderByDesc('r.id')->limit(20)->get(['r.cliente_id','c.nombre','r.fecha','r.estado','r.motivo','r.nuevas']);
         return response()->view('hub', ['tipo'=>'panel','clientes'=>$clientes,'pendientes'=>$pendientes,'recientes'=>$recientes])
             ->header('Cache-Control', 'private, no-store');
@@ -52,7 +86,7 @@ class BuzonController extends Controller
             'bandeja'=>'nullable|in:todos,mensajes,notificaciones']);
         $permitidos=$this->clientes($request)->select('clientes.id');
         $filas=DB::table('documentos')->join('clientes','clientes.id','=','documentos.cliente_id')
-            ->whereIn('documentos.cliente_id',$permitidos)
+            ->where('documentos.entidad', 'SUNAT')->whereIn('documentos.cliente_id',$permitidos)
             ->leftJoin('users','users.id','=','documentos.lector_id')
             ->select('documentos.*','clientes.nombre as cliente_nombre','clientes.ruc as cliente_ruc','users.name as lector')
             ->when($request->filled('q'),fn($q)=>$q->where(function($w)use($request){
@@ -82,7 +116,7 @@ class BuzonController extends Controller
         $request->validate(['q'=>'nullable|string|max:150']);
         $sunat = $request->user()->admin && SunatController::habilitado();
         $clientes = $this->clientes($request)->select('clientes.id', 'clientes.nombre', 'clientes.ruc')
-            ->selectSub(DB::table('documentos')->selectRaw('count(*)')->whereColumn('cliente_id', 'clientes.id')
+            ->selectSub(DB::table('documentos')->where('entidad', 'SUNAT')->selectRaw('count(*)')->whereColumn('cliente_id', 'clientes.id')
                 ->whereNull('leido_at'), 'pendientes')
             ->selectRaw("CASE WHEN usuario_sol <> '' AND clave_sol_enc <> '' THEN 1 ELSE 0 END AS sincronizable")
             ->when($request->filled('q'), function ($consulta) use ($request) {
@@ -267,7 +301,7 @@ class BuzonController extends Controller
             'etiqueta'=>'nullable|string|max:150']);
         $sunat = SunatController::habilitado();
         $clientes = $this->clientes($request)->select('clientes.id','clientes.ruc','clientes.nombre','clientes.intervalo_minutos')->selectSub(
-            DB::table('documentos')->selectRaw('count(*)')->whereColumn('cliente_id', 'clientes.id')
+            DB::table('documentos')->where('entidad', 'SUNAT')->selectRaw('count(*)')->whereColumn('cliente_id', 'clientes.id')
                 ->whereNull('leido_at'), 'pendientes'
         )->when($sunat && $request->user()->admin, fn ($q) =>
             $q->selectRaw("CASE WHEN usuario_sol <> '' AND clave_sol_enc <> '' THEN 1 ELSE 0 END AS sincronizable")
@@ -282,8 +316,8 @@ class BuzonController extends Controller
         }
         $bandeja = $request->query('bandeja', 'notificaciones');
         abort_unless(in_array($bandeja, ['notificaciones', 'mensajes'], true), 404);
-        $base = DB::table('documentos')->where('cliente_id', $cliente?->id);
-        $revision = $sunat && $cliente ? DB::table('revisiones')->where('cliente_id', $cliente->id)->latest('id')->first() : null;
+        $base = DB::table('documentos')->where('entidad', 'SUNAT')->where('cliente_id', $cliente?->id);
+        $revision = $sunat && $cliente ? DB::table('revisiones')->where('entidad', 'SUNAT')->where('cliente_id', $cliente->id)->latest('id')->first() : null;
         $contenidoPendiente = collect();
         if ($cliente && $sunat) {
             $idsPendientes = DB::table('documentos as d')
@@ -479,7 +513,7 @@ class BuzonController extends Controller
     {
         $datos = $request->validate(['bandeja'=>'required|in:mensajes,notificaciones', 'hasta'=>'required|integer|min:1']);
         abort_unless($this->clientes($request)->where('clientes.id', $id)->exists(), 404);
-        $cantidad = DB::table('documentos')->where('cliente_id', $id)
+        $cantidad = DB::table('documentos')->where('entidad', 'SUNAT')->where('cliente_id', $id)
             ->where('bandeja', $datos['bandeja'])->where('id', '<=', $datos['hasta'])
             ->whereNull('leido_at')->update(['lector_id'=>$request->user()->id, 'leido_at'=>now()]);
         return back()->with('estado', "Documentos marcados como leídos en el equipo: ".$cantidad);
@@ -487,7 +521,7 @@ class BuzonController extends Controller
 
     public function leer(Request $request, int $id)
     {
-        $doc = DB::table('documentos')->where('id', $id)
+        $doc = DB::table('documentos')->where('entidad', 'SUNAT')->where('id', $id)
             ->whereIn('cliente_id', $this->clientes($request)->select('id'));
         abort_unless($doc->exists(), 404);
         // Solo la primera lectura registrada puede cambiar el documento.

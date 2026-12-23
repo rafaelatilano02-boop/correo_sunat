@@ -1,5 +1,11 @@
 # Signum SOL Web · uso local con SUNAT
 
+## Piloto de SUNAFIL
+
+El menú **SUNAFIL** muestra el resumen de la casilla del empleador para los clientes visibles. En Contabo, para preparar una prueba autorizada, configura `SIGNUM_SUNAFIL=true` en `/root/signum-sol.env` y aplica la actualización web para cargar la variable y la migración. En una instalación local se puede definir en `web/.env`. En el módulo, el administrador selecciona el cliente, pulsa **Habilitar SUNAFIL** y luego **Consultar resumen**. El worker usa las credenciales SOL guardadas del cliente y la [entrada oficial de la casilla](https://casillaelectronica.sunafil.gob.pe/si.inbox/Login/SUNAT).
+
+El piloto queda deshabilitado de inicio y solo consulta manualmente el listado visible tras el ingreso. Si detecta otra página, indica una revisión parcial. El botón **Abrir casilla oficial** permite contrastar el resultado y revisar los documentos en el portal. La consulta web guarda asunto y fecha del listado, sin abrir filas, descargar archivos ni operar sobre las lecturas. Las filas y las revisiones SUNAFIL quedan fuera de las bandejas y la programación de SUNAT. Los selectores se ensayaron con datos ficticios; el acceso y listado reales siguen pendientes de una prueba autorizada.
+
 **Probar acceso directo** en la bandeja de un cliente abre la página pública del Buzón SOL y pulsa **Mi Buzón SOL**. Signum espera que el portal entregue la bandeja al autenticar. Esta opción manual registra una revisión normal del cliente. Si SUNAT no entrega el listado, el resultado conserva el motivo y puedes elegir el botón habitual en otra revisión. La cola programada conserva su entrada habitual.
 
 En el acceso normal y asistido, Signum espera a que cargue el documento del formulario antes de rellenarlo. Si tras enviarlo solo aparece «Bienvenidos a SUNAT» durante cinco segundos en la raíz de seguridad, abre una vez la entrada pública de SOL en la misma pestaña. Si la sesión permite llegar al menú, continúa la revisión. Si SUNAT vuelve a pedir la clave, el proceso se detiene sin volver a enviarla.

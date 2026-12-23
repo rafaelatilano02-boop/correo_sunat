@@ -22,7 +22,7 @@ class Lote(unittest.TestCase):
             db.touch()
             env = dict(os.environ, APP_ENV='testing', APP_DEBUG='false', DB_CONNECTION='sqlite',
                        DB_URL='', DB_DATABASE=str(db), CACHE_STORE='array', SESSION_DRIVER='database',
-                       SIGNUM_SUNAT_LOCAL='true', SIGNUM_VPS_SYNC='false',
+                       SIGNUM_SUNAT_LOCAL='true', SIGNUM_SUNAFIL='true', SIGNUM_VPS_SYNC='false',
                        APP_KEY='base64:'+base64.b64encode(secrets.token_bytes(32)).decode())
             subprocess.run(['php','artisan','migrate','--force'],cwd=web,env=env,check=True,stdout=subprocess.DEVNULL)
             password = subprocess.check_output(['php','-r',"echo password_hash('clave-local-demo',PASSWORD_BCRYPT);"]).decode()
@@ -42,6 +42,10 @@ class Lote(unittest.TestCase):
 import sys,json,time
 p=json.load(sys.stdin)
 assert p['progreso']
+if p['entidad'] == 'SUNAFIL':
+    assert p['id'] == 1 and not p['automatica'] and not p['visor']
+    print('avance|notificaciones|1|1',flush=True)
+    sys.exit(0)
 print('no transmitir',flush=True)
 print('avance|mensajes|1|2',flush=True)
 time.sleep(1.3)
@@ -112,6 +116,12 @@ $app->handleRequest(Illuminate\Http\Request::capture());
                     expect(page.locator('#batch-results li')).to_have_count(1)
                     expect(page.locator('#batch-results li')).to_contain_text('Cliente 3')
                     expect(page.locator('#batch-title')).to_contain_text('incidencias')
+                    page.goto('http://'+address+'/sunafil?cliente=1')
+                    expect(page.get_by_role('button', name='Consultar resumen')).to_have_count(0)
+                    page.get_by_role('button', name='Habilitar SUNAFIL').click()
+                    page.get_by_role('button', name='Consultar resumen').click()
+                    expect(page.locator('#batch-title')).to_contain_text('completada')
+                    expect(page.locator('#batch-results li')).to_contain_text('Cliente 1')
                     browser.close()
                 finally:
                     server.terminate()

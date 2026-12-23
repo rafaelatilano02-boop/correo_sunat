@@ -10,7 +10,7 @@
 @include('simbolos')
 <aside>
 <div class="brand"><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mail"/></svg></span>Signum SOL</div>
-<nav class="global-nav" aria-label="Navegación principal"><a href="/panel">Resumen</a><a href="/todos">Todos los correos</a><a href="/clientes">Directorio</a>@if(auth()->user()->admin)<a href="{{ route('automatizacion') }}">Automatización</a>@endif</nav>
+<nav class="global-nav" aria-label="Navegación principal"><a href="/panel">Resumen</a><a href="/todos">Todos los correos</a><a href="/clientes">Directorio</a><a href="{{ route('sunafil') }}">SUNAFIL</a>@if(auth()->user()->admin)<a href="{{ route('automatizacion') }}">Automatización</a>@endif</nav>
 @if($cliente)
 <div class="section-title">Bandejas</div>
 <nav aria-label="Bandejas">

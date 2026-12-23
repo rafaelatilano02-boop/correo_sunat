@@ -4,6 +4,8 @@ Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio d
 
 ## Retomar la web Laravel
 
+- El piloto web de SUNAFIL usa la entrada oficial para empleadores. El entorno y cada cliente requieren habilitación expresa. `SunafilResumen` solo importa el listado visible al llegar a la casilla. Las revisiones y documentos se guardan con `entidad=SUNAFIL`; mantener los filtros de SUNAT en su bandeja, lectura y programación. Validar primero con datos ficticios. Falta una prueba real autorizada por RUC.
+
 - El directorio `/clientes` respeta las asignaciones del equipo y permite al administrador sincronizar y gestionar cada cliente. La plantilla CSV para altas masivas va vacía. La importación valida hasta 500 filas y guarda el lote en una transacción con la misma función de registro y cifrado del alta individual. Eliminar trabajadores revoca sus credenciales y asignaciones y conserva sus referencias de lectura. Aplicar la migración `retirado_at` antes de usar la nueva Configuración. `/todos` ordena por fecha descendente y usa el ID como desempate.
 
 - Tras desactivar MIT-SHM, noVNC cargó pero websockify recibió rechazo en el puerto interno 5900. `visual.sh` inicia x11vnc con `-noshm -bg` antes de websockify. Confirmar el puerto y la página ficticia tras reconstruir solo `visual`.

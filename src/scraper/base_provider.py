@@ -287,6 +287,9 @@ class BaseProvider:
         }""")
         base.with_suffix(".html").write_text(structure, encoding="utf8")
 
+    def origen_login_valido(self, url: str) -> bool:
+        return trusted(url)
+
     def login(self, page: Page, user: Row) -> None:
         directo = getattr(self, "acceso_directo", False)
         if directo:
@@ -305,7 +308,7 @@ class BaseProvider:
         # Formulario SOL, incluso si el proveedor delega el acceso en un iframe.
         frame, _ = self.find(page, login=True)
         def origen_valido() -> bool:
-            return trusted(frame.url) and (not directo or urlsplit(frame.url).netloc == "api-seguridad.sunat.gob.pe")
+            return self.origen_login_valido(frame.url) and (not directo or urlsplit(frame.url).netloc == "api-seguridad.sunat.gob.pe")
 
         if self.entity == "sunat":
             try:
@@ -322,9 +325,9 @@ class BaseProvider:
                 raise PortalError("origen_invalido")
             frame.locator(selector).fill(value)
         pause()
+        if not origen_valido():
+            raise PortalError("origen_invalido")
         if self.entity == "sunat":
-            if not origen_valido():
-                raise PortalError("origen_invalido")
             self.observar_acceso(page)
         frame.locator("#btnAceptar").click()
         if self.entity == "sunat":
@@ -476,7 +479,7 @@ class BaseProvider:
                         reintentar = (reintentar_desde is not None
                                       and time.monotonic() >= reintentar_desde
                                       and not self.solicitudes_buzon)
-                        if previous is None and (not opened or reintentar) and not getattr(self, "acceso_directo", False):
+                        if self.menu and previous is None and (not opened or reintentar) and not getattr(self, "acceso_directo", False):
                             link = visible(frame, self.menu)
                             if link:
                                 menu_seen = True

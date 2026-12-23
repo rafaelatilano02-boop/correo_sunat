@@ -14,6 +14,34 @@ class RevisionProgramadaTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_sunafil_conserva_permisos_listado_y_horario_separados(): void
+    {
+        $admin = User::factory()->create(['admin'=>true]);
+        $trabajador = User::factory()->create(['admin'=>false]);
+        foreach ([1, 2] as $id) {
+            DB::table('clientes')->insert(['id'=>$id,'nombre'=>'Cliente '.$id,'ruc'=>sprintf('%011d',$id),
+                'usuario_sol'=>'ficticio','clave_sol_enc'=>'ficticia','intervalo_minutos'=>15]);
+        }
+        DB::table('asignaciones')->insert(['user_id'=>$trabajador->id, 'cliente_id'=>1]);
+        $this->actingAs($trabajador)->get('/sunafil?cliente=2')->assertNotFound();
+        $this->patch('/sunafil/1', ['habilitado'=>1])->assertForbidden();
+        $this->post('/sunafil/1/sincronizar')->assertForbidden();
+        $this->actingAs($admin)->patch('/sunafil/1', ['habilitado'=>1])->assertRedirect('/sunafil?cliente=1');
+        $this->post('/sunafil/1/sincronizar')->assertForbidden();
+        $this->assertDatabaseHas('clientes', ['id'=>1,'sunafil_habilitado'=>true]);
+        $this->assertDatabaseHas('cambios_cliente', ['cliente_id'=>1,'campos'=>'SUNAFIL habilitado']);
+        DB::table('revisiones')->insert(['cliente_id'=>1,'user_id'=>$admin->id,'fecha'=>now('UTC'),
+            'estado'=>'error','nuevas'=>0,'entidad'=>'SUNAFIL']);
+        $documento = DB::table('documentos')->insertGetId(['cliente_id'=>1,'entidad'=>'SUNAFIL',
+            'bandeja'=>'notificaciones','codigo'=>'uno','asunto'=>'Aviso laboral ficticio','fecha'=>'2026-12-23']);
+        $this->assertSame([1, 2], RevisarSunat::candidatos()->orderBy('id')->pluck('id')->all());
+        $this->get('/sunafil?cliente=1')->assertOk()->assertSee('Aviso laboral ficticio')->assertSee('Última consulta');
+        $this->get('/?cliente=1')->assertOk()->assertDontSee('Aviso laboral ficticio');
+        $this->get('/todos')->assertOk()->assertDontSee('Aviso laboral ficticio');
+        $this->get('/documentos/'.$documento)->assertNotFound();
+        $this->post('/leer/'.$documento)->assertNotFound();
+    }
+
     public function test_panel_automatico_conserva_el_resultado_tras_una_revision_manual(): void
     {
         $admin = User::factory()->create(['admin'=>true]);

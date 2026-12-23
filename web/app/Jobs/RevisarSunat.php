@@ -53,7 +53,7 @@ class RevisarSunat implements ShouldQueue, ShouldBeUnique
                 $query->whereRaw('1 = 0');
             } else {
                 $query->whereNotExists(function (Builder $r) use ($desde) {
-                    $r->selectRaw('1')->from('revisiones')->whereColumn('cliente_id', 'clientes.id')
+                    $r->selectRaw('1')->from('revisiones')->where('entidad', 'SUNAT')->whereColumn('cliente_id', 'clientes.id')
                         ->where('fecha', '>', $desde->format('Y-m-d H:i:s'));
                 });
             }
@@ -62,14 +62,14 @@ class RevisarSunat implements ShouldQueue, ShouldBeUnique
                 foreach ([15,30,60] as $minutos) {
                     $query->orWhere(function (Builder $q) use ($minutos) {
                         $q->where('intervalo_minutos', $minutos)->whereNotExists(function (Builder $r) use ($minutos) {
-                            $r->selectRaw('1')->from('revisiones')->whereColumn('cliente_id','clientes.id')
+                            $r->selectRaw('1')->from('revisiones')->where('entidad', 'SUNAT')->whereColumn('cliente_id','clientes.id')
                                 ->where('fecha','>',now('UTC')->subMinutes($minutos));
                         });
                     });
                 }
             });
         }
-        return $query->whereRaw("COALESCE((SELECT estado FROM revisiones WHERE cliente_id = clientes.id
+        return $query->whereRaw("COALESCE((SELECT estado FROM revisiones WHERE cliente_id = clientes.id AND entidad = 'SUNAT'
                 ORDER BY id DESC LIMIT 1), 'nuevo') <> 'error'");
     }
 
