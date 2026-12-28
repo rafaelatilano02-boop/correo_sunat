@@ -2,8 +2,8 @@
 <html lang="es" data-theme="Azul">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Signum SOL · {{ request()->routeIs('clientes.editar') ? 'Editar cliente' : ($alta?'Registro':ucfirst($bandeja)) }}</title>
-<link rel="stylesheet" href="/panel.css?v=lateral-tema">
+<title>Signum SOL · {{ request()->routeIs('clientes.editar') ? 'Editar cliente' : ($alta?'Registro':($bandeja === 'sunafil' ? 'SUNAFIL' : ucfirst($bandeja))) }}</title>
+<link rel="stylesheet" href="/panel.css?v=bandeja-sunafil">
 <script src="/panel.js?v=acceso-directo" defer></script>
 </head>
 <body>
@@ -19,7 +19,7 @@
 @if($loop->first) <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inbox"/></svg> @else <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mail"/></svg> @endif
 {{ ucfirst($tipo) }}<b>{{ $totales[$tipo]??0 }}</b></a>
 @endforeach
-<a href="{{ route('sunafil', ['cliente'=>$cliente->id]) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inbox"/></svg> SUNAFIL</a>
+<a href="{{ route('sunafil', ['cliente'=>$cliente->id]) }}" @if($bandeja === 'sunafil') class="active" aria-current="page" @endif><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inbox"/></svg> SUNAFIL</a>
 </nav>
 @endif
 <div class="sidebar-clients">
@@ -28,7 +28,7 @@
 <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#search"/></svg><input type="search" placeholder="Nombre o RUC" aria-label="Buscar cliente" id="clients"></label>
 <div class="clients" id="sidebar-client-list">
 @foreach($clientes as $c)
-<a class="client {{ !$config && !$alta && $cliente?->id===$c->id?'chosen':'' }}" @if(!$config && !$alta && $cliente?->id===$c->id) aria-current="true" @endif href="/?cliente={{ $c->id }}&bandeja={{ $bandeja }}">
+<a class="client {{ !$config && !$alta && $cliente?->id===$c->id?'chosen':'' }}" @if(!$config && !$alta && $cliente?->id===$c->id) aria-current="true" @endif href="{{ $bandeja === 'sunafil' ? route('sunafil', ['cliente'=>$c->id]) : '/?cliente='.$c->id.'&bandeja='.$bandeja }}">
 <span class="avatar">{{ mb_strtoupper(mb_substr($c->nombre,0,2)) }}</span>
 <span class="client-info"><strong title="{{ $c->nombre }}">{{ $c->nombre }}</strong><small>{{ $c->ruc }}</small></span>
 @if($c->pendientes)<b class="client-pending" title="Sin leer en ambas bandejas">{{ $c->pendientes }}</b>@endif
@@ -44,7 +44,7 @@
 @endif
 </div>
 @if(auth()->user()->admin)
-<a class="add" href="{{ route('clientes.nuevo', ['cliente'=>$cliente?->id,'bandeja'=>$bandeja]) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plus"/></svg> Registrar cliente</a>
+<a class="add" href="{{ route('clientes.nuevo', ['cliente'=>$cliente?->id,'bandeja'=>$bandeja === 'sunafil' ? 'notificaciones' : $bandeja]) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#plus"/></svg> Registrar cliente</a>
 <a class="add settings" href="/configuracion">Configuración</a>
 @endif
 <div id="theme"><label for="palette">Tema</label>
@@ -130,6 +130,7 @@
 @if(request()->routeIs('clientes.editar'))
 <div class="eyebrow">Clientes / RUC {{ $cliente->ruc }}</div>
 <h1>Editar cliente</h1>
+@if(session('estado'))<p class="note" role="status">{{ session('estado') }}</p>@endif
 <form class="card" method="post" action="/clientes/{{ $cliente->id }}" autocomplete="off">
 @csrf @method('PATCH')
 @if($errors->any())<p role="alert" class="note warn">{{ $errors->first() }}</p>@endif
@@ -143,13 +144,24 @@
 @if($cliente->equipo)
 <label class="assignment"><input type="checkbox" name="retirar" value="1" @checked(old('retirar'))>Retirar todos los accesos de trabajadores</label>
 @endif
+<strong>Credenciales SOL</strong>
+<p>Usuario SOL · {{ $cliente->usuario_sol_registrado ? 'Registrado' : 'Sin registrar' }}<br>
+Clave SOL · {{ $cliente->clave_sol_registrada ? 'Registrada' : 'Sin registrar' }}</p>
 @if($sunat)
-<strong>Renovar credenciales SOL</strong>
 <p>Deja ambos campos vacíos para conservar las actuales. Guardar no inicia sesión en SUNAT.</p>
 <label>Usuario SOL<input name="usuario" maxlength="60" autocomplete="off"></label>
 <label>Nueva clave SOL<input name="password" type="password" maxlength="256" autocomplete="new-password"></label>
 @endif
 <div class="actions"><button class="primary">Guardar cambios</button><a href="/?cliente={{ $cliente->id }}">Cancelar</a></div>
+</form>
+<h2>Casilla SUNAFIL</h2>
+<form class="card" method="post" action="/sunafil/{{ $cliente->id }}">
+    @csrf @method('PATCH')
+    <p>Consulta SUNAFIL {{ $cliente->sunafil_habilitado ? 'habilitada' : 'deshabilitada' }} para este cliente.</p>
+    <div class="actions">
+        <button class="assisted" name="habilitado" value="{{ $cliente->sunafil_habilitado ? 0 : 1 }}">{{ $cliente->sunafil_habilitado ? 'Deshabilitar SUNAFIL' : 'Habilitar SUNAFIL' }}</button>
+        <a href="{{ route('sunafil', ['cliente'=>$cliente->id]) }}">Abrir SUNAFIL</a>
+    </div>
 </form>
 @if($cliente->cambios->isNotEmpty())
 <h2>Últimos cambios</h2>
@@ -182,6 +194,8 @@
 </form>
 @endif
 </section>
+@elseif($bandeja === 'sunafil')
+@include('sunafil')
 @elseif($cliente)
 <header><div class="account"><span class="avatar">{{ mb_strtoupper(mb_substr($cliente->nombre,0,2)) }}</span>
 <div><strong>{{ $cliente->nombre }}</strong><small>RUC {{ $cliente->ruc }}</small></div></div>

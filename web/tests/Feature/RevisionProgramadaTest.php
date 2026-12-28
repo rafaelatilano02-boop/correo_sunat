@@ -26,7 +26,15 @@ class RevisionProgramadaTest extends TestCase
         $this->actingAs($trabajador)->get('/sunafil?cliente=2')->assertNotFound();
         $this->patch('/sunafil/1', ['habilitado'=>1])->assertForbidden();
         $this->post('/sunafil/1/sincronizar')->assertForbidden();
-        $this->actingAs($admin)->patch('/sunafil/1', ['habilitado'=>1])->assertRedirect('/sunafil?cliente=1');
+        $this->actingAs($admin)->get('/clientes/editar?cliente=1')->assertOk()->assertSee('Habilitar SUNAFIL')
+            ->assertSee('Usuario SOL · Registrado')->assertSee('Clave SOL · Registrada')
+            ->assertDontSee('ficticio')->assertDontSee('ficticia');
+        DB::table('clientes')->where('id', 2)->update(['usuario_sol'=>'', 'clave_sol_enc'=>'']);
+        $this->get('/clientes/editar?cliente=2')->assertOk()
+            ->assertSee('Usuario SOL · Sin registrar')->assertSee('Clave SOL · Sin registrar');
+        DB::table('clientes')->where('id', 2)->update(['usuario_sol'=>'ficticio', 'clave_sol_enc'=>'ficticia']);
+        $this->patch('/sunafil/1', ['habilitado'=>1])->assertRedirect('/clientes/editar?cliente=1');
+        $this->get('/clientes/editar?cliente=1')->assertOk()->assertSee('Deshabilitar SUNAFIL');
         $this->post('/sunafil/1/sincronizar')->assertForbidden();
         $this->assertDatabaseHas('clientes', ['id'=>1,'sunafil_habilitado'=>true]);
         $this->assertDatabaseHas('cambios_cliente', ['cliente_id'=>1,'campos'=>'SUNAFIL habilitado']);
@@ -40,6 +48,9 @@ class RevisionProgramadaTest extends TestCase
             'bandeja'=>'notificaciones','codigo'=>'antiguo','asunto'=>'Registro anterior ficticio','fecha'=>'2026-12-22']);
         $this->assertSame([1, 2], RevisarSunat::candidatos()->orderBy('id')->pluck('id')->all());
         $this->get('/sunafil?cliente=1')->assertOk()->assertSee('Aviso laboral ficticio')->assertSee('Última consulta')
+            ->assertSee('class="active" aria-current="page"', false)
+            ->assertSee('href="'.route('sunafil', ['cliente'=>2]).'"', false)
+            ->assertDontSee('Deshabilitar SUNAFIL')
             ->assertSeeInOrder(['Notificaciones de Fiscalización', 'Notificaciones de Cobranza', 'Acciones Previas',
                 'Formalización', 'Seguridad y Salud en el Trabajo', 'Sunafil te Orienta'])
             ->assertSee('Registro anterior ficticio')->assertDontSee('Orientación ficticia');

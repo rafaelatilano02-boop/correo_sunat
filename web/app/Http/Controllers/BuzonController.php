@@ -14,7 +14,7 @@ class BuzonController extends Controller
 {
     public function sunafil(Request $request)
     {
-        $clientes = $this->clientes($request)->select('id', 'ruc', 'nombre', 'sunafil_habilitado')
+        $clientes = $this->clientesBuzon($request)->addSelect('clientes.sunafil_habilitado')
             ->selectRaw("CASE WHEN usuario_sol <> '' AND clave_sol_enc <> '' THEN 1 ELSE 0 END AS sincronizable")
             ->orderBy('nombre')->orderBy('id')->get();
         $cliente = $request->has('cliente') ? $clientes->firstWhere('id', $request->integer('cliente')) : $clientes->first();
@@ -32,18 +32,18 @@ class BuzonController extends Controller
         foreach (array_keys($categorias) as $clave) {
             $conteo->selectRaw("COUNT(CASE WHEN codigo LIKE ? THEN 1 END) AS {$clave}", [$clave.':%']);
         }
-        $totales = (array) $conteo->first();
-        $total = $totales['total'];
-        unset($totales['total']);
+        $totalesCategorias = (array) $conteo->first();
+        $total = $totalesCategorias['total'];
+        unset($totalesCategorias['total']);
         $categoria = $request->query('categoria');
         if (!is_string($categoria) || !isset($categorias[$categoria])) {
-            $categoria = array_key_first(array_filter($totales)) ?? array_key_first($categorias);
+            $categoria = array_key_first(array_filter($totalesCategorias)) ?? array_key_first($categorias);
         }
         $documentos->orderByDesc('fecha')->orderByDesc('id');
         $filas = (clone $documentos)->where('codigo', 'like', $categoria.':%')->paginate(25)
             ->appends(['cliente'=>$cliente?->id, 'categoria'=>$categoria]);
         $historicas = null;
-        if ($total > array_sum($totales)) {
+        if ($total > array_sum($totalesCategorias)) {
             foreach (array_keys($categorias) as $clave) {
                 $documentos->where('codigo', 'not like', $clave.':%');
             }
@@ -52,8 +52,10 @@ class BuzonController extends Controller
         }
         $revision = DB::table('revisiones')->where('entidad', 'SUNAFIL')->where('cliente_id', $cliente?->id)->latest('id')->first();
 
-        return response()->view('hub', ['tipo'=>'sunafil','clientes'=>$clientes,'cliente'=>$cliente,
-            'categorias'=>$categorias,'categoria'=>$categoria,'totales'=>$totales,'historicas'=>$historicas,
+        $totales = $this->totalesBandejas($cliente?->id);
+        return response()->view('buzon', ['bandeja'=>'sunafil','alta'=>false,'config'=>false,
+            'clientes'=>$clientes,'cliente'=>$cliente,'totales'=>$totales,
+            'categorias'=>$categorias,'categoria'=>$categoria,'totalesCategorias'=>$totalesCategorias,'historicas'=>$historicas,
             'filas'=>$filas,'revision'=>$revision,'sunafil'=>SunatController::sunafilHabilitado()])
             ->header('Cache-Control', 'private, no-store');
     }
@@ -73,7 +75,7 @@ class BuzonController extends Controller
             }
         });
 
-        return redirect()->route('sunafil', ['cliente'=>$id])->with('estado', 'Permiso de SUNAFIL actualizado.');
+        return redirect()->route('clientes.editar', ['cliente'=>$id])->with('estado', 'Permiso de SUNAFIL actualizado.');
     }
 
     public function automatizacion(Request $request)
@@ -311,6 +313,19 @@ class BuzonController extends Controller
         return $response;
     }
 
+    private function clientesBuzon(Request $request): Builder
+    {
+        return $this->clientes($request)->select('clientes.id','clientes.ruc','clientes.nombre','clientes.intervalo_minutos')
+            ->selectSub(DB::table('documentos')->where('entidad', 'SUNAT')->selectRaw('count(*)')
+                ->whereColumn('cliente_id', 'clientes.id')->whereNull('leido_at'), 'pendientes');
+    }
+
+    private function totalesBandejas(?int $clienteId)
+    {
+        return DB::table('documentos')->where('entidad', 'SUNAT')->where('cliente_id', $clienteId)
+            ->whereNull('leido_at')->groupBy('bandeja')->selectRaw('bandeja, count(*) as n')->pluck('n', 'bandeja');
+    }
+
     public function index(Request $request)
     {
         $editar = $request->routeIs('clientes.editar');
@@ -330,10 +345,11 @@ class BuzonController extends Controller
         $request->validate(['q'=>'nullable|string|max:150', 'filtro'=>'nullable|in:todos,pendientes,adjuntos',
             'etiqueta'=>'nullable|string|max:150']);
         $sunat = SunatController::habilitado();
-        $clientes = $this->clientes($request)->select('clientes.id','clientes.ruc','clientes.nombre','clientes.intervalo_minutos')->selectSub(
-            DB::table('documentos')->where('entidad', 'SUNAT')->selectRaw('count(*)')->whereColumn('cliente_id', 'clientes.id')
-                ->whereNull('leido_at'), 'pendientes'
-        )->when($sunat && $request->user()->admin, fn ($q) =>
+        $clientes = $this->clientesBuzon($request)
+            ->when($editar, fn ($q) => $q->addSelect('clientes.sunafil_habilitado')
+                ->selectRaw("CASE WHEN TRIM(usuario_sol) <> '' THEN 1 ELSE 0 END AS usuario_sol_registrado")
+                ->selectRaw("CASE WHEN TRIM(clave_sol_enc) <> '' THEN 1 ELSE 0 END AS clave_sol_registrada"))
+            ->when($sunat && $request->user()->admin, fn ($q) =>
             $q->selectRaw("CASE WHEN usuario_sol <> '' AND clave_sol_enc <> '' THEN 1 ELSE 0 END AS sincronizable")
         )->orderBy('nombre')->get();
         $cliente = $request->has('cliente') ? $clientes->firstWhere('id', $request->integer('cliente')) : $clientes->first();
@@ -368,8 +384,7 @@ class BuzonController extends Controller
                 fn ($id, $index) => [$id => $index + 1]
             );
         }
-        $totales = (clone $base)->whereNull('leido_at')->groupBy('bandeja')
-            ->selectRaw('bandeja, count(*) as n')->pluck('n', 'bandeja');
+        $totales = $this->totalesBandejas($cliente?->id);
         $base->where('bandeja', $bandeja);
         $hasta = (clone $base)->max('id') ?? 0;
         $etiquetas = DB::table('documento_etiquetas')

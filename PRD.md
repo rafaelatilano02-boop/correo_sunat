@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- SUNAFIL usa la barra lateral del buzón y conserva la bandeja seleccionada al cambiar de cliente. Editar cliente contiene la habilitación de SUNAFIL e indica por separado si el usuario SOL y la clave están registrados, sin cargar su valor en los controles.
+
 - El usuario vio cinco páginas con 50 registros en Sunafil te Orienta. El worker recorre sus páginas, verifica los cambios de rango y filas, y conserva el avance si la siguiente página no se confirma. La prueba ficticia recorre cinco páginas y reproduce una página repetida. En el panel, SUNAFIL aparece en Bandejas para el cliente seleccionado.
 
 - El resumen web de SUNAFIL separa las seis categorías y muestra el total importado por cliente en cada una. Cada categoría tiene su propio listado paginado. Los registros anteriores cuyo código carece de una categoría reconocida siguen disponibles sin asignarles una categoría.
