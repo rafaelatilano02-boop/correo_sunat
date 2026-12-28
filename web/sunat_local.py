@@ -241,7 +241,9 @@ def ejecutar(payload):
         return 2
     sunafil = entidad == 'SUNAFIL'
     if sunafil:
-        if any(payload.get(modo) for modo in ('documento', 'assisted', 'directo', 'automatica')):
+        if any(payload.get(modo) for modo in ('documento', 'assisted', 'directo')):
+            return 2
+        if payload.get('automatica') and (payload.get('visor') or payload.get('adjuntos_sunafil')):
             return 2
         if payload.get('visor') and (os.name != 'nt' or payload.get('mariadb') is not None or not payload.get('sqlite_path')):
             return 13

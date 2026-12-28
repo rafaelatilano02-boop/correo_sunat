@@ -5,6 +5,7 @@
 !src/**/*.py
 !web/sunat_local.py
 !web/detalle.py
+!web/sunafil_archivos.py
 !web/app/**/*.php
 !web/artisan
 !web/bootstrap/*.php

@@ -13,6 +13,7 @@ COPY deploy/visual-chrome-policy.json /etc/opt/chrome_for_testing/policies/manag
 COPY deploy/visual-chrome-policy.json /etc/chromium/policies/managed/signum.json
 COPY src src
 COPY web web
+RUN .venv/bin/python -c "from web.sunafil_archivos import AdjuntosSunafil"
 WORKDIR /opt/signum/web
 RUN install -d -m 1777 /tmp/.X11-unix \
     && mkdir -p bootstrap/cache storage/logs storage/framework/cache/data storage/framework/sessions storage/framework/views ../storage/locks \

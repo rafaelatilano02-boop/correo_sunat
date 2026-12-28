@@ -2,6 +2,8 @@
 
 ## Piloto de SUNAFIL
 
+Si una consulta termina de inmediato con `error_navegador` y `navegador_worker.log` indica `ModuleNotFoundError` en la importación de `web.sunafil_archivos`, reconstruye la imagen con el actualizador del VPS. La imagen comprueba esa importación durante la construcción.
+
 En Windows local, **Consultar con visor** abre una ventana de Chromium mientras se ejecuta la misma consulta. Si la consulta falla, puedes observar la pantalla hasta 15 segundos o cerrar la ventana para terminar antes.
 
 El resumen de cada cliente permite elegir entre las seis categorías de la casilla. Los números indican cuántos registros tiene guardados Signum en cada categoría. El listado muestra un registro por fila. Si la tabla es más ancha que la pantalla, puedes desplazarla de lado. Al abrir el resumen se selecciona la primera categoría con registros en el orden del menú. En Fiscalización, Signum confirma una tabla de órdenes de inspección vacía cuando la casilla lo indica. Si hay órdenes en esa tabla, muestra `ordenes_requieren_revision` para consultarlas en la casilla oficial.

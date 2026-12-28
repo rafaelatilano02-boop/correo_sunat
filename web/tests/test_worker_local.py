@@ -181,7 +181,13 @@ echo $worker->run();
                     revisar.assert_not_called()
                     conn.execute('UPDATE clientes SET sunafil_habilitado=1 WHERE id=1')
                     conn.commit()
-                    self.assertEqual(sunat_local.ejecutar(dict(piloto, automatica=True)), 2)
+                    for opcion in ('visor', 'adjuntos_sunafil'):
+                        self.assertEqual(sunat_local.ejecutar(dict(piloto, automatica=True, **{opcion: True})), 2)
+                    revisar.assert_not_called()
+                    self.assertEqual(sunat_local.ejecutar(dict(piloto, automatica=True)), 4)
+                    opciones = revisar.call_args.args[1]
+                    self.assertFalse(opciones.visible)
+                    self.assertFalse(opciones.assisted)
                     self.assertEqual(sunat_local.ejecutar(piloto), 4)
                     if os.name == 'nt':
                         self.assertEqual(sunat_local.ejecutar(dict(piloto, visor=True, sqlite_path=str(db))), 4)
@@ -192,7 +198,8 @@ echo $worker->run();
                     self.assertEqual(opciones.visible, os.name == 'nt')
                     self.assertFalse(opciones.assisted)
                     self.assertIsNone(opciones.on_row)
-                self.assertEqual(conn.execute("SELECT nuevas FROM revisiones WHERE entidad='SUNAFIL' ORDER BY id").fetchall(), [(1,), (0,)])
+                self.assertEqual(conn.execute("SELECT nuevas,origen FROM revisiones WHERE entidad='SUNAFIL' ORDER BY id").fetchall(),
+                                 [(1, 'automatica'), (0, 'manual'), (0, 'manual')])
                 self.assertEqual(conn.execute("SELECT count(*) FROM documentos WHERE entidad='SUNAFIL'").fetchone()[0],1)
                 datos, cantidad = conn.execute("""SELECT sunafil_datos,
                     (SELECT count(*) FROM documento_archivos WHERE documento_id = documentos.id)
