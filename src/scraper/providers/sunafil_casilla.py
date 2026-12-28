@@ -30,7 +30,7 @@ class SunafilResumen(Sunafil):
             'casillaelectronica.sunafil.gob.pe', 'api-seguridad.sunat.gob.pe', 'e-menu.sunat.gob.pe',
         }
 
-    def listado_categoria(self, page, nombre, tema):
+    def listado_categoria(self, page, clave, nombre, tema):
         limite = time.monotonic() + self.timeout / 1000
         abrio = cerro_aviso = False
         paso = 'opcion_no_detectada'
@@ -41,6 +41,19 @@ class SunafilResumen(Sunafil):
                     if origen.scheme != 'https' or origen.netloc != 'casillaelectronica.sunafil.gob.pe':
                         continue
                     try:
+                        if clave == 'fiscalizacion' and abrio:
+                            titulo_ordenes = frame.get_by_text('Listado de Notificaciones', exact=True)
+                            ordenes = frame.locator(
+                                'table:has(th:text-is("Orden de Inspección")):has(th:text-is("Intendencia"))'
+                                ':has(th:text-is("Ver Documentos"))'
+                            ).filter(visible=True)
+                            if titulo_ordenes.filter(visible=True).count() and ordenes.count() == 1:
+                                celdas = ordenes.locator('tbody tr:visible > td')
+                                if celdas.count() == 1 and re.fullmatch(
+                                        r'Ningún dato disponible en esta tabla', celdas.inner_text().strip(), re.I):
+                                    return frame, None
+                                if ordenes.locator('tbody tr:visible:has(td:nth-child(2))').count():
+                                    raise PortalError('ordenes_requieren_revision')
                         titulo = frame.get_by_role('heading', name=re.compile(tema, re.I)).or_(
                             frame.get_by_text(re.compile(rf'^Listado de .*{tema}.*$', re.I)))
                         if titulo.filter(visible=True).count():
@@ -90,7 +103,7 @@ class SunafilResumen(Sunafil):
         paginacion = False
         for clave, nombre, tema in self.categorias:
             try:
-                frame, tabla = self.listado_categoria(page, nombre, tema)
+                frame, tabla = self.listado_categoria(page, clave, nombre, tema)
                 if tabla is None:
                     continue
                 encabezados = tabla.locator('thead th').all_inner_texts()

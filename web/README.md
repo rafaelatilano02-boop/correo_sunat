@@ -4,7 +4,7 @@
 
 En Windows local, **Consultar con visor** abre una ventana de Chromium mientras se ejecuta la misma consulta. Si la consulta falla, puedes observar la pantalla hasta 15 segundos o cerrar la ventana para terminar antes.
 
-El resumen de cada cliente permite elegir entre las seis categorías de la casilla. Los números indican cuántos registros tiene guardados Signum en cada categoría. Al abrir el resumen se selecciona la primera categoría con registros en el orden del menú.
+El resumen de cada cliente permite elegir entre las seis categorías de la casilla. Los números indican cuántos registros tiene guardados Signum en cada categoría. Al abrir el resumen se selecciona la primera categoría con registros en el orden del menú. En Fiscalización, Signum confirma una tabla de órdenes de inspección vacía cuando la casilla lo indica. Si hay órdenes en esa tabla, muestra `ordenes_requieren_revision` para consultarlas en la casilla oficial.
 
 El menú **SUNAFIL** muestra el resumen de la casilla del empleador para los clientes visibles. En Contabo, para preparar una prueba autorizada, configura `SIGNUM_SUNAFIL=true` en `/root/signum-sol.env` y aplica la actualización web para cargar la variable y la migración. En una instalación local se puede definir en `web/.env`. En el módulo, el administrador selecciona el cliente, pulsa **Habilitar SUNAFIL** y luego **Consultar resumen**. El worker usa las credenciales SOL guardadas del cliente y la [entrada oficial de la casilla](https://casillaelectronica.sunafil.gob.pe/si.inbox/Login/SUNAT).
 

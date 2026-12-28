@@ -154,8 +154,12 @@ class TestWorker(unittest.TestCase):
                                     <span>{nombre}</span><span class="badge">1</span></a>'''
                                      for i, nombre in enumerate(nombres)) + '</nav>'
             visitas = []
+            ordenes = False
             def simular(ruta):
-                if '/categoria/' in ruta.request.url:
+                if ruta.request.url.endswith('/documentos'):
+                    visitas.append('documentos')
+                    html = ''
+                elif '/categoria/' in ruta.request.url:
                     indice = int(ruta.request.url.rsplit('/', 1)[1])
                     visitas.append(indice)
                     titulo = 'Orientaciones' if indice == 0 else nombres[indice]
@@ -167,6 +171,14 @@ class TestWorker(unittest.TestCase):
                             <td>Orientación</td><td>01/02/2026 09:30</td><td>Prueba</td><td>NO LEÍDO</td>
                             <td><a download="a.pdf" href="/archivo">PDF</a></td></tr></tbody></table>
                         <button aria-label="Siguiente" onclick="window.abrio=true">Siguiente</button>'''
+                    if indice == 1:
+                        cuerpo = ('<td>001</td><td>Lima</td><td>Pendiente</td>'
+                                  '<td><a href="/documentos">Ver</a></td>' if ordenes else
+                                  '<td colspan="4">Ningún dato disponible en esta tabla</td>')
+                        html = f'''{menu}<h1>Listado de Notificaciones</h1>
+                            <table><thead><tr><th>Orden de Inspección</th><th>Intendencia</th>
+                            <th>Estado</th><th>Ver Documentos</th></tr></thead>
+                            <tbody><tr>{cuerpo}</tr></tbody></table>'''
                 else:
                     html = '''
                         <div class="modal"><h2>Notificaciones</h2>
@@ -176,18 +188,23 @@ class TestWorker(unittest.TestCase):
                         </div>''' + menu.replace('<nav>', '<nav hidden>', 1)
                 ruta.fulfill(content_type='text/html; charset=utf-8', body=html)
             page.route('**/*', simular)
-            page.goto('https://casillaelectronica.sunafil.gob.pe/si.inbox/Login/SUNAT')
             proveedor = SunafilResumen()
             proveedor.timeout = 3000
-            opciones = Options(False, {})
-            with self.assertRaisesRegex(PortalError, 'sunafil_paginacion_pendiente'):
-                proveedor.scan_all(page, dict(ruc=RUC, pdf=1), opciones)
-            self.assertEqual(opciones.rows[0]['subject'], 'Prueba')
-            self.assertEqual(opciones.rows[0]['raw'], '01/02/2026 09:30')
-            self.assertEqual(visitas, [0, 1, 2, 3, 4, 5])
-            self.assertEqual([r['code'] for r in opciones.rows],
-                             ['orientacion:123', 'fiscalizacion:123', 'cobranza:123',
-                              'previas:123', 'formalizacion:123', 'seguridad:123'])
-            self.assertFalse(page.evaluate('Boolean(window.abrio)'))
-            self.assertNotIn('path', opciones.rows[0])
+            for ordenes, motivo in (
+                    (False, 'sunafil_paginacion_pendiente'),
+                    (True, 'sunafil_categorias_pendientes:fiscalizacion:ordenes_requieren_revision')):
+                with self.subTest(ordenes=ordenes):
+                    visitas.clear()
+                    page.goto('https://casillaelectronica.sunafil.gob.pe/si.inbox/Login/SUNAT')
+                    opciones = Options(False, {})
+                    with self.assertRaisesRegex(PortalError, f'^{motivo}$'):
+                        proveedor.scan_all(page, dict(ruc=RUC, pdf=1), opciones)
+                    self.assertEqual(opciones.rows[0]['subject'], 'Prueba')
+                    self.assertEqual(opciones.rows[0]['raw'], '01/02/2026 09:30')
+                    self.assertEqual(visitas, [0, 1, 2, 3, 4, 5])
+                    self.assertEqual([r['code'] for r in opciones.rows],
+                                     ['orientacion:123', 'cobranza:123', 'previas:123',
+                                      'formalizacion:123', 'seguridad:123'])
+                    self.assertFalse(page.evaluate('Boolean(window.abrio)'))
+                    self.assertNotIn('path', opciones.rows[0])
             browser.close()
