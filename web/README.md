@@ -105,7 +105,9 @@ Activa **Avisarme al terminar la sincronización** antes de iniciar y concede pe
 
 En **Registrar cliente** o **Editar cliente**, elige Solo manual, Cada 15 minutos, Cada 30 minutos o Cada hora. La programación se guarda en la base y solo funciona con el programador del VPS activo. El tiempo se cuenta desde la última revisión registrada, incluida una revisión manual. Las cuentas sin historial entran al primer ciclo si tienen frecuencia automática.
 
-En **Configuración** puedes activar una sincronización diaria para todos los clientes activos con credenciales y elegir una sola hora de Perú; comienza desactivada y muestra 23:00 por defecto. Mientras esté activa, sustituye las frecuencias individuales. Su primer turno es la siguiente hora elegida tras guardarla. Si el programador estuvo detenido a esa hora, recupera el turno pendiente al volver; una revisión manual posterior a ese turno cuenta como revisión del día. Desactivarla recupera las frecuencias anteriores. Solo funcionará cuando se active la automatización del VPS; no crea una tarea en Windows.
+En **Configuración → Sincronización diaria** puedes activar y guardar un horario para cada entidad en hora de Perú. SUNAT cubre a todos los clientes activos con credenciales y su horario sustituye temporalmente las frecuencias individuales. SUNAFIL consulta el resumen de los clientes activos con credenciales y con la casilla habilitada en **Editar cliente**. Requiere también `SIGNUM_SUNAFIL=true` en el VPS. El horario de SUNAFIL se instala desactivado y las descargas se solicitan desde la consulta manual.
+
+Cada horario comienza en el siguiente turno tras guardarlo. Si el programador estuvo detenido, recupera el turno pendiente al volver. Una revisión manual de la misma entidad desde la hora del turno cuenta como revisión del día. Ambas entidades usan la misma cola y sus resultados se consultan por separado en **Automatización**. Se requiere el perfil de automatización activo en el VPS.
 
 ## Mensaje y adjuntos
 

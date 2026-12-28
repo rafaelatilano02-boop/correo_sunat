@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- SUNAFIL tiene un horario diario propio en hora de Perú, desactivado por defecto. El programador del VPS encola el resumen de clientes activos con SUNAFIL habilitado y credenciales SOL. Comparte la cola con SUNAT y conserva el historial por entidad en Automatización. Un error requiere revisión manual antes de reanudar ese cliente. La programación se verifica con datos ficticios; queda pendiente la primera ejecución real en producción.
+
 - El resumen SUNAFIL presenta una fila por registro. Acciones Previas alinea las fechas, el plazo y los adjuntos en columnas. Las categorías y la tabla se pueden desplazar horizontalmente si faltan ancho.
 
 - La consulta real importó siete Acciones Previas y mantuvo Cobranza pendiente. El listado guarda por separado depósito, efectos, acuse, fecha de notificación, plazo y fecha límite cuando aparecen. Una opción de consulta permite guardar PDF y otros archivos con enlaces directos de la casilla. El listado indica si quedan archivos para consultar en SUNAFIL. Las pruebas de fechas, descarga y permisos usan contenido ficticio. Falta verificar qué controles usa la casilla real para entregar los archivos.

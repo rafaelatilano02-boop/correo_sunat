@@ -8,12 +8,15 @@ use Illuminate\Support\Facades\Schedule;
 use App\Jobs\RevisarSunat;
 
 Artisan::command('signum:revisar', function () {
-    if (!RevisarSunat::habilitado()) {
+    $entidades = array_filter(['SUNAT', 'SUNAFIL'], fn ($entidad) => RevisarSunat::habilitado($entidad));
+    if (!$entidades) {
         $this->error('Revisión automática desactivada o configuración VPS incompleta.');
         return 1;
     }
-    foreach (RevisarSunat::candidatos()->select('id')->lazyById() as $cliente) {
-        RevisarSunat::dispatch($cliente->id);
+    foreach ($entidades as $entidad) {
+        foreach (RevisarSunat::candidatos($entidad)->select('id')->lazyById() as $cliente) {
+            RevisarSunat::dispatch($cliente->id, $entidad);
+        }
     }
     return 0;
 });

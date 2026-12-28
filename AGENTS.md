@@ -4,6 +4,8 @@ Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio d
 
 ## Retomar la web Laravel
 
+- Configuración ofrece horarios diarios independientes para SUNAT y SUNAFIL. Se usa la tabla existente `programacion_diaria` con IDs 1 y 2. El programador del VPS usa la misma cola y respeta el permiso SUNAFIL por cliente antes de encolar y ejecutar. El trabajo automático SUNAFIL consulta solo el resumen. Automatización muestra la última ejecución por entidad. Las pruebas son simuladas y falta una ejecución programada real autorizada.
+
 - El piloto web de SUNAFIL usa la entrada oficial para empleadores. El entorno y cada cliente requieren habilitación expresa. `SunafilResumen` recorre todas las páginas de Orientaciones y la primera de las otras categorías. Distingue los códigos por categoría y no abre filas. Las revisiones y documentos se guardan con `entidad=SUNAFIL`; mantener los filtros de SUNAT en su bandeja, lectura y programación. La paginación de Orientaciones está probada con datos ficticios. Falta comprobar el recorrido real con autorización por RUC.
 
 - El directorio `/clientes` respeta las asignaciones del equipo y permite al administrador sincronizar y gestionar cada cliente. La plantilla CSV para altas masivas va vacía. La importación valida hasta 500 filas y guarda el lote en una transacción con la misma función de registro y cifrado del alta individual. Eliminar trabajadores revoca sus credenciales y asignaciones y conserva sus referencias de lectura. Aplicar la migración `retirado_at` antes de usar la nueva Configuración. `/todos` ordena por fecha descendente y usa el ID como desempate.

@@ -46,7 +46,8 @@ Route::middleware(['auth', AccesoVigente::class])->group(function () {
     Route::patch('/clientes/{id}', [BuzonController::class, 'actualizar'])->whereNumber('id');
     Route::post('/clientes/{id}/sincronizar', [SunatController::class, 'sincronizar'])->whereNumber('id');
     Route::get('/configuracion', [BuzonController::class, 'index'])->name('configuracion');
-    Route::post('/configuracion/horario', [HorarioController::class, 'guardar']);
+    Route::post('/configuracion/horario/{entidad?}', [HorarioController::class, 'guardar'])
+        ->whereIn('entidad', ['SUNAT', 'SUNAFIL'])->name('horario.guardar');
     Route::delete('/clientes/{id}', [BuzonController::class, 'archivar'])->whereNumber('id');
     Route::post('/clientes/{id}/restaurar', [BuzonController::class, 'restaurar'])->whereNumber('id');
     Route::post('/leer/{id}', [BuzonController::class, 'leer'])->whereNumber('id');

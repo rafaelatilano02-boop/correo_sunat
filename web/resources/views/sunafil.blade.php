@@ -29,7 +29,7 @@
 @if(auth()->user()->admin && $sunafil && !$cliente->sunafil_habilitado)<p class="note warn">Habilita la consulta de SUNAFIL en Editar cliente.</p>@endif
 @if(auth()->user()->admin && $sunafil && $cliente->sunafil_habilitado && !$cliente->sincronizable)<p class="note warn">Registra las credenciales SOL del cliente desde Editar cliente.</p>@endif
 @if($revision)
-    <p class="note {{ $revision->estado === 'ok' ? '' : 'warn' }}">Última consulta · {{ \Carbon\Carbon::parse($revision->fecha, 'UTC')->timezone('America/Lima')->format('d/m/Y H:i') }} · {{ $revision->estado }} · {{ $revision->nuevas }} nuevas @if($revision->motivo) · {{ $revision->motivo }} @endif</p>
+    <p class="note {{ $revision->estado === 'ok' ? '' : 'warn' }}">Última consulta · {{ \Carbon\Carbon::parse($revision->fecha, 'UTC')->timezone('America/Lima')->format('d/m/Y H:i') }} · {{ $revision->origen === 'automatica' ? 'Automática' : 'Manual' }} · {{ $revision->estado }} · {{ $revision->nuevas }} nuevas @if($revision->motivo) · {{ $revision->motivo }} @endif</p>
 @endif
 @if(auth()->user()->admin && $sunafil && $cliente->sunafil_habilitado && $cliente->sincronizable)
     <p><label><input type="checkbox" id="sync-notify"> Avisarme al terminar <small id="notify-state"></small></label></p>

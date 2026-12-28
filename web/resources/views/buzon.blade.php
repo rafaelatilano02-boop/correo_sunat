@@ -61,15 +61,27 @@
 @if(!$horarioDisponible)
 <p class="note warn">Cierra y vuelve a iniciar Signum Web para aplicar la actualización de la base.</p>
 @else
-<form method="post" action="/configuracion/horario" class="card settings-card">@csrf
-@if($errors->has('hora') || $errors->has('activo'))<p class="note warn" role="alert">{{ $errors->first() }}</p>@endif
+<p>Los horarios usan la hora de Perú y requieren el programador del VPS.</p>
+@foreach(['SUNAT'=>$horarioDiario, 'SUNAFIL'=>$horarioSunafil] as $entidad => $horario)
+@php
+    $erroresHorario = $errors->getBag($entidad === 'SUNAFIL' ? 'sunafil' : 'default');
+@endphp
+<form method="post" action="{{ route('horario.guardar', $entidad === 'SUNAFIL' ? ['entidad'=>$entidad] : []) }}" class="card settings-card">@csrf
+<h3>{{ $entidad }}</h3>
+@if($erroresHorario->any())<p class="note warn" role="alert">{{ $erroresHorario->first() }}</p>@endif
 <div class="settings-fields">
-<label class="schedule-toggle"><input type="checkbox" name="activo" value="1" @checked(old('activo', $horarioDiario !== null))> Sincronizar todos los clientes activos cada día</label>
-<label class="schedule-time">Hora de Perú <input type="time" name="hora" required value="{{ old('hora', $horarioDiario->hora ?? '23:00') }}"></label>
+<label class="schedule-toggle"><input type="checkbox" name="activo" value="1" @checked($erroresHorario->any() ? old('activo') : $horario !== null)> Activar sincronización diaria de {{ $entidad }}</label>
+<label class="schedule-time">Hora de inicio <input type="time" name="hora" required value="{{ $erroresHorario->any() ? old('hora') : ($horario->hora ?? '23:00') }}"></label>
 </div>
-<p>Al activar este horario se sustituyen las frecuencias por cliente. La sincronización manual sigue disponible. Solo funciona cuando el programador del VPS está activo.</p>
-<button class="primary">Guardar horario</button>
+@if($entidad === 'SUNAFIL')
+<p>Consulta el resumen de los clientes activos con SUNAFIL habilitado y credenciales SOL registradas.</p>
+@if(!config('signum.sunafil'))<p class="note warn">La consulta de SUNAFIL está desactivada en este entorno.</p>@endif
+@else
+<p>El horario común sustituye las frecuencias por cliente mientras esté activo.</p>
+@endif
+<button class="primary">Guardar horario de {{ $entidad }}</button>
 </form>
+@endforeach
 @endif
 <h2>Trabajadores</h2>
 <p>Desactivar bloquea las sesiones abiertas. Al reactivar, el trabajador deberá iniciar sesión de nuevo y recuperará las asignaciones que conserve.</p>

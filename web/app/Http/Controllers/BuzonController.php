@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ProgramacionDiaria;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -83,18 +84,20 @@ class BuzonController extends Controller
     public function automatizacion(Request $request)
     {
         abort_unless($request->user()->admin, 403);
-        $ultimas = DB::table('revisiones')->where('entidad', 'SUNAT')->where('origen', 'automatica')
+        $entidad = $request->query('entidad') === 'SUNAFIL' ? 'SUNAFIL' : 'SUNAT';
+        $ultimas = DB::table('revisiones')->where('entidad', $entidad)->where('origen', 'automatica')
             ->selectRaw('cliente_id, MAX(id) as revision_id')->groupBy('cliente_id');
         $clientes = $this->clientes($request)
             ->leftJoinSub($ultimas, 'ultimas', 'ultimas.cliente_id', '=', 'clientes.id')
             ->leftJoin('revisiones as r', 'r.id', '=', 'ultimas.revision_id')
-            ->select('clientes.id', 'clientes.nombre', 'clientes.ruc', 'clientes.intervalo_minutos',
+            ->select('clientes.id', 'clientes.nombre', 'clientes.ruc', 'clientes.intervalo_minutos', 'clientes.sunafil_habilitado',
                 'r.fecha', 'r.estado', 'r.nuevas', 'r.motivo')
             ->selectRaw("CASE WHEN clientes.usuario_sol <> '' AND clientes.clave_sol_enc <> '' THEN 1 ELSE 0 END AS sincronizable")
             ->orderBy('clientes.nombre')->orderBy('clientes.id')->get();
-        $horaDiaria = DB::table('programacion_diaria')->where('id', 1)->value('hora');
+        $horaDiaria = Schema::hasTable('programacion_diaria') ? ProgramacionDiaria::para($entidad)->value('hora') : null;
 
-        return response()->view('hub', ['tipo'=>'automatizacion', 'clientes'=>$clientes, 'horaDiaria'=>$horaDiaria])
+        return response()->view('hub', ['tipo'=>'automatizacion', 'clientes'=>$clientes, 'horaDiaria'=>$horaDiaria,
+            'entidad'=>$entidad])
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -346,7 +349,8 @@ class BuzonController extends Controller
         $config = $request->routeIs('configuracion');
         abort_if(($config || $alta) && !$request->user()->admin, 403);
         $horarioDisponible = Schema::hasTable('programacion_diaria');
-        $horarioDiario = $horarioDisponible ? DB::table('programacion_diaria')->where('id', 1)->first() : null;
+        $horarioDiario = $horarioDisponible ? ProgramacionDiaria::para('SUNAT')->first() : null;
+        $horarioSunafil = $config && $horarioDisponible ? ProgramacionDiaria::para('SUNAFIL')->first() : null;
         $archivados = $config ? DB::table('clientes')->whereNotNull('archivado_at')
             ->orderByDesc('archivado_at')->get() : [];
         $trabajadores = ($alta || $config) ? DB::table('users')->where('admin', 0)->whereNull('retirado_at')
@@ -437,7 +441,7 @@ class BuzonController extends Controller
         $porDocumento = DB::table('documento_etiquetas')->whereIn('documento_id', $filas->pluck('id'))
             ->orderBy('nombre')->get()->groupBy('documento_id');
         $totalContenidoPendiente = $contenidoPendiente->count();
-        return response()->view('buzon', compact('clientes', 'cliente', 'bandeja', 'totales', 'filas', 'alta', 'trabajadores', 'config', 'archivados', 'sunat', 'revision', 'etiquetas', 'porDocumento', 'hasta', 'historial', 'totalContenidoPendiente', 'horarioDisponible', 'horarioDiario'))
+        return response()->view('buzon', compact('clientes', 'cliente', 'bandeja', 'totales', 'filas', 'alta', 'trabajadores', 'config', 'archivados', 'sunat', 'revision', 'etiquetas', 'porDocumento', 'hasta', 'historial', 'totalContenidoPendiente', 'horarioDisponible', 'horarioDiario', 'horarioSunafil'))
             ->header('Cache-Control', 'private, no-store');
     }
 

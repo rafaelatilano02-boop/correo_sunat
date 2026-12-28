@@ -45,7 +45,7 @@ El sistema reúne notificaciones y mensajes de SUNAT de varios clientes en una b
 | --- | --- |
 | SUNAT | Ambas bandejas probadas con cuentas autorizadas. Hay casos de paginación incompleta en el portal. |
 | Panel local | Registro de clientes, sincronización normal o asistida, búsqueda, filtros y lectura independiente por registro. |
-| SUNAFIL | Conector preliminar por CLI. Falta validación real. Deshabilitado de forma predeterminada. |
+| SUNAFIL | Casilla web con consulta manual y horario diario independiente del VPS. Deshabilitado de forma predeterminada. La programación se probó con datos ficticios. |
 | VPS | Web y MariaDB nuevas en Contabo. [Cola web con frecuencia por cliente](web/README.md#cola-web-del-vps) preparada y desactivada. La plantilla del CLI es independiente. |
 | Próximas etapas | Web en el VPS, aplicación móvil y avisos de ingresos nuevos sin duplicados. |
 

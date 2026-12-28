@@ -167,6 +167,41 @@ class RevisionProgramadaTest extends TestCase
         $this->assertFalse(RevisarSunat::candidatos()->exists());
     }
 
+    public function test_horario_sunafil_es_independiente_del_horario_sunat(): void
+    {
+        $admin = User::factory()->create(['admin'=>true]);
+        $trabajador = User::factory()->create(['admin'=>false]);
+        $this->travelTo(Carbon::parse('2026-12-20 15:00:00', 'UTC'));
+        foreach (range(1, 5) as $id) {
+            DB::table('clientes')->insert(['id'=>$id, 'nombre'=>'Cliente '.$id, 'ruc'=>sprintf('%011d', $id),
+                'usuario_sol'=>'ficticio', 'clave_sol_enc'=>$id === 5 ? null : 'ficticia',
+                'sunafil_habilitado'=>$id !== 2, 'archivado_at'=>$id === 4 ? now('UTC') : null]);
+        }
+        $url = '/configuracion/horario/SUNAFIL';
+        $this->actingAs($trabajador)->post($url, ['activo'=>1, 'hora'=>'17:30'])->assertForbidden();
+        $this->actingAs($admin)->post($url, ['activo'=>1, 'hora'=>'25:30'])->assertSessionHasErrorsIn('sunafil', 'hora');
+        $this->post('/configuracion/horario', ['activo'=>1, 'hora'=>'23:00'])->assertRedirect();
+        $this->post($url, ['activo'=>1, 'hora'=>'17:30'])->assertRedirect();
+        $this->get('/configuracion')->assertOk()->assertSee('17:30')->assertSee('23:00');
+        $this->assertFalse(RevisarSunat::candidatos('SUNAFIL')->exists());
+        $this->travelTo(Carbon::parse('2026-12-20 22:30:00', 'UTC'));
+        $this->assertSame([1, 3], RevisarSunat::candidatos('SUNAFIL')->orderBy('id')->pluck('id')->all());
+        $this->assertFalse(RevisarSunat::candidatos()->exists());
+
+        $revision = ['cliente_id'=>1, 'user_id'=>$admin->id, 'fecha'=>now('UTC'), 'estado'=>'ok',
+            'nuevas'=>7, 'origen'=>'automatica'];
+        DB::table('revisiones')->insert($revision + ['entidad'=>'SUNAT']);
+        $this->assertSame([1, 3], RevisarSunat::candidatos('SUNAFIL')->orderBy('id')->pluck('id')->all());
+        DB::table('revisiones')->insert(['nuevas'=>3] + $revision + ['entidad'=>'SUNAFIL']);
+        $this->assertSame([3], RevisarSunat::candidatos('SUNAFIL')->pluck('id')->all());
+        $this->get('/automatizacion?entidad=SUNAFIL')->assertOk()->assertSee('17:30')
+            ->assertSee('3 nuevos')->assertDontSee('7 nuevos')->assertSee('SUNAFIL deshabilitado');
+        $this->get('/sunafil?cliente=1')->assertOk()->assertSee('Automática');
+        $this->post($url, ['hora'=>'17:30'])->assertRedirect();
+        $this->assertFalse(RevisarSunat::candidatos('SUNAFIL')->exists());
+        $this->assertDatabaseHas('programacion_diaria', ['id'=>1, 'hora'=>'23:00']);
+    }
+
     public function test_desactivada_por_defecto(): void
     {
         $this->artisan('signum:revisar')->assertExitCode(1);
@@ -185,7 +220,7 @@ class RevisionProgramadaTest extends TestCase
             $this->app->useDatabasePath($dir);
             DB::connection()->setDatabaseName($file);
             $this->app['env'] = 'production';
-            config(['signum.sunat'=>true,'signum.automatico'=>true,'signum.admin'=>$admin->id,
+            config(['signum.sunat'=>true,'signum.sunafil'=>true,'signum.automatico'=>true,'signum.admin'=>$admin->id,
                 'cache.default'=>'database','queue.connections.database.retry_after'=>1000]);
             foreach (range(1,5) as $id) {
                 DB::table('clientes')->insert(['id'=>$id,'nombre'=>'Prueba','ruc'=>sprintf('%011d',$id),
@@ -226,6 +261,28 @@ class RevisionProgramadaTest extends TestCase
             config(['queue.connections.database.retry_after'=>90]);
             $this->artisan('signum:revisar')->assertExitCode(1);
             config(['queue.connections.database.retry_after'=>1000]);
+            DB::table('programacion_diaria')->insert(['id'=>2, 'hora'=>'17:30', 'updated_at'=>now('UTC')]);
+            $this->travelTo(Carbon::parse('tomorrow 17:30', 'America/Lima'));
+            DB::table('clientes')->where('id', 1)->update(['sunafil_habilitado'=>true]);
+            config(['signum.sunat'=>false]);
+            $this->artisan('signum:revisar')->assertSuccessful();
+            $this->artisan('signum:revisar')->assertSuccessful();
+            $this->assertDatabaseCount('jobs', 4);
+            $sunafil = unserialize(json_decode(DB::table('jobs')->latest('id')->value('payload'), true)['data']['command']);
+            $this->assertSame('SUNAFIL', $sunafil->entidad);
+            $this->assertSame(1, $sunafil->cliente);
+            $jobSunafil = new class(1, 'SUNAFIL') extends RevisarSunat {
+                protected function ejecutar(int $admin): int
+                {
+                    return 10;
+                }
+            };
+            DB::table('clientes')->where('id', 1)->update(['sunafil_habilitado'=>false]);
+            $jobSunafil->handle();
+            $this->assertDatabaseMissing('revisiones', ['entidad'=>'SUNAFIL']);
+            DB::table('clientes')->where('id', 1)->update(['sunafil_habilitado'=>true]);
+            $jobSunafil->handle();
+            $this->assertDatabaseHas('revisiones', ['cliente_id'=>1,'entidad'=>'SUNAFIL','motivo'=>'worker_10','origen'=>'automatica']);
             DB::table('users')->update(['admin'=>false]);
             $this->artisan('signum:revisar')->assertExitCode(1);
         } finally {
