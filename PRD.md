@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- La consulta con visor de SUNAFIL llegó al inicio del empleador y quedó allí con el menú visible. El piloto reconoce también opciones del menú sin enlace navegable y reporta la primera categoría pendiente junto a la etapa que no pudo confirmar. La variante se reproduce con una página ficticia. Falta confirmar el resultado real.
+
 - La primera consulta automática local de SUNAFIL terminó con `sunafil_categorias_pendientes` y cero altas. Para observar en qué pantalla se detiene, **Consultar con visor** abre Chromium en Windows local. Ejecuta la misma consulta de resumen y, si falla, deja la ventana disponible hasta 15 segundos para observar el resultado. Falta la validación contra el portal.
 
 - La navegación manual de SUNAFIL en Windows mostró primero un resumen de notificaciones por categoría. Tras cerrar el cuadro, «Sunafil te Orienta» abrió un listado con Categoría, Fecha de Depósito, Asunto, Estado y Opción. El piloto entra a las seis secciones de notificaciones observadas en el menú e importa solo la primera página de cada una sin operar sobre las filas. La identidad de los documentos distingue las categorías. Si alguna sección no se confirma o tiene más páginas, conserva lo importado y devuelve una incidencia. El recorrido se valida con datos ficticios. Las demás variantes de listados y la consulta automatizada real quedan pendientes.

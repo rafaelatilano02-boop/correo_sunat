@@ -33,6 +33,7 @@ class SunafilResumen(Sunafil):
     def listado_categoria(self, page, nombre, tema):
         limite = time.monotonic() + self.timeout / 1000
         abrio = cerro_aviso = False
+        paso = 'opcion_no_detectada'
         while time.monotonic() < limite:
             for pestana in page.context.pages:
                 for frame in pestana.frames:
@@ -43,6 +44,7 @@ class SunafilResumen(Sunafil):
                         titulo = frame.get_by_role('heading', name=re.compile(tema, re.I)).or_(
                             frame.get_by_text(re.compile(rf'^Listado de .*{tema}.*$', re.I)))
                         if titulo.filter(visible=True).count():
+                            paso = 'listado_no_confirmado'
                             tabla = frame.locator('table:has(th:text-is("Asunto")):has(th:has-text("Fecha"))').filter(visible=True)
                             if tabla.count() == 1:
                                 cuerpo = tabla.locator('tbody')
@@ -62,17 +64,30 @@ class SunafilResumen(Sunafil):
                                 cerro_aviso = True
                                 continue
                         if not abrio:
-                            enlace = frame.get_by_role('link', name=re.compile(rf'^{re.escape(nombre)}(?:\s*\d+)?$', re.I))
+                            rotulo = re.compile(rf'^\s*{re.escape(nombre)}(?:\s*\d+)?\s*$', re.I)
+                            enlace = frame.get_by_role('link', name=rotulo).and_(
+                                frame.locator(':not(table *)')).filter(visible=True)
+                            if not enlace.count():
+                                # Algunos controles del menú abren la categoría con JavaScript y carecen de href.
+                                enlace = frame.locator(
+                                    'a:not(table *),button:not(table *),[role="menuitem"]:not(table *)'
+                                ).filter(has_text=rotulo).filter(visible=True)
+                            if not enlace.count():
+                                enlace = frame.locator('nav,aside,[role="navigation"],.sidebar-menu').get_by_text(
+                                    rotulo).filter(visible=True)
                             if enlace.count() == 1:
+                                paso = 'opcion_no_abierta'
                                 enlace.click(timeout=1200)
                                 abrio = True
+                                paso = 'listado_no_confirmado'
                     except Error:
                         continue
             time.sleep(.2)
-        raise PortalError('listado_sunafil_no_confirmado')
+        raise PortalError(paso)
 
     def scan_all(self, page, user, options: Options) -> None:
-        pendientes = paginacion = False
+        pendiente = None
+        paginacion = False
         for clave, nombre, tema in self.categorias:
             try:
                 frame, tabla = self.listado_categoria(page, nombre, tema)
@@ -88,9 +103,13 @@ class SunafilResumen(Sunafil):
                 paginacion |= bool(visible(frame, NEXT))
                 if options.progress:
                     options.progress('notificaciones', len(options.rows), 0)
-            except (Error, PortalError):
-                pendientes = True
-        if pendientes:
-            raise PortalError('sunafil_categorias_pendientes')
+            except PortalError as exc:
+                if pendiente is None:
+                    pendiente = (clave, str(exc))
+            except Error:
+                if pendiente is None:
+                    pendiente = (clave, 'listado_no_confirmado')
+        if pendiente:
+            raise PortalError(f'sunafil_categorias_pendientes:{pendiente[0]}:{pendiente[1]}')
         if paginacion:
             raise PortalError('sunafil_paginacion_pendiente')

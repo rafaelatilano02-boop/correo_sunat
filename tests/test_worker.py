@@ -150,7 +150,8 @@ class TestWorker(unittest.TestCase):
             page = browser.new_page()
             nombres = ('Sunafil te Orienta', 'Notificaciones de Fiscalización', 'Notificaciones de Cobranza',
                        'Acciones Previas', 'Formalización', 'Seguridad y Salud en el Trabajo')
-            menu = '<nav>' + ''.join(f'<a href="/categoria/{i}">{nombre} <span>1</span></a>'
+            menu = '<nav>' + ''.join(f'''<a onclick="location.href='/categoria/{i}'">
+                                    <span>{nombre}</span><span class="badge">1</span></a>'''
                                      for i, nombre in enumerate(nombres)) + '</nav>'
             visitas = []
             def simular(ruta):
