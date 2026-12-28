@@ -7,6 +7,7 @@
         <div class="actions">
             @if($sunafil && $cliente->sunafil_habilitado && $cliente->sincronizable)
                 <form class="actions" id="sync" data-current="{{ $cliente->id }}" data-entidad="sunafil" action="/sunafil/{{ $cliente->id }}/sincronizar" method="post">@csrf
+                    <label><input type="checkbox" name="adjuntos_sunafil" value="1"> Incluir PDF y adjuntos de Acciones Previas</label>
                     <button class="primary">Consultar resumen</button>
                     @if(\App\Http\Controllers\SunatController::visorSunafilDisponible())
                         <button class="assisted" name="visor" value="1">Consultar con visor</button>

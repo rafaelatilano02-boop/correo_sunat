@@ -240,11 +240,12 @@ class TestWorker(unittest.TestCase):
                     elif indice == 3:
                         html = f'''{menu}<h1>Listado de Acciones Previas</h1>
                             <table><thead><tr><th>Tipo de Requerimiento</th><th>Registro</th>
-                            <th>Fecha de Depósito</th><th>Fecha de Notificación</th>
+                            <th>Fecha de Depósito</th><th>Fecha Acuse de Recibo</th><th>Fecha de Notificación</th>
                             <th>Ver Documento</th></tr></thead>
                             <tbody><tr><td>Carta<br>de prueba</td><td>REG-001<br>DEMO</td>
                             <td>02/02/2026<br>10:20<br>Efectos del Depósito:<br>03/02/2026</td>
-                            <td>04/02/2026</td><td><a href="/documentos">Ver</a></td></tr></tbody></table>'''
+                            <td>03/02/2026<br>17:45</td><td>04/02/2026</td>
+                            <td><a href="/documentos">Ver</a></td></tr></tbody></table>'''
                 else:
                     html = '''
                         <div class="modal"><h2>Notificaciones</h2>
@@ -276,6 +277,8 @@ class TestWorker(unittest.TestCase):
                     self.assertEqual(accion['subject'], 'Carta de prueba · REG-001 DEMO')
                     self.assertEqual(accion['raw'], '02/02/2026 10:20')
                     self.assertEqual(accion['date'].isoformat(), '2026-02-02T10:20:00')
+                    self.assertEqual(accion['sunafil_datos'],
+                                     {'efectos': '03/02/2026', 'acuse': '03/02/2026 17:45', 'notificacion': '04/02/2026'})
                     self.assertFalse(accion['attached'])
                     self.assertFalse(page.evaluate('Boolean(window.abrio)'))
                     self.assertNotIn('path', opciones.rows[0])

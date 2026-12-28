@@ -100,11 +100,12 @@ class SunatController extends Controller
             ->when($sunafil, fn ($q) => $q->where('sunafil_habilitado', true))->exists(), 404);
         set_time_limit(0);
         $visor = $request->boolean('visor');
+        $adjuntosSunafil = $sunafil && $request->boolean('adjuntos_sunafil');
         $asistida = !$sunafil && $request->boolean('asistida');
         $directo = !$sunafil && $request->boolean('directo');
         if ($request->header('Accept') === 'application/x-ndjson') {
             $admin = $request->user()->id;
-            return response()->stream(function () use ($id, $admin, $asistida, $visor, $directo, $entidad) {
+            return response()->stream(function () use ($id, $admin, $asistida, $visor, $directo, $entidad, $adjuntosSunafil) {
                 $send = static function (array $event) {
                     echo json_encode($event, JSON_THROW_ON_ERROR)."\n";
                     if (ob_get_level()) {
@@ -113,7 +114,8 @@ class SunatController extends Controller
                     flush();
                 };
                 $send(['etapa'=>'iniciando']);
-                $code = self::ejecutar($id, $admin, $asistida, null, $send, $visor, $directo, entidad: $entidad);
+                $code = self::ejecutar($id, $admin, $asistida, null, $send, $visor, $directo, entidad: $entidad,
+                    adjuntosSunafil: $adjuntosSunafil);
                 $fin = ['codigo'=>$code, 'mensaje'=>self::mensaje($code)];
                 if (in_array($code, [0,4], true)) {
                     $revision = DB::table('revisiones')->where('cliente_id',$id)->where('entidad', $entidad)->latest('id')->first();
@@ -125,7 +127,8 @@ class SunatController extends Controller
                 $send($fin);
             }, 200, ['Content-Type'=>'application/x-ndjson','Cache-Control'=>'no-store','X-Accel-Buffering'=>'no']);
         }
-        $code = self::ejecutar($id, $request->user()->id, $asistida, visor: $visor, directo: $directo, entidad: $entidad);
+        $code = self::ejecutar($id, $request->user()->id, $asistida, visor: $visor, directo: $directo, entidad: $entidad,
+            adjuntosSunafil: $adjuntosSunafil);
         return back()->with($code === 0 ? 'estado' : 'aviso', self::mensaje($code));
     }
 
@@ -145,7 +148,7 @@ class SunatController extends Controller
         });
     }
 
-    public static function ejecutar(int $id, int $admin, bool $asistida = false, ?int $documento = null, ?callable $send = null, bool $visor = false, bool $directo = false, bool $automatica = false, string $entidad = 'SUNAT'): int
+    public static function ejecutar(int $id, int $admin, bool $asistida = false, ?int $documento = null, ?callable $send = null, bool $visor = false, bool $directo = false, bool $automatica = false, string $entidad = 'SUNAT', bool $adjuntosSunafil = false): int
     {
         if ($visor) {
             $sunafil = $entidad === 'SUNAFIL';
@@ -174,7 +177,7 @@ class SunatController extends Controller
         $process->setInput(json_encode(['id'=>$id, 'admin'=>$admin, 'mariadb'=>$db,
             'sqlite_path'=>$db === null ? realpath(DB::connection()->getDatabaseName()) : null,
             'progreso'=>$send !== null, 'documento'=>$documento, 'assisted'=>$asistida, 'visor'=>$visor, 'directo'=>$directo,
-            'automatica'=>$automatica, 'entidad'=>$entidad,
+            'automatica'=>$automatica, 'entidad'=>$entidad, 'adjuntos_sunafil'=>$adjuntosSunafil,
             'key'=>base64_encode(self::key())], JSON_THROW_ON_ERROR));
         $process->setTimeout(900);
         $process->disableOutput();

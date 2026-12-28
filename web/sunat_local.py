@@ -158,6 +158,20 @@ def guardar(conn, cliente, admin, filas, motivo, *, avance=False, altas=0, orige
                     adjunto=(? OR EXISTS(SELECT 1 FROM documento_archivos WHERE documento_id=documentos.id)),
                     estado_lectura=coalesce(?,estado_lectura)
                     WHERE cliente_id=? AND entidad=? AND bandeja=? AND codigo=?""", data + identity)
+            if entidad == 'SUNAFIL' and 'sunafil_datos' in row:
+                anterior = ejecutar_sql("SELECT sunafil_datos FROM documentos WHERE id=?", (doc_id,)).fetchone()[0]
+                datos = dict(row["sunafil_datos"])
+                if 'archivos_pendientes' not in datos and anterior:
+                    pendientes = json.loads(anterior).get('archivos_pendientes')
+                    if pendientes is not None:
+                        datos['archivos_pendientes'] = pendientes
+                ejecutar_sql("UPDATE documentos SET sunafil_datos=? WHERE id=?",
+                             (json.dumps(datos, ensure_ascii=False), doc_id))
+                for nombre, sha, tamanio, contenido in row.get('archivos', []):
+                    if not ejecutar_sql("SELECT id FROM documento_archivos WHERE documento_id=? AND sha256=?",
+                                        (doc_id, sha)).fetchone():
+                        ejecutar_sql("""INSERT INTO documento_archivos (documento_id,nombre,sha256,bytes,contenido)
+                            VALUES (?,?,?,?,?)""", (doc_id, nombre, sha, tamanio, contenido))
             # Solo reemplazar etiquetas de filas observadas. Conservar las de páginas pendientes.
             if row.get("etiquetas") is not None:
                 ejecutar_sql("DELETE FROM documento_etiquetas WHERE documento_id=?", (doc_id,))
@@ -298,7 +312,12 @@ def ejecutar(payload):
             if contenidos is not None:
                 opts.on_row = contenidos.visitar
             try:
-                proveedor = SunafilResumen() if sunafil else Sunat()
+                if sunafil:
+                    from web.sunafil_archivos import AdjuntosSunafil
+                    descargar = AdjuntosSunafil() if payload.get('adjuntos_sunafil') is True else None
+                    proveedor = SunafilResumen(descargar_adjuntos=descargar)
+                else:
+                    proveedor = Sunat()
                 proveedor.fetch_notifications(dict(row), opts)
             except PortalError as exc:
                 motivo = str(exc)

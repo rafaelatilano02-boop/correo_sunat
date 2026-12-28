@@ -46,6 +46,21 @@ class RevisionProgramadaTest extends TestCase
             'bandeja'=>'notificaciones','codigo'=>'orientacion:dos','asunto'=>'Orientación ficticia','fecha'=>'2026-12-24']);
         DB::table('documentos')->insert(['cliente_id'=>1,'entidad'=>'SUNAFIL',
             'bandeja'=>'notificaciones','codigo'=>'antiguo','asunto'=>'Registro anterior ficticio','fecha'=>'2026-12-22']);
+        $accion = DB::table('documentos')->insertGetId(['cliente_id'=>2,'entidad'=>'SUNAFIL',
+            'bandeja'=>'notificaciones','codigo'=>'previas:prueba','asunto'=>'Acción ficticia','fecha_texto'=>'02/02/2026 10:20',
+            'sunafil_datos'=>json_encode(['acuse'=>'03/02/2026 17:45'])]);
+        $pdf = "%PDF-1.4\n%%EOF";
+        $archivo = DB::table('documento_archivos')->insertGetId(['documento_id'=>$accion,'nombre'=>'requerimiento.pdf',
+            'sha256'=>hash('sha256', $pdf),'bytes'=>strlen($pdf),'contenido'=>base64_encode($pdf)]);
+        $descarga = route('sunafil.archivo', ['id'=>$accion, 'archivo'=>$archivo]);
+        $this->get('/sunafil?cliente=2&categoria=previas')->assertOk()
+            ->assertSee('Fecha de depósito · 02/02/2026 10:20')
+            ->assertSee('Fecha de acuse de recibo · 03/02/2026 17:45')
+            ->assertSee('Descargar requerimiento.pdf');
+        $this->get($descarga)->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertContent($pdf);
+        $this->get("/documentos/{$accion}/archivos/{$archivo}")->assertNotFound();
+        $this->actingAs($trabajador)->get($descarga)->assertNotFound();
+        $this->actingAs($admin);
         $this->assertSame([1, 2], RevisarSunat::candidatos()->orderBy('id')->pluck('id')->all());
         $this->get('/sunafil?cliente=1')->assertOk()->assertSee('Aviso laboral ficticio')->assertSee('Última consulta')
             ->assertSee('class="active" aria-current="page"', false)

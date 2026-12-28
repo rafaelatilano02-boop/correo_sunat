@@ -24,6 +24,16 @@ class SunafilResumen(Sunafil):
         ('seguridad', 'Seguridad y Salud en el Trabajo', r'Seguridad y Salud en el Trabajo'),
     )
     columnas_previas = ('Tipo de Requerimiento', 'Registro', 'Fecha de Depósito')
+    datos_previas = {
+        'Fecha Acuse de Recibo': 'acuse',
+        'Fecha de Notificación': 'notificacion',
+        'Fecha Límite de Presentación': 'fecha_limite',
+        'Plazo': 'plazo',
+    }
+
+    def __init__(self, descargar_adjuntos=None):
+        super().__init__()
+        self.descargar_adjuntos = descargar_adjuntos
 
     def origen_login_valido(self, url: str) -> bool:
         origen = urlsplit(url)
@@ -110,8 +120,7 @@ class SunafilResumen(Sunafil):
             rf'(?:{EMPTY})(?: en esta tabla)?|no se encontraron resultados|no hay datos disponibles',
             ' '.join(celdas.inner_text(timeout=1000).split()), re.I))
 
-    @staticmethod
-    def extraer_accion_previa(fila, indices):
+    def extraer_accion_previa(self, fila, encabezados, indices):
         celdas = fila.locator('td')
         tipo, registro, deposito = (' '.join(celdas.nth(i).inner_text().split()) for i in indices)
         fecha_deposito = re.match(r'^\d{2}/\d{2}/\d{4}(?: \d{2}:\d{2}(?::\d{2})?)?', deposito)
@@ -119,14 +128,26 @@ class SunafilResumen(Sunafil):
         fecha = parse_date(raw)
         if not tipo or not registro or not fecha:
             raise PortalError('columnas_desconocidas')
+        datos = {}
+        for columna, clave in self.datos_previas.items():
+            if columna in encabezados:
+                valor = ' '.join(celdas.nth(encabezados.index(columna)).inner_text().split())
+                datos[clave] = valor[:80]
+        efectos = re.search(r'Efectos del Depósito:\s*(\d{2}/\d{2}/\d{4})', deposito, re.I)
+        if efectos:
+            datos['efectos'] = efectos[1]
+        archivos = []
+        if self.descargar_adjuntos and 'Ver Documento' in encabezados:
+            archivos, datos['archivos_pendientes'] = self.descargar_adjuntos(
+                celdas.nth(encabezados.index('Ver Documento')))
         return dict(code=registro, subject=f'{tipo} · {registro}', raw=raw, date=fecha,
-                    etiquetas=None, status=None, attached=False)
+                    etiquetas=None, status=None, attached=bool(archivos), sunafil_datos=datos, archivos=archivos)
 
     def filas_listado(self, tabla, clave=None):
         encabezados = [' '.join(texto.split()) for texto in tabla.locator('thead th').all_inner_texts()]
         if clave == 'previas' and all(columna in encabezados for columna in self.columnas_previas):
             indices = [encabezados.index(columna) for columna in self.columnas_previas]
-            return [self.extraer_accion_previa(fila, indices)
+            return [self.extraer_accion_previa(fila, encabezados, indices)
                     for fila in tabla.locator('tbody tr:visible:has(td:nth-child(2))').all()]
         return [extract(fila, encabezados)
                 for fila in tabla.locator('tbody tr:visible:has(td:nth-child(2))').all()]
@@ -221,5 +242,7 @@ class SunafilResumen(Sunafil):
                     pendiente = (clave, 'listado_no_confirmado')
         if pendiente:
             raise PortalError(f'sunafil_categorias_pendientes:{pendiente[0]}:{pendiente[1]}')
+        if any(fila.get('sunafil_datos', {}).get('archivos_pendientes') for fila in options.rows):
+            raise PortalError('sunafil_adjuntos_pendientes')
         if paginacion:
             raise PortalError('sunafil_paginacion_pendiente')

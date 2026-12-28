@@ -1,5 +1,6 @@
 """Prueba de integración en SQLite temporal, sin acceso a SOL."""
 import base64
+import json
 import os
 import secrets
 import sqlite3
@@ -166,10 +167,13 @@ echo $worker->run();
                         self.assertEqual((opciones.assisted, opciones.visible), (visor, visor))
                         self.assertEqual(opciones.reintentar_menu, not visor)
                 from src.scraper.providers.sunafil_casilla import SunafilResumen
+                from web.detalle import validar_archivo
                 piloto = dict(payload, entidad='SUNAFIL')
                 def resumen_sunafil(user, opts):
-                    opts.rows.append(dict(tipo_bandeja='notificaciones', code='1', subject='Resumen ficticio',
-                                          date=None, raw=None, attached=True, status=None))
+                    opts.rows.append(dict(tipo_bandeja='notificaciones', code='previas:1', subject='Resumen ficticio',
+                                          date=None, raw=None, attached=True, status=None,
+                                          sunafil_datos={'acuse': '03/02/2026 17:45'},
+                                          archivos=[validar_archivo('prueba.pdf', b'%PDF-1.4\n%%EOF')]))
                     raise PortalError('sunafil_paginacion_pendiente')
 
                 with patch.object(SunafilResumen, 'fetch_notifications', side_effect=resumen_sunafil) as revisar:
@@ -190,4 +194,9 @@ echo $worker->run();
                     self.assertIsNone(opciones.on_row)
                 self.assertEqual(conn.execute("SELECT nuevas FROM revisiones WHERE entidad='SUNAFIL' ORDER BY id").fetchall(), [(1,), (0,)])
                 self.assertEqual(conn.execute("SELECT count(*) FROM documentos WHERE entidad='SUNAFIL'").fetchone()[0],1)
+                datos, cantidad = conn.execute("""SELECT sunafil_datos,
+                    (SELECT count(*) FROM documento_archivos WHERE documento_id = documentos.id)
+                    FROM documentos WHERE entidad='SUNAFIL'""").fetchone()
+                self.assertEqual(json.loads(datos), {'acuse': '03/02/2026 17:45'})
+                self.assertEqual(cantidad, 1)
                 conn.close()

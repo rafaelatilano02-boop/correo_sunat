@@ -51,12 +51,14 @@ class BuzonController extends Controller
                 ->appends(['cliente'=>$cliente?->id, 'categoria'=>$categoria]);
         }
         $revision = DB::table('revisiones')->where('entidad', 'SUNAFIL')->where('cliente_id', $cliente?->id)->latest('id')->first();
+        $archivosSunafil = DB::table('documento_archivos')->whereIn('documento_id', $filas->pluck('id'))
+            ->orderBy('id')->get(['id','documento_id','nombre'])->groupBy('documento_id');
 
         $totales = $this->totalesBandejas($cliente?->id);
         return response()->view('buzon', ['bandeja'=>'sunafil','alta'=>false,'config'=>false,
             'clientes'=>$clientes,'cliente'=>$cliente,'totales'=>$totales,
             'categorias'=>$categorias,'categoria'=>$categoria,'totalesCategorias'=>$totalesCategorias,'historicas'=>$historicas,
-            'filas'=>$filas,'revision'=>$revision,'sunafil'=>SunatController::sunafilHabilitado()])
+            'filas'=>$filas,'revision'=>$revision,'archivosSunafil'=>$archivosSunafil,'sunafil'=>SunatController::sunafilHabilitado()])
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -233,9 +235,9 @@ class BuzonController extends Controller
         return $volver->with('estado', count($filas).' clientes importados.');
     }
 
-    private function documento(Request $request, int $id): object
+    private function documento(Request $request, int $id, string $entidad = 'SUNAT'): object
     {
-        $doc = DB::table('documentos')->where('entidad', 'SUNAT')
+        $doc = DB::table('documentos')->where('entidad', $entidad)
             ->whereIn('cliente_id', $this->clientes($request)->select('id'))->find($id);
         abort_unless($doc, 404);
         return $doc;
@@ -297,6 +299,17 @@ class BuzonController extends Controller
     public function archivo(Request $request, int $id, int $archivo)
     {
         $this->documento($request, $id);
+        return $this->descargarArchivo($request, $id, $archivo);
+    }
+
+    public function archivoSunafil(Request $request, int $id, int $archivo)
+    {
+        $this->documento($request, $id, 'SUNAFIL');
+        return $this->descargarArchivo($request, $id, $archivo);
+    }
+
+    private function descargarArchivo(Request $request, int $id, int $archivo)
+    {
         $file = DB::table('documento_archivos')->where('documento_id', $id)->find($archivo);
         abort_unless($file, 404);
         $bytes = base64_decode($file->contenido, true);
