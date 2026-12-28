@@ -35,6 +35,7 @@ class SunafilResumen(Sunafil):
         super().__init__()
         self.descargar_adjuntos = descargar_adjuntos
         self.entrada_prueba = entrada_prueba
+        self.retorno = None
 
     def url_entrada(self) -> str:
         if not self.entrada_prueba:
@@ -57,6 +58,37 @@ class SunafilResumen(Sunafil):
         return origen.scheme == 'https' and origen.netloc in {
             'casillaelectronica.sunafil.gob.pe', 'api-seguridad.sunat.gob.pe', 'e-menu.sunat.gob.pe',
         }
+
+    def observar_acceso(self, page) -> None:
+        self.retorno = 'sin_navegacion'
+
+        def es_retorno(request):
+            return (request.is_navigation_request()
+                    and urlsplit(request.url).hostname == 'casillaelectronica.sunafil.gob.pe')
+
+        def inicio(request):
+            if self.retorno == 'sin_navegacion' and es_retorno(request):
+                self.retorno = 'navegacion_pendiente'
+
+        def fallo(request):
+            if es_retorno(request):
+                if request.failure == 'net::ERR_CONNECTION_RESET':
+                    self.retorno = 'conexion_reiniciada'
+                elif request.failure and request.failure != 'net::ERR_ABORTED':
+                    self.retorno = 'navegacion_fallida'
+
+        def respuesta(response):
+            if es_retorno(response.request):
+                if response.status >= 400:
+                    self.retorno = 'http_5xx' if response.status >= 500 else 'http_4xx'
+                elif 200 <= response.status < 300:
+                    self.retorno = 'documento_recibido'
+                elif self.retorno in ('sin_navegacion', 'navegacion_pendiente'):
+                    self.retorno = 'redireccion'
+
+        page.context.on('request', inicio)
+        page.context.on('requestfailed', fallo)
+        page.context.on('response', respuesta)
 
     def listado_categoria(self, page, clave, nombre, tema):
         limite = time.monotonic() + self.timeout / 1000
@@ -241,9 +273,11 @@ class SunafilResumen(Sunafil):
     def scan_all(self, page, user, options: Options) -> None:
         pendiente = None
         paginacion = False
+        listado_confirmado = False
         for clave, nombre, tema in self.categorias:
             try:
                 frame, tabla = self.listado_categoria(page, clave, nombre, tema)
+                listado_confirmado = True
                 if tabla is None:
                     continue
                 if clave == 'orientacion':
@@ -258,6 +292,9 @@ class SunafilResumen(Sunafil):
                 if pendiente is None:
                     pendiente = (clave, 'listado_no_confirmado')
         if pendiente:
+            if (not listado_confirmado and pendiente[1] == 'opcion_no_detectada'
+                    and self.retorno and self.retorno != 'documento_recibido'):
+                raise PortalError(f'sunafil_retorno:{self.retorno}')
             raise PortalError(f'sunafil_categorias_pendientes:{pendiente[0]}:{pendiente[1]}')
         if any(fila.get('sunafil_datos', {}).get('archivos_pendientes') for fila in options.rows):
             raise PortalError('sunafil_adjuntos_pendientes')

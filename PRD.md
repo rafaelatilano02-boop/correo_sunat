@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- El formulario directo de SUNAFIL en Contabo terminó en la búsqueda del menú con cero altas. Signum distingue ahora los fallos de navegación del retorno antes de clasificar una categoría como no detectada. Se comprobó con respuestas simuladas. Falta identificar la etapa real en el VPS.
+
 - SUNAFIL admite una prueba manual con el enlace oficial del formulario SOL configurado temporalmente en el entorno privado del VPS. Chromium local confirmó que la entrada pública genera ese enlace. El worker valida el formulario y el retorno exactos. La prueba no se aplica a las revisiones programadas. Falta comprobar con un cliente si el VPS puede completar el retorno a SUNAFIL.
 
 - La consulta manual de SUNAFIL fallaba de inmediato en Contabo con `ModuleNotFoundError`: el filtro de Docker excluía `web/sunafil_archivos.py`. La imagen incluye el archivo y comprueba su importación al construirse. El worker también acepta la consulta programada en modo de resumen, sin visor ni adjuntos, y registra su origen automático. Falta validar la imagen actualizada en Contabo.

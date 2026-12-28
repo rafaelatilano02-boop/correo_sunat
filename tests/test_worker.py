@@ -2,7 +2,7 @@ import os
 import unittest
 from tempfile import TemporaryDirectory
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from playwright.sync_api import sync_playwright
 from src.security.crypto import encrypt, decrypt
 from src.scraper.base_provider import Options, PortalError
@@ -12,6 +12,31 @@ from src.scraper.providers.sunat_buzon import Sunat
 RUC = "20123456789"
 
 class TestWorker(unittest.TestCase):
+    def test_sunafil_distingue_el_reinicio_del_retorno_de_un_menu_desconocido(self):
+        pagina = Mock()
+        proveedor = SunafilResumen()
+        proveedor.observar_acceso(pagina)
+        eventos = dict(registro.args for registro in pagina.context.on.call_args_list)
+        retorno = Mock(url='https://casillaelectronica.sunafil.gob.pe/si.inbox/Login/Empresa?code=ficticio',
+                       failure='net::ERR_CONNECTION_RESET')
+        retorno.is_navigation_request.return_value = True
+        recurso = Mock(url='https://casillaelectronica.sunafil.gob.pe/logo.png', failure='net::ERR_CONNECTION_RESET')
+        recurso.is_navigation_request.return_value = False
+
+        with patch.object(proveedor, 'listado_categoria', side_effect=PortalError('opcion_no_detectada')):
+            eventos['requestfailed'](recurso)
+            with self.assertRaisesRegex(PortalError, '^sunafil_retorno:sin_navegacion$'):
+                proveedor.scan_all(pagina, {}, Options(False, {}))
+            eventos['request'](retorno)
+            with self.assertRaisesRegex(PortalError, '^sunafil_retorno:navegacion_pendiente$'):
+                proveedor.scan_all(pagina, {}, Options(False, {}))
+            eventos['requestfailed'](retorno)
+            with self.assertRaisesRegex(PortalError, '^sunafil_retorno:conexion_reiniciada$'):
+                proveedor.scan_all(pagina, {}, Options(False, {}))
+            eventos['response'](Mock(request=retorno, status=200))
+            with self.assertRaisesRegex(PortalError, '^sunafil_categorias_pendientes:orientacion:opcion_no_detectada$'):
+                proveedor.scan_all(pagina, {}, Options(False, {}))
+
     def test_sunafil_entrada_de_prueba_exige_el_formulario_y_retorno_oficiales(self):
         login = 'https://api-seguridad.sunat.gob.pe/v1/clientessol/b6474e23-8a3b-4153-b301-dafcc9646250/oauth2/login'
         retorno = 'https://casillaelectronica.sunafil.gob.pe/si.inbox/Login/Empresa'

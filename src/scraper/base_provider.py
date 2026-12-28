@@ -334,8 +334,7 @@ class BaseProvider:
         pause()
         if not origen_valido():
             raise PortalError("origen_invalido")
-        if self.entity == "sunat":
-            self.observar_acceso(page)
+        self.observar_acceso(page)
         frame.locator("#btnAceptar").click()
         if self.entity == "sunat":
             self.bienvenida_desde = None
@@ -344,6 +343,8 @@ class BaseProvider:
 
     def observar_acceso(self, page: Page) -> None:
         """Conservar solo categorías del acceso, sin URL, cabeceras ni contenido."""
+        if self.entity != "sunat":
+            return
         self.incidencia_acceso = None
 
         def relevante(request):

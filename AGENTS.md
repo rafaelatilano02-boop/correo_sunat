@@ -4,6 +4,8 @@ Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio d
 
 ## Retomar la web Laravel
 
+- La prueba manual de Contabo con el formulario directo llegó a la búsqueda de categorías y devolvió `sunafil_categorias_pendientes:orientacion:opcion_no_detectada`. Eso no confirma que se haya cargado la casilla. El worker observa ahora solo las navegaciones hacia el dominio oficial después del envío y distingue regreso sin solicitud, reinicio, fallo de navegación, redirección y errores HTTP. Las pruebas son simuladas.
+
 - Para diagnosticar Contabo, `SIGNUM_SUNAFIL_URL_PRUEBA` permite iniciar una consulta manual de SUNAFIL desde el enlace al formulario generado por su entrada oficial. Mantener ese valor en el entorno privado y limitar el retorno a la ruta oficial de SUNAFIL. Quitar la variable al terminar. La prueba del enlace en Chromium local fue pública y no usó credenciales. Falta confirmar el retorno real desde el VPS.
 
 - En Contabo, las consultas manuales SUNAFIL fallaron con `ModuleNotFoundError@sunat_local.py:316`. El filtro de Docker excluía el módulo de adjuntos. Incluir `web/sunafil_archivos.py` y verificar su importación durante la construcción. Laravel envía `automatica=true` al programar SUNAFIL. El worker acepta esa variante solo en modo de resumen, sin visor ni adjuntos. Falta validar en el VPS tras reconstruir.

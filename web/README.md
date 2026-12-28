@@ -6,6 +6,8 @@ Para una prueba manual en Contabo, se puede definir `SIGNUM_SUNAFIL_URL_PRUEBA` 
 
 Si una consulta termina de inmediato con `error_navegador` y `navegador_worker.log` indica `ModuleNotFoundError` en la importación de `web.sunafil_archivos`, reconstruye la imagen con el actualizador del VPS. La imagen comprueba esa importación durante la construcción.
 
+Si no se confirma ningún listado tras el formulario, `sunafil_retorno:conexion_reiniciada` identifica un reinicio en una navegación a SUNAFIL. `sunafil_retorno:sin_navegacion` indica que el navegador no observó esa navegación. `sunafil_categorias_pendientes` indica que quedó una categoría sin confirmar. El diagnóstico solo guarda una categoría, sin URL, cookies ni texto del portal.
+
 En Windows local, **Consultar con visor** abre una ventana de Chromium mientras se ejecuta la misma consulta. Si la consulta falla, puedes observar la pantalla hasta 15 segundos o cerrar la ventana para terminar antes.
 
 El resumen de cada cliente permite elegir entre las seis categorías de la casilla. Los números indican cuántos registros tiene guardados Signum en cada categoría. El listado muestra un registro por fila. Si la tabla es más ancha que la pantalla, puedes desplazarla de lado. Al abrir el resumen se selecciona la primera categoría con registros en el orden del menú. En Fiscalización, Signum confirma una tabla de órdenes de inspección vacía cuando la casilla lo indica. Si hay órdenes en esa tabla, muestra `ordenes_requieren_revision` para consultarlas en la casilla oficial.
