@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- El usuario observó Cobranza vacía y mostró el listado real de Acciones Previas. El worker confirma Cobranza vacía si identifica su vista y la tabla lo indica expresamente. En Acciones Previas importa el tipo de requerimiento, el registro y la fecha de depósito. El recorrido y los estados vacíos se prueban con páginas ficticias. Falta confirmar el ajuste en el portal real.
+
 - SUNAFIL usa la barra lateral del buzón y conserva la bandeja seleccionada al cambiar de cliente. Editar cliente contiene la habilitación de SUNAFIL e indica por separado si el usuario SOL y la clave están registrados, sin cargar su valor en los controles.
 
 - El usuario vio cinco páginas con 50 registros en Sunafil te Orienta. El worker recorre sus páginas, verifica los cambios de rango y filas, y conserva el avance si la siguiente página no se confirma. La prueba ficticia recorre cinco páginas y reproduce una página repetida. En el panel, SUNAFIL aparece en Bandejas para el cliente seleccionado.

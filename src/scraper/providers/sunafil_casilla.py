@@ -4,7 +4,7 @@ import time
 from urllib.parse import urlsplit
 
 from playwright.sync_api import Error
-from src.scraper.base_provider import BaseProvider, EMPTY, NEXT, Options, PortalError, extract, visible
+from src.scraper.base_provider import BaseProvider, EMPTY, NEXT, Options, PortalError, extract, parse_date, visible
 
 class Sunafil(BaseProvider):
     entity = "sunafil"
@@ -23,6 +23,7 @@ class SunafilResumen(Sunafil):
         ('formalizacion', 'Formalización', r'Formalizaci[oó]n'),
         ('seguridad', 'Seguridad y Salud en el Trabajo', r'Seguridad y Salud en el Trabajo'),
     )
+    columnas_previas = ('Tipo de Requerimiento', 'Registro', 'Fecha de Depósito')
 
     def origen_login_valido(self, url: str) -> bool:
         origen = urlsplit(url)
@@ -48,9 +49,7 @@ class SunafilResumen(Sunafil):
                                 ':has(th:text-is("Ver Documentos"))'
                             ).filter(visible=True)
                             if titulo_ordenes.filter(visible=True).count() and ordenes.count() == 1:
-                                celdas = ordenes.locator('tbody tr:visible > td')
-                                if celdas.count() == 1 and re.fullmatch(
-                                        r'Ningún dato disponible en esta tabla', celdas.inner_text().strip(), re.I):
+                                if self.listado_vacio(ordenes):
                                     return frame, None
                                 if ordenes.locator('tbody tr:visible:has(td:nth-child(2))').count():
                                     raise PortalError('ordenes_requieren_revision')
@@ -58,14 +57,20 @@ class SunafilResumen(Sunafil):
                             frame.get_by_text(re.compile(rf'^Listado de .*{tema}.*$', re.I)))
                         if titulo.filter(visible=True).count():
                             paso = 'listado_no_confirmado'
-                            tabla = frame.locator('table:has(th:text-is("Asunto")):has(th:has-text("Fecha"))').filter(visible=True)
+                            selector = 'table:has(th:text-is("Asunto")):has(th:has-text("Fecha"))'
+                            if clave == 'previas':
+                                selector += ', table' + ''.join(f':has(th:text-is("{columna}"))'
+                                                                for columna in self.columnas_previas)
+                            tabla = frame.locator(selector).filter(visible=True)
                             if tabla.count() == 1:
                                 cuerpo = tabla.locator('tbody')
                                 if cuerpo.locator('tr:visible:has(td:nth-child(2))').count():
                                     return frame, tabla
-                                if cuerpo.locator('tr:visible > td[colspan]').count() == 1 and re.search(
-                                        EMPTY + r'|no se encontraron resultados|no hay datos disponibles',
-                                        cuerpo.inner_text(timeout=1000), re.I):
+                                if self.listado_vacio(tabla):
+                                    return frame, None
+                            if clave == 'cobranza' and abrio and not tabla.count():
+                                listado_cobranza = frame.locator('table:has(thead th)').filter(visible=True)
+                                if listado_cobranza.count() == 1 and self.listado_vacio(listado_cobranza):
                                     return frame, None
                             continue
                         if not cerro_aviso:
@@ -99,8 +104,30 @@ class SunafilResumen(Sunafil):
         raise PortalError(paso)
 
     @staticmethod
-    def filas_listado(tabla):
-        encabezados = tabla.locator('thead th').all_inner_texts()
+    def listado_vacio(tabla):
+        celdas = tabla.locator('tbody tr:visible > td')
+        return celdas.count() == 1 and bool(re.fullmatch(
+            rf'(?:{EMPTY})(?: en esta tabla)?|no se encontraron resultados|no hay datos disponibles',
+            ' '.join(celdas.inner_text(timeout=1000).split()), re.I))
+
+    @staticmethod
+    def extraer_accion_previa(fila, indices):
+        celdas = fila.locator('td')
+        tipo, registro, deposito = (' '.join(celdas.nth(i).inner_text().split()) for i in indices)
+        fecha_deposito = re.match(r'^\d{2}/\d{2}/\d{4}(?: \d{2}:\d{2}(?::\d{2})?)?', deposito)
+        raw = fecha_deposito[0] if fecha_deposito else ''
+        fecha = parse_date(raw)
+        if not tipo or not registro or not fecha:
+            raise PortalError('columnas_desconocidas')
+        return dict(code=registro, subject=f'{tipo} · {registro}', raw=raw, date=fecha,
+                    etiquetas=None, status=None, attached=False)
+
+    def filas_listado(self, tabla, clave=None):
+        encabezados = [' '.join(texto.split()) for texto in tabla.locator('thead th').all_inner_texts()]
+        if clave == 'previas' and all(columna in encabezados for columna in self.columnas_previas):
+            indices = [encabezados.index(columna) for columna in self.columnas_previas]
+            return [self.extraer_accion_previa(fila, indices)
+                    for fila in tabla.locator('tbody tr:visible:has(td:nth-child(2))').all()]
         return [extract(fila, encabezados)
                 for fila in tabla.locator('tbody tr:visible:has(td:nth-child(2))').all()]
 
@@ -184,7 +211,7 @@ class SunafilResumen(Sunafil):
                 if clave == 'orientacion':
                     self.recorrer_orientaciones(frame, tabla, options)
                     continue
-                self.guardar_filas(self.filas_listado(tabla), clave, options)
+                self.guardar_filas(self.filas_listado(tabla, clave), clave, options)
                 paginacion |= bool(visible(frame, NEXT))
             except PortalError as exc:
                 if pendiente is None:

@@ -208,6 +208,7 @@ class TestWorker(unittest.TestCase):
                                      for i, nombre in enumerate(nombres)) + '</nav>'
             visitas = []
             ordenes = False
+            cobranza = ''
             def simular(ruta):
                 if ruta.request.url.endswith('/documentos'):
                     visitas.append('documentos')
@@ -232,6 +233,18 @@ class TestWorker(unittest.TestCase):
                             <table><thead><tr><th>Orden de Inspección</th><th>Intendencia</th>
                             <th>Estado</th><th>Ver Documentos</th></tr></thead>
                             <tbody><tr>{cuerpo}</tr></tbody></table>'''
+                    elif indice == 2:
+                        html = f'''{menu}<h1>Listado de Cobranza Ordinaria</h1>
+                            <table><thead><tr><th>Expediente</th><th>Estado</th></tr></thead>
+                            <tbody><tr><td colspan="2">{cobranza}</td></tr></tbody></table>'''
+                    elif indice == 3:
+                        html = f'''{menu}<h1>Listado de Acciones Previas</h1>
+                            <table><thead><tr><th>Tipo de Requerimiento</th><th>Registro</th>
+                            <th>Fecha de Depósito</th><th>Fecha de Notificación</th>
+                            <th>Ver Documento</th></tr></thead>
+                            <tbody><tr><td>Carta<br>de prueba</td><td>REG-001<br>DEMO</td>
+                            <td>02/02/2026<br>10:20<br>Efectos del Depósito:<br>03/02/2026</td>
+                            <td>04/02/2026</td><td><a href="/documentos">Ver</a></td></tr></tbody></table>'''
                 else:
                     html = '''
                         <div class="modal"><h2>Notificaciones</h2>
@@ -243,10 +256,12 @@ class TestWorker(unittest.TestCase):
             page.route('**/*', simular)
             proveedor = SunafilResumen()
             proveedor.timeout = 3000
-            for ordenes, motivo in (
-                    (False, 'sunafil_paginacion_pendiente'),
-                    (True, 'sunafil_categorias_pendientes:fiscalizacion:ordenes_requieren_revision')):
-                with self.subTest(ordenes=ordenes):
+            for ordenes, cobranza, motivo in (
+                    (False, 'Ningún dato disponible en esta tabla', 'sunafil_paginacion_pendiente'),
+                    (True, 'Ningún dato disponible en esta tabla',
+                     'sunafil_categorias_pendientes:fiscalizacion:ordenes_requieren_revision'),
+                    (False, 'Cargando…', 'sunafil_categorias_pendientes:cobranza:listado_no_confirmado')):
+                with self.subTest(ordenes=ordenes, cobranza=cobranza):
                     visitas.clear()
                     page.goto('https://casillaelectronica.sunafil.gob.pe/si.inbox/Login/SUNAT')
                     opciones = Options(False, {})
@@ -256,8 +271,12 @@ class TestWorker(unittest.TestCase):
                     self.assertEqual(opciones.rows[0]['raw'], '01/02/2026 09:30')
                     self.assertEqual(visitas, [0, 1, 2, 3, 4, 5])
                     self.assertEqual([r['code'] for r in opciones.rows],
-                                     ['orientacion:123', 'cobranza:123', 'previas:123',
-                                      'formalizacion:123', 'seguridad:123'])
+                                     ['orientacion:123', 'previas:REG-001 DEMO', 'formalizacion:123', 'seguridad:123'])
+                    accion = opciones.rows[1]
+                    self.assertEqual(accion['subject'], 'Carta de prueba · REG-001 DEMO')
+                    self.assertEqual(accion['raw'], '02/02/2026 10:20')
+                    self.assertEqual(accion['date'].isoformat(), '2026-02-02T10:20:00')
+                    self.assertFalse(accion['attached'])
                     self.assertFalse(page.evaluate('Boolean(window.abrio)'))
                     self.assertNotIn('path', opciones.rows[0])
             browser.close()
