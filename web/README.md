@@ -6,7 +6,7 @@ Para una prueba manual en Contabo, se puede definir `SIGNUM_SUNAFIL_URL_PRUEBA` 
 
 Si una consulta termina de inmediato con `error_navegador` y `navegador_worker.log` indica `ModuleNotFoundError` en la importación de `web.sunafil_archivos`, reconstruye la imagen con el actualizador del VPS. La imagen comprueba esa importación durante la construcción.
 
-Si no se confirma ningún listado tras el formulario, `sunafil_retorno:conexion_reiniciada` identifica un reinicio en una navegación a SUNAFIL. `sunafil_retorno:sin_navegacion` indica que el navegador no observó esa navegación. `sunafil_categorias_pendientes` indica que quedó una categoría sin confirmar. El diagnóstico solo guarda una categoría, sin URL, cookies ni texto del portal.
+Si no se confirma ningún listado tras el formulario, `sunafil_retorno:conexion_reiniciada` identifica un reinicio en una navegación a SUNAFIL. Si falla la navegación principal, la consulta termina sin esperar las demás categorías. `sunafil_retorno:sin_navegacion` indica que el navegador no observó esa navegación. `sunafil_categorias_pendientes` indica que quedó una categoría sin confirmar. El diagnóstico solo guarda una categoría, sin URL, cookies ni texto del portal.
 
 En Windows local, **Consultar con visor** abre una ventana de Chromium mientras se ejecuta la misma consulta. Si la consulta falla, puedes observar la pantalla hasta 15 segundos o cerrar la ventana para terminar antes.
 

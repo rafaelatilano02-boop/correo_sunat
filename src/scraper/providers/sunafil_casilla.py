@@ -36,6 +36,7 @@ class SunafilResumen(Sunafil):
         self.descargar_adjuntos = descargar_adjuntos
         self.entrada_prueba = entrada_prueba
         self.retorno = None
+        self.retorno_principal_reiniciado = False
 
     def url_entrada(self) -> str:
         if not self.entrada_prueba:
@@ -61,19 +62,31 @@ class SunafilResumen(Sunafil):
 
     def observar_acceso(self, page) -> None:
         self.retorno = 'sin_navegacion'
+        self.retorno_principal_reiniciado = False
 
         def es_retorno(request):
             return (request.is_navigation_request()
                     and urlsplit(request.url).hostname == 'casillaelectronica.sunafil.gob.pe')
 
+        def es_principal(request):
+            try:
+                return request.frame == page.main_frame
+            except Error:
+                return False
+
         def inicio(request):
-            if self.retorno == 'sin_navegacion' and es_retorno(request):
-                self.retorno = 'navegacion_pendiente'
+            if es_retorno(request):
+                if self.retorno == 'sin_navegacion':
+                    self.retorno = 'navegacion_pendiente'
+                if es_principal(request):
+                    self.retorno_principal_reiniciado = False
 
         def fallo(request):
             if es_retorno(request):
                 if request.failure == 'net::ERR_CONNECTION_RESET':
                     self.retorno = 'conexion_reiniciada'
+                    if es_principal(request):
+                        self.retorno_principal_reiniciado = True
                 elif request.failure and request.failure != 'net::ERR_ABORTED':
                     self.retorno = 'navegacion_fallida'
 
@@ -95,6 +108,8 @@ class SunafilResumen(Sunafil):
         abrio = cerro_aviso = False
         paso = 'opcion_no_detectada'
         while time.monotonic() < limite:
+            if self.retorno_principal_reiniciado:
+                raise PortalError('sunafil_retorno:conexion_reiniciada')
             for pestana in page.context.pages:
                 for frame in pestana.frames:
                     origen = urlsplit(frame.url)
@@ -286,6 +301,8 @@ class SunafilResumen(Sunafil):
                 self.guardar_filas(self.filas_listado(tabla, clave), clave, options)
                 paginacion |= bool(visible(frame, NEXT))
             except PortalError as exc:
+                if str(exc) == 'sunafil_retorno:conexion_reiniciada':
+                    raise
                 if pendiente is None:
                     pendiente = (clave, str(exc))
             except Error:

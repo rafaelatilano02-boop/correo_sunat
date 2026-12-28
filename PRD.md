@@ -4,7 +4,7 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
-- El formulario directo de SUNAFIL en Contabo terminó en la búsqueda del menú con cero altas. Signum distingue ahora los fallos de navegación del retorno antes de clasificar una categoría como no detectada. Se comprobó con respuestas simuladas. Falta identificar la etapa real en el VPS.
+- Una consulta manual real en Contabo con el formulario directo confirmó `sunafil_retorno:conexion_reiniciada` y tardó unos tres minutos. El worker detiene la búsqueda de categorías cuando se reinicia la navegación principal hacia SUNAFIL. El corte temprano está probado con eventos simulados. El problema de conectividad en el VPS sigue pendiente.
 
 - SUNAFIL admite una prueba manual con el enlace oficial del formulario SOL configurado temporalmente en el entorno privado del VPS. Chromium local confirmó que la entrada pública genera ese enlace. El worker valida el formulario y el retorno exactos. La prueba no se aplica a las revisiones programadas. Falta comprobar con un cliente si el VPS puede completar el retorno a SUNAFIL.
 

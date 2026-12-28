@@ -12,6 +12,23 @@ from src.scraper.providers.sunat_buzon import Sunat
 RUC = "20123456789"
 
 class TestWorker(unittest.TestCase):
+    def test_sunafil_detiene_la_busqueda_si_se_reinicia_la_navegacion_principal(self):
+        pagina = Mock()
+        proveedor = SunafilResumen()
+        proveedor.timeout = 30_000
+        proveedor.observar_acceso(pagina)
+        eventos = dict(registro.args for registro in pagina.context.on.call_args_list)
+        retorno = Mock(url='https://casillaelectronica.sunafil.gob.pe/si.inbox/Login/Empresa',
+                       frame=pagina.main_frame, failure='net::ERR_CONNECTION_RESET')
+        retorno.is_navigation_request.return_value = True
+        eventos['requestfailed'](retorno)
+
+        with patch.object(proveedor, 'listado_categoria', wraps=proveedor.listado_categoria) as listado:
+            with self.assertRaisesRegex(PortalError, '^sunafil_retorno:conexion_reiniciada$'):
+                proveedor.scan_all(pagina, {}, Options(False, {}))
+            listado.assert_called_once()
+        self.assertEqual(pagina.context.pages.mock_calls, [])
+
     def test_sunafil_distingue_el_reinicio_del_retorno_de_un_menu_desconocido(self):
         pagina = Mock()
         proveedor = SunafilResumen()
