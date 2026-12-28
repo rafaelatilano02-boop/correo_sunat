@@ -48,7 +48,10 @@ class RevisionProgramadaTest extends TestCase
         $this->get('/sunafil?cliente=1&categoria=cobranza')->assertOk()
             ->assertSee('Sin registros importados en esta categoría.')->assertDontSee('Aviso laboral ficticio');
         $this->get('/sunafil?cliente=1&categoria[]=orientacion')->assertOk()->assertSee('Aviso laboral ficticio');
-        $this->get('/?cliente=1')->assertOk()->assertDontSee('Aviso laboral ficticio');
+        $this->get('/?cliente=1')->assertOk()->assertDontSee('Aviso laboral ficticio')
+            ->assertSee('href="'.route('sunafil', ['cliente'=>1]).'"', false);
+        $this->get('/?cliente=2&bandeja=mensajes')->assertOk()
+            ->assertSee('href="'.route('sunafil', ['cliente'=>2]).'"', false);
         $this->get('/todos')->assertOk()->assertDontSee('Aviso laboral ficticio');
         $this->get('/documentos/'.$documento)->assertNotFound();
         $this->post('/leer/'.$documento)->assertNotFound();

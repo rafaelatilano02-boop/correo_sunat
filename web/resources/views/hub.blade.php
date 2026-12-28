@@ -6,7 +6,7 @@
 <body>@include('simbolos')
 <aside><div class="brand"><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mail"/></svg></span>Signum SOL</div>
 <nav class="global-nav"><a href="/panel" class="{{ $tipo==='panel'?'active':'' }}">Resumen</a><a href="/todos" class="{{ $tipo==='todos'?'active':'' }}">Todos los correos</a><a href="/clientes" class="{{ $tipo==='clientes'?'active':'' }}">Clientes</a><a href="{{ route('sunafil') }}" @if($tipo==='sunafil') class="active" aria-current="page" @endif>SUNAFIL</a>@if(auth()->user()->admin)<a href="{{ route('automatizacion') }}" @if($tipo==='automatizacion') class="active" aria-current="page" @endif>Automatización</a>@endif</nav>
-<a class="add" href="/">Abrir buzón</a>@if(auth()->user()->admin)<a class="add settings" href="/configuracion">Configuración</a>@endif
+<a class="add" href="{{ $tipo === 'sunafil' && $cliente ? '/?cliente='.$cliente->id : '/' }}">Abrir buzón</a>@if(auth()->user()->admin)<a class="add settings" href="/configuracion">Configuración</a>@endif
 <div id="theme"><label for="palette">Tema</label><select id="palette">@foreach(['Azul','Esmeralda','Violeta','Terracota','Nocturno'] as $tema)<option>{{ $tema }}</option>@endforeach</select></div>
 <footer>{{ auth()->user()->name }}<form action="/salir" method="post">@csrf<button>Salir</button></form></footer></aside>
 <main class="workspace">

@@ -1,5 +1,5 @@
 <div class="directory-head">
-    <div><h1>Casilla SUNAFIL</h1><p>Resumen de la primera página de cada categoría.</p></div>
+    <div><h1>Casilla SUNAFIL</h1><p>Registros importados por categoría.</p></div>
     <a class="directory-button assisted" href="https://casillaelectronica.sunafil.gob.pe/si.inbox/Login/SUNAT" target="_blank" rel="noopener noreferrer">Abrir casilla oficial</a>
 </div>
 @if(session('estado'))<p class="note" role="status">{{ session('estado') }}</p>@endif

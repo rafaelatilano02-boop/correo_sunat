@@ -112,6 +112,59 @@ class TestWorker(unittest.TestCase):
             self.assertFalse(page.frames[1].evaluate("window.clicked"))
             browser.close()
 
+    def test_sunafil_orientaciones_recorre_cinco_paginas_y_conserva_avance_si_se_repite(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            page = browser.new_page()
+            proveedor = SunafilResumen()
+            proveedor.timeout = 1400
+            tabla = page.locator('table')
+            for repetida in (False, True):
+                with self.subTest(repetida=repetida):
+                    page.set_content('''
+                        <div class="dataTables_wrapper">
+                            <table><thead><tr><th>Asunto</th><th>Fecha de Depósito</th></tr></thead>
+                                <tbody></tbody></table>
+                            <div class="dataTables_info"></div>
+                            <ul class="pagination"><li class="next"><a href="#">Siguiente</a></li></ul>
+                        </div>
+                        <script>(() => {
+                            let pagina = 0;
+                            window.clics = 0;
+                            const dibujarFilas = () => {
+                                const filas = Array.from({length: 10}, (_, i) => pagina * 10 + i + 1);
+                                document.querySelector('tbody').innerHTML = filas.map(id =>
+                                    '<tr data-id="' + id + '"><td>Orientación ' + id + '</td><td>01/02/2026</td></tr>'
+                                ).join('');
+                            };
+                            const mostrarRango = () => {
+                                document.querySelector('.dataTables_info').textContent =
+                                    'Mostrando registros del ' + (pagina * 10 + 1) + ' al ' + ((pagina + 1) * 10)
+                                    + ' de un total de 50 registros';
+                                document.querySelector('li.next').classList.toggle('disabled', pagina === 4);
+                            };
+                            dibujarFilas();
+                            mostrarRango();
+                            document.querySelector('li.next a').onclick = event => {
+                                event.preventDefault();
+                                window.clics++;
+                                pagina++;
+                                mostrarRango();
+                                if (!window.repetir) setTimeout(dibujarFilas, 250);
+                            };
+                        })();</script>''')
+                    page.evaluate('valor => { window.repetir = valor; }', repetida)
+                    opciones = Options(False, {})
+                    if repetida:
+                        with self.assertRaisesRegex(PortalError, '^paginacion_no_confirmada$'):
+                            proveedor.recorrer_orientaciones(page.main_frame, tabla, opciones)
+                    else:
+                        proveedor.recorrer_orientaciones(page.main_frame, tabla, opciones)
+                    self.assertEqual(page.evaluate('window.clics'), 1 if repetida else 4)
+                    self.assertEqual([r['code'] for r in opciones.rows],
+                                     [f'orientacion:{i}' for i in range(1, 11 if repetida else 51)])
+            browser.close()
+
     @patch.dict(os.environ, MASTER_KEY="A"*43+"=")
     def test_crypto(self):
         token = encrypt("Prueba ñ", RUC)

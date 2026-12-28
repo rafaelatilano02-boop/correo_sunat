@@ -14,7 +14,7 @@ class Sunafil(BaseProvider):
 
 
 class SunafilResumen(Sunafil):
-    """Piloto web: consultar la primera página de cada categoría sin abrir filas."""
+    """Consultar los listados visibles de SUNAFIL sin abrir filas."""
     categorias = (
         ('orientacion', 'Sunafil te Orienta', r'Orientaciones'),
         ('fiscalizacion', 'Notificaciones de Fiscalización', r'Fiscalizaci[oó]n'),
@@ -98,6 +98,81 @@ class SunafilResumen(Sunafil):
             time.sleep(.2)
         raise PortalError(paso)
 
+    @staticmethod
+    def filas_listado(tabla):
+        encabezados = tabla.locator('thead th').all_inner_texts()
+        return [extract(fila, encabezados)
+                for fila in tabla.locator('tbody tr:visible:has(td:nth-child(2))').all()]
+
+    @staticmethod
+    def guardar_filas(filas, clave, options):
+        for documento in filas:
+            codigo = documento['code']
+            if len(clave) + len(codigo) + 1 > 120:
+                codigo = sha256(codigo.encode()).hexdigest()
+            options.rows.append(dict(documento, code=f'{clave}:{codigo}', tipo_bandeja='notificaciones'))
+        if options.progress:
+            options.progress('notificaciones', len(options.rows), 0)
+
+    @staticmethod
+    def rango_orientaciones(paginador):
+        for texto in paginador.locator('.dataTables_info:visible, .dt-info:visible, [id$="_info"]:visible').all_inner_texts():
+            rango = re.search(r'registros\s+del\s+(\d+)\s+al\s+(\d+)\s+de\s+un\s+total\s+de\s+(\d+)', texto, re.I)
+            if rango:
+                return tuple(map(int, rango.groups()))
+        return None
+
+    def recorrer_orientaciones(self, frame, tabla, options):
+        wrapper = tabla.locator(
+            "xpath=ancestor::*[contains(concat(' ', normalize-space(@class), ' '), ' dataTables_wrapper ') "
+            "or contains(concat(' ', normalize-space(@class), ' '), ' dt-container ')][1]"
+        )
+        paginador = wrapper if wrapper.count() else frame
+        selector = (
+            '.pagination .next:not(.disabled) a, a.paginate_button.next:not(.disabled), '
+            '.dt-paging .next:not(.disabled), .pagination [aria-label="Siguiente"], '
+            '.dataTables_paginate [aria-label="Siguiente"]'
+        )
+        vistos = set()
+        anterior = None
+        while True:
+            limite = time.monotonic() + self.timeout / 1000
+            while time.monotonic() < limite:
+                try:
+                    rango = self.rango_orientaciones(paginador)
+                    filas = self.filas_listado(tabla)
+                    codigos = {fila['code'] for fila in filas}
+                    rango_valido = anterior is None
+                    if rango:
+                        inicio, fin, total = rango
+                        esperado = anterior[1] + 1 if anterior else 1
+                        rango_valido = (inicio == esperado and inicio <= fin <= total
+                                       and (anterior is None or anterior[2] == total)
+                                       and len(filas) == fin - inicio + 1)
+                    if rango_valido and codigos and len(codigos) == len(filas) and vistos.isdisjoint(codigos):
+                        break
+                except (Error, PortalError):
+                    pass
+                time.sleep(.2)
+            else:
+                raise PortalError('paginacion_no_confirmada')
+            self.guardar_filas(filas, 'orientacion', options)
+            vistos.update(codigos)
+            if rango and rango[1] == rango[2]:
+                return
+            siguiente = paginador.locator(selector).filter(visible=True).and_(
+                frame.locator(':not(table *):not(:disabled,.disabled,.disabled *,[aria-disabled="true"],[aria-disabled="true"] *)')
+            )
+            if siguiente.count() != 1:
+                if rango is None and siguiente.count() == 0:
+                    return
+                raise PortalError('paginacion_no_confirmada')
+            anterior = rango
+            try:
+                siguiente.click(timeout=self.timeout)
+            except Error as exc:
+                raise PortalError('paginacion_no_confirmada') from exc
+
     def scan_all(self, page, user, options: Options) -> None:
         pendiente = None
         paginacion = False
@@ -106,16 +181,11 @@ class SunafilResumen(Sunafil):
                 frame, tabla = self.listado_categoria(page, clave, nombre, tema)
                 if tabla is None:
                     continue
-                encabezados = tabla.locator('thead th').all_inner_texts()
-                for fila in tabla.locator('tbody tr:visible:has(td:nth-child(2))').all():
-                    documento = extract(fila, encabezados)
-                    codigo = documento['code']
-                    if len(clave) + len(codigo) + 1 > 120:
-                        codigo = sha256(codigo.encode()).hexdigest()
-                    options.rows.append(dict(documento, code=f'{clave}:{codigo}', tipo_bandeja='notificaciones'))
+                if clave == 'orientacion':
+                    self.recorrer_orientaciones(frame, tabla, options)
+                    continue
+                self.guardar_filas(self.filas_listado(tabla), clave, options)
                 paginacion |= bool(visible(frame, NEXT))
-                if options.progress:
-                    options.progress('notificaciones', len(options.rows), 0)
             except PortalError as exc:
                 if pendiente is None:
                     pendiente = (clave, str(exc))

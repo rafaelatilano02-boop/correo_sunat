@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- El usuario vio cinco páginas con 50 registros en Sunafil te Orienta. El worker recorre sus páginas, verifica los cambios de rango y filas, y conserva el avance si la siguiente página no se confirma. La prueba ficticia recorre cinco páginas y reproduce una página repetida. En el panel, SUNAFIL aparece en Bandejas para el cliente seleccionado.
+
 - El resumen web de SUNAFIL separa las seis categorías y muestra el total importado por cliente en cada una. Cada categoría tiene su propio listado paginado. Los registros anteriores cuyo código carece de una categoría reconocida siguen disponibles sin asignarles una categoría.
 
 - La consulta con visor de SUNAFIL llegó al inicio del empleador y quedó allí con el menú visible. El piloto reconoce también opciones del menú sin enlace navegable y reporta la primera categoría pendiente junto a la etapa que no pudo confirmar. La consulta real posterior importó siete registros y terminó parcial con `sunafil_categorias_pendientes:fiscalizacion:listado_no_confirmado`.
