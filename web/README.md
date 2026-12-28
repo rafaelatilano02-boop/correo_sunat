@@ -2,6 +2,8 @@
 
 ## Piloto de SUNAFIL
 
+Para una prueba manual en Contabo, se puede definir `SIGNUM_SUNAFIL_URL_PRUEBA` en `/root/signum-sol.env` con el enlace al formulario SOL que publica la casilla. Usa comillas simples alrededor del valor y recrea el servicio `web`. El worker valida el origen del formulario y el retorno de SUNAFIL. Prueba con un cliente autorizado. Quita la variable y recrea `web` al terminar. La consulta programada sigue iniciando en la entrada habitual de la casilla.
+
 Si una consulta termina de inmediato con `error_navegador` y `navegador_worker.log` indica `ModuleNotFoundError` en la importación de `web.sunafil_archivos`, reconstruye la imagen con el actualizador del VPS. La imagen comprueba esa importación durante la construcción.
 
 En Windows local, **Consultar con visor** abre una ventana de Chromium mientras se ejecuta la misma consulta. Si la consulta falla, puedes observar la pantalla hasta 15 segundos o cerrar la ventana para terminar antes.

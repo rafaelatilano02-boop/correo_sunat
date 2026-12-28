@@ -167,6 +167,9 @@ class SunatController extends Controller
             return 10;
         }
         $env = self::entornoWorker();
+        if ($entidad === 'SUNAFIL' && !$automatica) {
+            $env['SIGNUM_SUNAFIL_URL_PRUEBA'] = getenv('SIGNUM_SUNAFIL_URL_PRUEBA', true) ?: '';
+        }
         if ($visor && $entidad === 'SUNAT') {
             $env['DISPLAY'] = ':99';
         }

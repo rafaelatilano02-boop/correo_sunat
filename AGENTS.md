@@ -4,6 +4,8 @@ Actualizar [PRD.md](PRD.md), crear un commit por fase y subirlo al repositorio d
 
 ## Retomar la web Laravel
 
+- Para diagnosticar Contabo, `SIGNUM_SUNAFIL_URL_PRUEBA` permite iniciar una consulta manual de SUNAFIL desde el enlace al formulario generado por su entrada oficial. Mantener ese valor en el entorno privado y limitar el retorno a la ruta oficial de SUNAFIL. Quitar la variable al terminar. La prueba del enlace en Chromium local fue pública y no usó credenciales. Falta confirmar el retorno real desde el VPS.
+
 - En Contabo, las consultas manuales SUNAFIL fallaron con `ModuleNotFoundError@sunat_local.py:316`. El filtro de Docker excluía el módulo de adjuntos. Incluir `web/sunafil_archivos.py` y verificar su importación durante la construcción. Laravel envía `automatica=true` al programar SUNAFIL. El worker acepta esa variante solo en modo de resumen, sin visor ni adjuntos. Falta validar en el VPS tras reconstruir.
 
 - Configuración ofrece horarios diarios independientes para SUNAT y SUNAFIL. Se usa la tabla existente `programacion_diaria` con IDs 1 y 2. El programador del VPS usa la misma cola y respeta el permiso SUNAFIL por cliente antes de encolar y ejecutar. El trabajo automático SUNAFIL consulta solo el resumen. Automatización muestra la última ejecución por entidad. Las pruebas son simuladas y falta una ejecución programada real autorizada.

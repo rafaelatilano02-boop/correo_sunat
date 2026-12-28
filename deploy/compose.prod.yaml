@@ -70,6 +70,7 @@ services:
     environment:
       <<: *app-env
       SIGNUM_VISOR_WEB: "true"
+      SIGNUM_SUNAFIL_URL_PRUEBA: ${SIGNUM_SUNAFIL_URL_PRUEBA:-}
       VIRTUAL_HOST: buzon.erpfcs.com
       VIRTUAL_PORT: 80
       VIRTUAL_NETWORK: proxynet

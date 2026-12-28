@@ -176,7 +176,9 @@ echo $worker->run();
                                           archivos=[validar_archivo('prueba.pdf', b'%PDF-1.4\n%%EOF')]))
                     raise PortalError('sunafil_paginacion_pendiente')
 
-                with patch.object(SunafilResumen, 'fetch_notifications', side_effect=resumen_sunafil) as revisar:
+                with patch.dict(os.environ, {'SIGNUM_SUNAFIL_URL_PRUEBA': 'enlace-ficticio'}), \
+                     patch('src.scraper.providers.sunafil_casilla.SunafilResumen', wraps=SunafilResumen) as proveedor, \
+                     patch.object(SunafilResumen, 'fetch_notifications', side_effect=resumen_sunafil) as revisar:
                     self.assertEqual(sunat_local.ejecutar(piloto), 2)
                     revisar.assert_not_called()
                     conn.execute('UPDATE clientes SET sunafil_habilitado=1 WHERE id=1')
@@ -185,10 +187,12 @@ echo $worker->run();
                         self.assertEqual(sunat_local.ejecutar(dict(piloto, automatica=True, **{opcion: True})), 2)
                     revisar.assert_not_called()
                     self.assertEqual(sunat_local.ejecutar(dict(piloto, automatica=True)), 4)
+                    self.assertEqual(proveedor.call_args.kwargs['entrada_prueba'], '')
                     opciones = revisar.call_args.args[1]
                     self.assertFalse(opciones.visible)
                     self.assertFalse(opciones.assisted)
                     self.assertEqual(sunat_local.ejecutar(piloto), 4)
+                    self.assertEqual(proveedor.call_args.kwargs['entrada_prueba'], 'enlace-ficticio')
                     if os.name == 'nt':
                         self.assertEqual(sunat_local.ejecutar(dict(piloto, visor=True, sqlite_path=str(db))), 4)
                     else:

@@ -294,6 +294,9 @@ class BaseProvider:
     def origen_login_valido(self, url: str) -> bool:
         return trusted(url)
 
+    def url_entrada(self) -> str:
+        return login_url(self.entity)
+
     def login(self, page: Page, user: Row) -> None:
         directo = getattr(self, "acceso_directo", False)
         if directo:
@@ -308,7 +311,7 @@ class BaseProvider:
             except (Error, ValueError):
                 raise PortalError("entrada_directa_no_confirmada") from None
         else:
-            page.goto(login_url(self.entity), wait_until="domcontentloaded")
+            page.goto(self.url_entrada(), wait_until="domcontentloaded")
         # Formulario SOL, incluso si el proveedor delega el acceso en un iframe.
         frame, _ = self.find(page, login=True)
         def origen_valido() -> bool:

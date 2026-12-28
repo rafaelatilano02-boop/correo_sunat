@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- SUNAFIL admite una prueba manual con el enlace oficial del formulario SOL configurado temporalmente en el entorno privado del VPS. Chromium local confirmó que la entrada pública genera ese enlace. El worker valida el formulario y el retorno exactos. La prueba no se aplica a las revisiones programadas. Falta comprobar con un cliente si el VPS puede completar el retorno a SUNAFIL.
+
 - La consulta manual de SUNAFIL fallaba de inmediato en Contabo con `ModuleNotFoundError`: el filtro de Docker excluía `web/sunafil_archivos.py`. La imagen incluye el archivo y comprueba su importación al construirse. El worker también acepta la consulta programada en modo de resumen, sin visor ni adjuntos, y registra su origen automático. Falta validar la imagen actualizada en Contabo.
 
 - SUNAFIL tiene un horario diario propio en hora de Perú, desactivado por defecto. El programador del VPS encola el resumen de clientes activos con SUNAFIL habilitado y credenciales SOL. Comparte la cola con SUNAT y conserva el historial por entidad en Automatización. Un error requiere revisión manual antes de reanudar ese cliente. La programación se verifica con datos ficticios; queda pendiente la primera ejecución real en producción.

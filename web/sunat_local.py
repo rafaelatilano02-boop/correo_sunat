@@ -317,7 +317,8 @@ def ejecutar(payload):
                 if sunafil:
                     from web.sunafil_archivos import AdjuntosSunafil
                     descargar = AdjuntosSunafil() if payload.get('adjuntos_sunafil') is True else None
-                    proveedor = SunafilResumen(descargar_adjuntos=descargar)
+                    entrada_prueba = '' if payload.get('automatica') else os.getenv('SIGNUM_SUNAFIL_URL_PRUEBA', '')
+                    proveedor = SunafilResumen(descargar_adjuntos=descargar, entrada_prueba=entrada_prueba.strip())
                 else:
                     proveedor = Sunat()
                 proveedor.fetch_notifications(dict(row), opts)

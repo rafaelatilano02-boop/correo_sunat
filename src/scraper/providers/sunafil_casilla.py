@@ -1,7 +1,7 @@
 from hashlib import sha256
 import re
 import time
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import Error
 from src.scraper.base_provider import BaseProvider, EMPTY, NEXT, Options, PortalError, extract, parse_date, visible
@@ -31,12 +31,29 @@ class SunafilResumen(Sunafil):
         'Plazo': 'plazo',
     }
 
-    def __init__(self, descargar_adjuntos=None):
+    def __init__(self, descargar_adjuntos=None, *, entrada_prueba=''):
         super().__init__()
         self.descargar_adjuntos = descargar_adjuntos
+        self.entrada_prueba = entrada_prueba
+
+    def url_entrada(self) -> str:
+        if not self.entrada_prueba:
+            return super().url_entrada()
+        destino = urlsplit(self.entrada_prueba)
+        parametros = parse_qs(destino.query, keep_blank_values=True)
+        estado = parametros.get('state', [])
+        if (destino.scheme != 'https' or destino.netloc != 'api-seguridad.sunat.gob.pe'
+                or destino.path != '/v1/clientessol/b6474e23-8a3b-4153-b301-dafcc9646250/oauth2/login'
+                or destino.fragment or set(parametros) != {'originalUrl', 'state'}
+                or parametros['originalUrl'] != ['https://casillaelectronica.sunafil.gob.pe/si.inbox/Login/Empresa']
+                or len(estado) != 1 or not estado[0]):
+            raise PortalError('sunafil_entrada_prueba_invalida')
+        return self.entrada_prueba
 
     def origen_login_valido(self, url: str) -> bool:
         origen = urlsplit(url)
+        if self.entrada_prueba:
+            return origen.scheme == 'https' and origen.netloc == 'api-seguridad.sunat.gob.pe'
         return origen.scheme == 'https' and origen.netloc in {
             'casillaelectronica.sunafil.gob.pe', 'api-seguridad.sunat.gob.pe', 'e-menu.sunat.gob.pe',
         }

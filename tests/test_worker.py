@@ -12,6 +12,20 @@ from src.scraper.providers.sunat_buzon import Sunat
 RUC = "20123456789"
 
 class TestWorker(unittest.TestCase):
+    def test_sunafil_entrada_de_prueba_exige_el_formulario_y_retorno_oficiales(self):
+        login = 'https://api-seguridad.sunat.gob.pe/v1/clientessol/b6474e23-8a3b-4153-b301-dafcc9646250/oauth2/login'
+        retorno = 'https://casillaelectronica.sunafil.gob.pe/si.inbox/Login/Empresa'
+        enlace = f'{login}?originalUrl={retorno}&state=prueba'
+        proveedor = SunafilResumen(entrada_prueba=enlace)
+        self.assertEqual(proveedor.url_entrada(), enlace)
+        self.assertTrue(proveedor.origen_login_valido(login))
+        self.assertFalse(proveedor.origen_login_valido(retorno))
+        for invalido in (enlace.replace(retorno, 'https://example.invalid/'),
+                         enlace.replace('api-seguridad.sunat.gob.pe', 'example.invalid'),
+                         enlace + '&code=prueba', enlace + '&state=otro'):
+            with self.subTest(enlace=invalido), self.assertRaisesRegex(PortalError, 'sunafil_entrada_prueba_invalida'):
+                SunafilResumen(entrada_prueba=invalido).url_entrada()
+
     def test_sol_list(self):
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
