@@ -273,8 +273,20 @@ aside .client.chosen{border-color:#ffffff38}
 .automation-status{display:inline-block;margin-right:8px;padding:2px 8px;border-radius:20px;font-size:12px;background:#fff0db;color:#814a11}
 .automation-ok{background:#d7f4ec;color:#16634f}
 .automation-error{background:#ffe5e8;color:#962331}
-.sunafil-categorias{gap:6px}
+.sunafil-categorias{gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:3px 2px 8px;scrollbar-width:thin;scrollbar-color:var(--accent,#7295d1) transparent}
+.sunafil-categorias a{flex:none;white-space:nowrap;padding:7px 10px}
 .sunafil-categorias a[aria-current=page]{border-color:var(--blue);background:var(--soft,#eaf0ff);color:var(--blue)}
+.sunafil-listado{max-width:100%;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--accent,#7295d1) transparent}
+.sunafil-tabla{width:100%;min-width:550px;border-collapse:collapse;font-size:13px}
+.sunafil-tabla-previas{min-width:890px}
+.sunafil-tabla :is(th,td){padding:11px 12px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--line)}
+.sunafil-tabla thead th{background:var(--canvas,#f3f6fb);color:var(--muted);font-size:12px;font-weight:700}
+.sunafil-tabla tbody th{min-width:170px;max-width:310px;overflow-wrap:anywhere}
+.sunafil-tabla tbody tr:last-child>*{border-bottom:0}
+.sunafil-tabla tbody tr:hover{background:var(--canvas,#f8faff)}
+.sunafil-valor{white-space:nowrap;font-variant-numeric:tabular-nums}
+.sunafil-adjuntos{min-width:112px;max-width:165px;overflow-wrap:anywhere}
+.sunafil-adjuntos a{display:block;color:var(--blue);text-decoration:underline;margin:2px 0}
 @media(max-width:990px){.automation-heading{display:none}.automation-row{grid-template-columns:minmax(0,1fr);gap:7px}}
 @media(max-width:1100px){.directory-row{grid-template-columns:minmax(0,1fr) auto}.directory-actions{grid-column:1/-1;justify-content:flex-start}}
 @media(max-width:760px){.global-nav{display:flex;flex-wrap:wrap}.global-nav a{flex:1 1 auto;justify-content:center;white-space:nowrap}.credential-form{grid-template-columns:minmax(0,1fr)}.directory-row,.directory-import{padding:12px}.directory-button{font-size:12px}}

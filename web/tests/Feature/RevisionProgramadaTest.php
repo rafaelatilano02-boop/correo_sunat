@@ -54,8 +54,9 @@ class RevisionProgramadaTest extends TestCase
             'sha256'=>hash('sha256', $pdf),'bytes'=>strlen($pdf),'contenido'=>base64_encode($pdf)]);
         $descarga = route('sunafil.archivo', ['id'=>$accion, 'archivo'=>$archivo]);
         $this->get('/sunafil?cliente=2&categoria=previas')->assertOk()
-            ->assertSee('Fecha de depósito · 02/02/2026 10:20')
-            ->assertSee('Fecha de acuse de recibo · 03/02/2026 17:45')
+            ->assertSee('<th scope="col">Fecha de depósito</th>', false)
+            ->assertSee('<th scope="col">Acuse de recibo</th>', false)
+            ->assertSeeInOrder(['Acción ficticia', '02/02/2026 10:20', '03/02/2026 17:45'])
             ->assertSee('Descargar requerimiento.pdf');
         $this->get($descarga)->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertContent($pdf);
         $this->get("/documentos/{$accion}/archivos/{$archivo}")->assertNotFound();

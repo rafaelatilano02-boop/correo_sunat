@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- El resumen SUNAFIL presenta una fila por registro. Acciones Previas alinea las fechas, el plazo y los adjuntos en columnas. Las categorías y la tabla se pueden desplazar horizontalmente si faltan ancho.
+
 - La consulta real importó siete Acciones Previas y mantuvo Cobranza pendiente. El listado guarda por separado depósito, efectos, acuse, fecha de notificación, plazo y fecha límite cuando aparecen. Una opción de consulta permite guardar PDF y otros archivos con enlaces directos de la casilla. El listado indica si quedan archivos para consultar en SUNAFIL. Las pruebas de fechas, descarga y permisos usan contenido ficticio. Falta verificar qué controles usa la casilla real para entregar los archivos.
 
 - El usuario observó Cobranza vacía y mostró el listado real de Acciones Previas. El worker confirma Cobranza vacía si identifica su vista y la tabla lo indica expresamente. En Acciones Previas importa el tipo de requerimiento, el registro y la fecha de depósito. El recorrido y los estados vacíos se prueban con páginas ficticias. Falta confirmar el ajuste en el portal real.

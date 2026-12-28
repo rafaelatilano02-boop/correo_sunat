@@ -42,12 +42,12 @@
 </nav>
 <section aria-labelledby="sunafil-categoria">
     <h2 id="sunafil-categoria">{{ $categorias[$categoria] }}</h2>
-    @include('sunafil-listado', ['listado'=>$filas])
+    @include('sunafil-listado', ['listado'=>$filas, 'esPrevias'=>$categoria === 'previas', 'tituloListado'=>$categorias[$categoria]])
 </section>
 @if($historicas)
     <details @if(request()->has('historicas')) open @endif>
         <summary>Registros anteriores sin categoría ({{ $historicas->total() }})</summary>
-        @include('sunafil-listado', ['listado'=>$historicas])
+        @include('sunafil-listado', ['listado'=>$historicas, 'tituloListado'=>'Registros anteriores sin categoría'])
     </details>
 @endif
 </section>

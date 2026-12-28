@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Signum SOL · {{ request()->routeIs('clientes.editar') ? 'Editar cliente' : ($alta?'Registro':($bandeja === 'sunafil' ? 'SUNAFIL' : ucfirst($bandeja))) }}</title>
-<link rel="stylesheet" href="/panel.css?v=bandeja-sunafil">
+<link rel="stylesheet" href="/panel.css?v=tabla-sunafil">
 <script src="/panel.js?v=acceso-directo" defer></script>
 </head>
 <body>
