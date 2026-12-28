@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- El resumen web de SUNAFIL separa las seis categorías y muestra el total importado por cliente en cada una. Cada categoría tiene su propio listado paginado. Los registros anteriores cuyo código carece de una categoría reconocida siguen disponibles sin asignarles una categoría.
+
 - La consulta con visor de SUNAFIL llegó al inicio del empleador y quedó allí con el menú visible. El piloto reconoce también opciones del menú sin enlace navegable y reporta la primera categoría pendiente junto a la etapa que no pudo confirmar. La variante se reproduce con una página ficticia. La consulta real posterior importó siete registros y terminó parcial con `sunafil_categorias_pendientes:fiscalizacion:listado_no_confirmado`. Falta observar la vista de Fiscalización para identificar cómo muestra el listado o el estado vacío.
 
 - La primera consulta automática local de SUNAFIL terminó con `sunafil_categorias_pendientes` y cero altas. Para observar en qué pantalla se detiene, **Consultar con visor** abre Chromium en Windows local. Ejecuta la misma consulta de resumen y, si falla, deja la ventana disponible hasta 15 segundos para observar el resultado. Falta la validación contra el portal.

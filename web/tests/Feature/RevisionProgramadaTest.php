@@ -34,9 +34,20 @@ class RevisionProgramadaTest extends TestCase
             'estado'=>'error','nuevas'=>0,'entidad'=>'SUNAFIL']);
         $documento = DB::table('documentos')->insertGetId(['cliente_id'=>1,'entidad'=>'SUNAFIL',
             'bandeja'=>'notificaciones','codigo'=>'fiscalizacion:uno','asunto'=>'Aviso laboral ficticio','fecha'=>'2026-12-23']);
+        DB::table('documentos')->insert(['cliente_id'=>1,'entidad'=>'SUNAFIL',
+            'bandeja'=>'notificaciones','codigo'=>'orientacion:dos','asunto'=>'Orientación ficticia','fecha'=>'2026-12-24']);
+        DB::table('documentos')->insert(['cliente_id'=>1,'entidad'=>'SUNAFIL',
+            'bandeja'=>'notificaciones','codigo'=>'antiguo','asunto'=>'Registro anterior ficticio','fecha'=>'2026-12-22']);
         $this->assertSame([1, 2], RevisarSunat::candidatos()->orderBy('id')->pluck('id')->all());
         $this->get('/sunafil?cliente=1')->assertOk()->assertSee('Aviso laboral ficticio')->assertSee('Última consulta')
-            ->assertSee('Fiscalización ·');
+            ->assertSeeInOrder(['Notificaciones de Fiscalización', 'Notificaciones de Cobranza', 'Acciones Previas',
+                'Formalización', 'Seguridad y Salud en el Trabajo', 'Sunafil te Orienta'])
+            ->assertSee('Registro anterior ficticio')->assertDontSee('Orientación ficticia');
+        $this->get('/sunafil?cliente=1&categoria=orientacion')->assertOk()->assertSee('Orientación ficticia')
+            ->assertDontSee('Aviso laboral ficticio');
+        $this->get('/sunafil?cliente=1&categoria=cobranza')->assertOk()
+            ->assertSee('Sin registros importados en esta categoría.')->assertDontSee('Aviso laboral ficticio');
+        $this->get('/sunafil?cliente=1&categoria[]=orientacion')->assertOk()->assertSee('Aviso laboral ficticio');
         $this->get('/?cliente=1')->assertOk()->assertDontSee('Aviso laboral ficticio');
         $this->get('/todos')->assertOk()->assertDontSee('Aviso laboral ficticio');
         $this->get('/documentos/'.$documento)->assertNotFound();

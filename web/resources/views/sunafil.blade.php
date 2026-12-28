@@ -11,6 +11,7 @@
         <select id="sunafil-cliente" name="cliente">
             @foreach($clientes as $c)<option value="{{ $c->id }}" @selected($c->id === $cliente->id)>{{ $c->nombre }} · {{ $c->ruc }}</option>@endforeach
         </select>
+        @if(request()->has('categoria'))<input type="hidden" name="categoria" value="{{ $categoria }}">@endif
         <button class="assisted">Ver resumen</button>
     </form>
     @if(auth()->user()->admin)
@@ -38,15 +39,20 @@
     <p><label><input type="checkbox" id="sync-notify"> Avisarme al terminar <small id="notify-state"></small></label></p>
     @include('sincronizacion', ['clientes'=>collect([$cliente])])
 @endif
-<div class="card hub-list" aria-label="Resumen de notificaciones SUNAFIL">
-    @php($categorias = ['orientacion'=>'Orientaciones', 'fiscalizacion'=>'Fiscalización', 'cobranza'=>'Cobranza', 'previas'=>'Acciones Previas', 'formalizacion'=>'Formalización', 'seguridad'=>'Seguridad y Salud en el Trabajo'])
-    @forelse($filas as $fila)
-        @php($categoria = $categorias[strtok($fila->codigo, ':')] ?? null)
-        <div class="archived"><span><strong>{{ $fila->asunto }}</strong><small>@if($categoria){{ $categoria }} · @endif Consultar en la casilla oficial para revisión legal</small></span><time>{{ $fila->fecha_texto ?: ($fila->fecha ?: 'Sin fecha') }}</time></div>
-    @empty<div class="empty">Sin notificaciones importadas de SUNAFIL.</div>@endforelse
-</div>
-@if($filas->hasPages())
-<div class="pager"><span>{{ $filas->firstItem() }}–{{ $filas->lastItem() }} de {{ $filas->total() }}</span>@if($filas->previousPageUrl())<a href="{{ $filas->previousPageUrl() }}">Anterior</a>@endif @if($filas->nextPageUrl())<a href="{{ $filas->nextPageUrl() }}">Siguiente</a>@endif</div>
+<nav class="filters sunafil-categorias" aria-label="Categorías de SUNAFIL">
+    @foreach($categorias as $clave => $rotulo)
+        <a class="directory-button assisted" href="{{ route('sunafil', ['cliente'=>$cliente->id, 'categoria'=>$clave]) }}" @if($clave === $categoria) aria-current="page" @endif>{{ $rotulo }} <span class="pill">{{ $totales[$clave] }}</span></a>
+    @endforeach
+</nav>
+<section aria-labelledby="sunafil-categoria">
+    <h2 id="sunafil-categoria">{{ $categorias[$categoria] }}</h2>
+    @include('sunafil-listado', ['listado'=>$filas])
+</section>
+@if($historicas)
+    <details @if(request()->has('historicas')) open @endif>
+        <summary>Registros anteriores sin categoría ({{ $historicas->total() }})</summary>
+        @include('sunafil-listado', ['listado'=>$historicas])
+    </details>
 @endif
 @else
 <div class="card empty">No hay clientes activos para consultar.</div>

@@ -19,11 +19,41 @@ class BuzonController extends Controller
             ->orderBy('nombre')->orderBy('id')->get();
         $cliente = $request->has('cliente') ? $clientes->firstWhere('id', $request->integer('cliente')) : $clientes->first();
         abort_if(!$cliente && $request->has('cliente'), 404);
-        $filas = DB::table('documentos')->where('entidad', 'SUNAFIL')->where('cliente_id', $cliente?->id)
-            ->orderByDesc('fecha')->orderByDesc('id')->paginate(25)->withQueryString();
+        $categorias = [
+            'fiscalizacion'=>'Notificaciones de Fiscalización',
+            'cobranza'=>'Notificaciones de Cobranza',
+            'previas'=>'Acciones Previas',
+            'formalizacion'=>'Formalización',
+            'seguridad'=>'Seguridad y Salud en el Trabajo',
+            'orientacion'=>'Sunafil te Orienta',
+        ];
+        $documentos = DB::table('documentos')->where('entidad', 'SUNAFIL')->where('cliente_id', $cliente?->id);
+        $conteo = (clone $documentos)->selectRaw('COUNT(*) AS total');
+        foreach (array_keys($categorias) as $clave) {
+            $conteo->selectRaw("COUNT(CASE WHEN codigo LIKE ? THEN 1 END) AS {$clave}", [$clave.':%']);
+        }
+        $totales = (array) $conteo->first();
+        $total = $totales['total'];
+        unset($totales['total']);
+        $categoria = $request->query('categoria');
+        if (!is_string($categoria) || !isset($categorias[$categoria])) {
+            $categoria = array_key_first(array_filter($totales)) ?? array_key_first($categorias);
+        }
+        $documentos->orderByDesc('fecha')->orderByDesc('id');
+        $filas = (clone $documentos)->where('codigo', 'like', $categoria.':%')->paginate(25)
+            ->appends(['cliente'=>$cliente?->id, 'categoria'=>$categoria]);
+        $historicas = null;
+        if ($total > array_sum($totales)) {
+            foreach (array_keys($categorias) as $clave) {
+                $documentos->where('codigo', 'not like', $clave.':%');
+            }
+            $historicas = $documentos->paginate(25, ['*'], 'historicas')
+                ->appends(['cliente'=>$cliente?->id, 'categoria'=>$categoria]);
+        }
         $revision = DB::table('revisiones')->where('entidad', 'SUNAFIL')->where('cliente_id', $cliente?->id)->latest('id')->first();
 
         return response()->view('hub', ['tipo'=>'sunafil','clientes'=>$clientes,'cliente'=>$cliente,
+            'categorias'=>$categorias,'categoria'=>$categoria,'totales'=>$totales,'historicas'=>$historicas,
             'filas'=>$filas,'revision'=>$revision,'sunafil'=>SunatController::sunafilHabilitado()])
             ->header('Cache-Control', 'private, no-store');
     }
