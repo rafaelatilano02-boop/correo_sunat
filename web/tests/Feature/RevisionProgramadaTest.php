@@ -33,9 +33,10 @@ class RevisionProgramadaTest extends TestCase
         DB::table('revisiones')->insert(['cliente_id'=>1,'user_id'=>$admin->id,'fecha'=>now('UTC'),
             'estado'=>'error','nuevas'=>0,'entidad'=>'SUNAFIL']);
         $documento = DB::table('documentos')->insertGetId(['cliente_id'=>1,'entidad'=>'SUNAFIL',
-            'bandeja'=>'notificaciones','codigo'=>'uno','asunto'=>'Aviso laboral ficticio','fecha'=>'2026-12-23']);
+            'bandeja'=>'notificaciones','codigo'=>'fiscalizacion:uno','asunto'=>'Aviso laboral ficticio','fecha'=>'2026-12-23']);
         $this->assertSame([1, 2], RevisarSunat::candidatos()->orderBy('id')->pluck('id')->all());
-        $this->get('/sunafil?cliente=1')->assertOk()->assertSee('Aviso laboral ficticio')->assertSee('Última consulta');
+        $this->get('/sunafil?cliente=1')->assertOk()->assertSee('Aviso laboral ficticio')->assertSee('Última consulta')
+            ->assertSee('Fiscalización ·');
         $this->get('/?cliente=1')->assertOk()->assertDontSee('Aviso laboral ficticio');
         $this->get('/todos')->assertOk()->assertDontSee('Aviso laboral ficticio');
         $this->get('/documentos/'.$documento)->assertNotFound();

@@ -1,5 +1,5 @@
 <div class="directory-head">
-    <div><h1>Casilla SUNAFIL</h1><p>Resumen de las notificaciones visibles al ingresar.</p></div>
+    <div><h1>Casilla SUNAFIL</h1><p>Resumen de la primera página de cada categoría.</p></div>
     <a class="directory-button assisted" href="https://casillaelectronica.sunafil.gob.pe/si.inbox/Login/SUNAT" target="_blank" rel="noopener noreferrer">Abrir casilla oficial</a>
 </div>
 @if(session('estado'))<p class="note" role="status">{{ session('estado') }}</p>@endif
@@ -36,8 +36,10 @@
     @include('sincronizacion', ['clientes'=>collect([$cliente])])
 @endif
 <div class="card hub-list" aria-label="Resumen de notificaciones SUNAFIL">
+    @php($categorias = ['orientacion'=>'Orientaciones', 'fiscalizacion'=>'Fiscalización', 'cobranza'=>'Cobranza', 'previas'=>'Acciones Previas', 'formalizacion'=>'Formalización', 'seguridad'=>'Seguridad y Salud en el Trabajo'])
     @forelse($filas as $fila)
-        <div class="archived"><span><strong>{{ $fila->asunto }}</strong><small>Consultar en la casilla oficial para revisión legal</small></span><time>{{ $fila->fecha_texto ?: ($fila->fecha ?: 'Sin fecha') }}</time></div>
+        @php($categoria = $categorias[strtok($fila->codigo, ':')] ?? null)
+        <div class="archived"><span><strong>{{ $fila->asunto }}</strong><small>@if($categoria){{ $categoria }} · @endif Consultar en la casilla oficial para revisión legal</small></span><time>{{ $fila->fecha_texto ?: ($fila->fecha ?: 'Sin fecha') }}</time></div>
     @empty<div class="empty">Sin notificaciones importadas de SUNAFIL.</div>@endforelse
 </div>
 @if($filas->hasPages())

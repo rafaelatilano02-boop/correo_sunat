@@ -4,6 +4,8 @@ El estudio necesita revisar varios clientes en una sola web, separar Notificacio
 
 ## Fase 1 · Sincronización y bandejas
 
+- La navegación manual de SUNAFIL en Windows mostró primero un resumen de notificaciones por categoría. Tras cerrar el cuadro, «Sunafil te Orienta» abrió un listado con Categoría, Fecha de Depósito, Asunto, Estado y Opción. El piloto entra a las seis secciones de notificaciones observadas en el menú e importa solo la primera página de cada una sin operar sobre las filas. La identidad de los documentos distingue las categorías. Si alguna sección no se confirma o tiene más páginas, conserva lo importado y devuelve una incidencia. El recorrido se valida con datos ficticios. Las demás variantes de listados y la consulta automatizada real quedan pendientes.
+
 - Se incorpora **Casilla SUNAFIL** como piloto web manual para empleadores. Requiere habilitación del entorno y autorización por cliente. Solo registra el resumen visible de la primera página, con revisiones y notificaciones separadas de SUNAT. Los selectores se comprueban con páginas ficticias. La autenticación y el listado reales quedan pendientes de una prueba autorizada.
 
 - La primera consulta real de SUNAFIL se preparó en Windows. La migración del piloto ya está aplicada en la base local y Laravel confirmó que el módulo está disponible. Pasaron 21 pruebas de PHPUnit, 10 pruebas web del worker, detalle y lote, y 43 pruebas de escritorio. Se omitió una prueba que requiere MariaDB de ensayo. La primera consulta contra el portal queda pendiente de la autorización del cliente.

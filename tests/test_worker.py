@@ -148,19 +148,45 @@ class TestWorker(unittest.TestCase):
         with sync_playwright() as pw:
             browser = pw.chromium.launch()
             page = browser.new_page()
-            page.route('**/*', lambda ruta: ruta.fulfill(content_type='text/html', body='''
-                <table id="tblNotificaciones"><thead><tr><th>Asunto</th><th>Fecha</th></tr></thead>
-                <tbody><tr data-id="123" onclick="window.abrio=true"><td>Prueba</td><td>01/02/2026</td>
-                <td><a download="a.pdf" href="/archivo">PDF</a></td></tr></tbody></table>
-                <button aria-label="Siguiente" onclick="window.abrio=true">Siguiente</button>
-            '''))
+            nombres = ('Sunafil te Orienta', 'Notificaciones de Fiscalización', 'Notificaciones de Cobranza',
+                       'Acciones Previas', 'Formalización', 'Seguridad y Salud en el Trabajo')
+            menu = '<nav>' + ''.join(f'<a href="/categoria/{i}">{nombre} <span>1</span></a>'
+                                     for i, nombre in enumerate(nombres)) + '</nav>'
+            visitas = []
+            def simular(ruta):
+                if '/categoria/' in ruta.request.url:
+                    indice = int(ruta.request.url.rsplit('/', 1)[1])
+                    visitas.append(indice)
+                    titulo = 'Orientaciones' if indice == 0 else nombres[indice]
+                    html = f'''
+                        {menu}<h1>Listado de {titulo}</h1>
+                        <table><thead><tr><th>Categoría</th><th>Fecha de Depósito</th><th>Asunto</th>
+                            <th>Estado</th><th>Opción</th></tr></thead>
+                        <tbody><tr data-id="123" onclick="window.abrio=true">
+                            <td>Orientación</td><td>01/02/2026 09:30</td><td>Prueba</td><td>NO LEÍDO</td>
+                            <td><a download="a.pdf" href="/archivo">PDF</a></td></tr></tbody></table>
+                        <button aria-label="Siguiente" onclick="window.abrio=true">Siguiente</button>'''
+                else:
+                    html = '''
+                        <div class="modal"><h2>Notificaciones</h2>
+                            <button class="close" onclick="this.parentElement.remove(); document.querySelector('nav').hidden=false">×</button>
+                            <table><thead><tr><th>Descripción</th><th>Cantidad</th></tr></thead>
+                            <tbody><tr><td>Orientaciones</td><td>1</td></tr></tbody></table>
+                        </div>''' + menu.replace('<nav>', '<nav hidden>', 1)
+                ruta.fulfill(content_type='text/html; charset=utf-8', body=html)
+            page.route('**/*', simular)
             page.goto('https://casillaelectronica.sunafil.gob.pe/si.inbox/Login/SUNAT')
             proveedor = SunafilResumen()
-            proveedor.timeout = 1000
+            proveedor.timeout = 3000
             opciones = Options(False, {})
             with self.assertRaisesRegex(PortalError, 'sunafil_paginacion_pendiente'):
                 proveedor.scan_all(page, dict(ruc=RUC, pdf=1), opciones)
             self.assertEqual(opciones.rows[0]['subject'], 'Prueba')
+            self.assertEqual(opciones.rows[0]['raw'], '01/02/2026 09:30')
+            self.assertEqual(visitas, [0, 1, 2, 3, 4, 5])
+            self.assertEqual([r['code'] for r in opciones.rows],
+                             ['orientacion:123', 'fiscalizacion:123', 'cobranza:123',
+                              'previas:123', 'formalizacion:123', 'seguridad:123'])
             self.assertFalse(page.evaluate('Boolean(window.abrio)'))
             self.assertNotIn('path', opciones.rows[0])
             browser.close()
