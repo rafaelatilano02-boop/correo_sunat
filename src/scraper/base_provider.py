@@ -150,6 +150,10 @@ class BaseProvider:
                             self.esperar_menu_asistido(page)
                         self.scan_all(page, contribuyente, options)
                     except Exception:
+                        if self.entity == "sunafil" and options.visible and not page.is_closed():
+                            # Dar tiempo para observar la pantalla al fallar, o cerrar la ventana para terminar.
+                            with suppress(Error):
+                                page.wait_for_event("close", timeout=15000)
                         if not options.assisted and flag("DEBUG_CAPTURE", False):
                             with suppress(Exception):
                                 self.capture(ctx.pages[-1], contribuyente["ruc"])

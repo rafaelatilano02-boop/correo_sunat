@@ -2,7 +2,7 @@
 <html lang="es" data-theme="Azul">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Signum SOL · {{ ['panel'=>'Resumen','todos'=>'Todos los correos','clientes'=>'Clientes','automatizacion'=>'Automatización','sunafil'=>'SUNAFIL'][$tipo] }}</title>
-<link rel="stylesheet" href="/panel.css?v=sunafil"><script src="/panel.js?v=sunafil" defer></script></head>
+<link rel="stylesheet" href="/panel.css?v=sunafil"><script src="/panel.js?v=sunafil-visor" defer></script></head>
 <body>@include('simbolos')
 <aside><div class="brand"><span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#mail"/></svg></span>Signum SOL</div>
 <nav class="global-nav"><a href="/panel" class="{{ $tipo==='panel'?'active':'' }}">Resumen</a><a href="/todos" class="{{ $tipo==='todos'?'active':'' }}">Todos los correos</a><a href="/clientes" class="{{ $tipo==='clientes'?'active':'' }}">Clientes</a><a href="{{ route('sunafil') }}" @if($tipo==='sunafil') class="active" aria-current="page" @endif>SUNAFIL</a>@if(auth()->user()->admin)<a href="{{ route('automatizacion') }}" @if($tipo==='automatizacion') class="active" aria-current="page" @endif>Automatización</a>@endif</nav>

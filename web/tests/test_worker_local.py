@@ -179,8 +179,15 @@ echo $worker->run();
                     conn.commit()
                     self.assertEqual(sunat_local.ejecutar(dict(piloto, automatica=True)), 2)
                     self.assertEqual(sunat_local.ejecutar(piloto), 4)
-                    self.assertEqual(sunat_local.ejecutar(piloto), 4)
-                    self.assertIsNone(revisar.call_args.args[1].on_row)
+                    if os.name == 'nt':
+                        self.assertEqual(sunat_local.ejecutar(dict(piloto, visor=True, sqlite_path=str(db))), 4)
+                    else:
+                        self.assertEqual(sunat_local.ejecutar(dict(piloto, visor=True, sqlite_path=str(db))), 13)
+                        self.assertEqual(sunat_local.ejecutar(piloto), 4)
+                    opciones = revisar.call_args.args[1]
+                    self.assertEqual(opciones.visible, os.name == 'nt')
+                    self.assertFalse(opciones.assisted)
+                    self.assertIsNone(opciones.on_row)
                 self.assertEqual(conn.execute("SELECT nuevas FROM revisiones WHERE entidad='SUNAFIL' ORDER BY id").fetchall(), [(1,), (0,)])
                 self.assertEqual(conn.execute("SELECT count(*) FROM documentos WHERE entidad='SUNAFIL'").fetchone()[0],1)
                 conn.close()

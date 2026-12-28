@@ -32,6 +32,11 @@ class SunatController extends Controller
         return config('signum.sunafil') && self::entornoCompatible();
     }
 
+    public static function visorSunafilDisponible(): bool
+    {
+        return PHP_OS_FAMILY === 'Windows' && config('database.default') === 'sqlite' && self::sunafilHabilitado();
+    }
+
     private static function entornoCompatible(): bool
     {
         if (!app()->environment('production')) {
@@ -94,7 +99,7 @@ class SunatController extends Controller
             ->where('usuario_sol','<>','')->where('clave_sol_enc','<>','')
             ->when($sunafil, fn ($q) => $q->where('sunafil_habilitado', true))->exists(), 404);
         set_time_limit(0);
-        $visor = !$sunafil && $request->boolean('visor');
+        $visor = $request->boolean('visor');
         $asistida = !$sunafil && $request->boolean('asistida');
         $directo = !$sunafil && $request->boolean('directo');
         if ($request->header('Accept') === 'application/x-ndjson') {
@@ -142,8 +147,11 @@ class SunatController extends Controller
 
     public static function ejecutar(int $id, int $admin, bool $asistida = false, ?int $documento = null, ?callable $send = null, bool $visor = false, bool $directo = false, bool $automatica = false, string $entidad = 'SUNAT'): int
     {
-        if ($visor && ($asistida || $documento !== null || !self::visorDisponible())) {
-            return 14;
+        if ($visor) {
+            $sunafil = $entidad === 'SUNAFIL';
+            if ($asistida || $documento !== null || !($sunafil ? self::visorSunafilDisponible() : self::visorDisponible())) {
+                return $sunafil ? 13 : 14;
+            }
         }
         if ($asistida && PHP_OS_FAMILY !== 'Windows'
             && !(app()->runningInConsole() && getenv('SIGNUM_VISUAL_DIAG') === 'true'
@@ -156,7 +164,7 @@ class SunatController extends Controller
             return 10;
         }
         $env = self::entornoWorker();
-        if ($visor) {
+        if ($visor && $entidad === 'SUNAT') {
             $env['DISPLAY'] = ':99';
         }
         $process = new Process([$python, '-m', 'web.sunat_local'], $root, $env);

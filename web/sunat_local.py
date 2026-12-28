@@ -226,8 +226,11 @@ def ejecutar(payload):
     if entidad not in ('SUNAT', 'SUNAFIL'):
         return 2
     sunafil = entidad == 'SUNAFIL'
-    if sunafil and any(payload.get(modo) for modo in ('documento', 'assisted', 'visor', 'directo', 'automatica')):
-        return 2
+    if sunafil:
+        if any(payload.get(modo) for modo in ('documento', 'assisted', 'directo', 'automatica')):
+            return 2
+        if payload.get('visor') and (os.name != 'nt' or payload.get('mariadb') is not None or not payload.get('sqlite_path')):
+            return 13
     os.environ.update(MASTER_KEY=payload["key"], DEBUG_CAPTURE="False", HEADLESS="True",
                       PYTHON_DOTENV_DISABLED="1", SUNAT_LOGIN_URL="", SUNAFIL_LOGIN_URL="", SUNAT_ALLOW_AUTO_PREVIEW="True")
     from src.scraper.base_provider import Options, PortalError
@@ -268,7 +271,7 @@ def ejecutar(payload):
                 except Timeout:
                     return 15
             stack.enter_context(FileLock(locks / f"sunat_{row['ruc']}.lock", timeout=0))
-            asistida = payload["assisted"] or visor
+            asistida = payload["assisted"] or (visor and not sunafil)
             directo = payload.get("directo", False) and documento is None
             opts = Options(False, {}, assisted=asistida, visible=visor,
                            reintentar_menu=not sunafil and not asistida and not directo and documento is None,

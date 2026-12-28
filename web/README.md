@@ -2,6 +2,8 @@
 
 ## Piloto de SUNAFIL
 
+En Windows local, **Consultar con visor** abre una ventana de Chromium mientras se ejecuta la misma consulta. Si la consulta falla, puedes observar la pantalla hasta 15 segundos o cerrar la ventana para terminar antes.
+
 El menú **SUNAFIL** muestra el resumen de la casilla del empleador para los clientes visibles. En Contabo, para preparar una prueba autorizada, configura `SIGNUM_SUNAFIL=true` en `/root/signum-sol.env` y aplica la actualización web para cargar la variable y la migración. En una instalación local se puede definir en `web/.env`. En el módulo, el administrador selecciona el cliente, pulsa **Habilitar SUNAFIL** y luego **Consultar resumen**. El worker usa las credenciales SOL guardadas del cliente y la [entrada oficial de la casilla](https://casillaelectronica.sunafil.gob.pe/si.inbox/Login/SUNAT).
 
 El piloto queda deshabilitado de inicio. Al consultar, cierra el resumen de **Notificaciones** si aparece y recorre **Fiscalización**, **Cobranza**, **Acciones Previas**, **Formalización**, **Seguridad y Salud en el Trabajo** y **Orientaciones**. Importa solo la primera página de cada categoría y la identifica en el resumen. Si falta una categoría o detecta otra página, conserva lo importado y avisa. El botón **Abrir casilla oficial** permite consultar los documentos en el portal. La consulta web guarda asunto y fecha del listado, sin abrir filas, descargar archivos ni operar sobre las lecturas. Los datos de SUNAFIL quedan fuera de las bandejas y la programación de SUNAT. El ingreso y Orientaciones se observaron manualmente; las demás variantes siguen pendientes de comprobarse en el portal real.

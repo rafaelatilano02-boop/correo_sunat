@@ -160,7 +160,7 @@ if (sync) {
         el('batch-pick').hidden = true;
         el('batch-run').hidden = false;
         el('batch-title').textContent = 'Sincronizando…';
-        el('batch-visor').hidden = mode !== 'visor';
+        el('batch-visor').hidden = mode !== 'visor' || sync.dataset.entidad === 'sunafil';
         el('batch-overall').hidden = el('batch-stop').hidden = list.length === 1;
         if (!modal.open) modal.showModal();
         const bar = el('batch-progress'), phase = el('batch-phase');

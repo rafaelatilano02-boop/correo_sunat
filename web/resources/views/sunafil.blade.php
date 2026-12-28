@@ -21,6 +21,9 @@
             @if($sunafil && $cliente->sunafil_habilitado && $cliente->sincronizable)
                 <form id="sync" data-current="{{ $cliente->id }}" data-entidad="sunafil" action="/sunafil/{{ $cliente->id }}/sincronizar" method="post">@csrf
                     <button class="primary">Consultar resumen</button>
+                    @if(\App\Http\Controllers\SunatController::visorSunafilDisponible())
+                        <button class="assisted" name="visor" value="1">Consultar con visor</button>
+                    @endif
                 </form>
             @endif
         </div>

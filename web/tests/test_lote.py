@@ -43,9 +43,9 @@ import sys,json,time
 p=json.load(sys.stdin)
 assert p['progreso']
 if p['entidad'] == 'SUNAFIL':
-    assert p['id'] == 1 and not p['automatica'] and not p['visor']
+    assert p['id'] == 1 and not p['automatica'] and not p['assisted']
     print('avance|notificaciones|1|1',flush=True)
-    sys.exit(0)
+    sys.exit(4 if p['visor'] else 0)
 print('no transmitir',flush=True)
 print('avance|mensajes|1|2',flush=True)
 time.sleep(1.3)
@@ -122,6 +122,11 @@ $app->handleRequest(Illuminate\Http\Request::capture());
                     page.get_by_role('button', name='Consultar resumen').click()
                     expect(page.locator('#batch-title')).to_contain_text('completada')
                     expect(page.locator('#batch-results li')).to_contain_text('Cliente 1')
+                    if os.name == 'nt':
+                        page.click('#batch-close')
+                        page.get_by_role('button', name='Consultar con visor').click()
+                        expect(page.locator('#batch-title')).to_contain_text('incidencias')
+                        expect(page.locator('#batch-visor')).to_be_hidden()
                     browser.close()
                 finally:
                     server.terminate()
